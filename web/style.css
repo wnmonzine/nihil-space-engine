@@ -45,3 +45,7 @@ main>*{min-width:0}.header-status{min-width:0}.brand{min-width:0}.brand>div{min-
 @media(min-width:1151px){.left,.right{align-self:start;max-height:max(620px,calc(100vh - 108px));overflow:auto;scrollbar-width:thin;scrollbar-color:#3b5368 transparent}}
 @media(max-width:1150px){.quick-navigation{display:flex;flex-wrap:wrap;gap:6px}.quick-navigation a,.back-to-view{color:var(--cyan);text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:10px 12px;background:#132233;font-size:12px}.quick-navigation a:focus-visible,.back-to-view:focus-visible{outline:2px solid var(--cyan)}.back-to-view{display:inline-block;margin-bottom:10px}}
 @media(max-width:680px){.quick-navigation a{flex:1 1 auto;text-align:center;display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px}.demo-banner strong{font-size:10px}.demo-banner span{font-size:11px;line-height:1.35}.demo-banner a{font-size:11px}}
+
+/* Bound paint/layout invalidations to the existing fixed viewport and label layer. */
+#viewport{contain:layout paint}
+.scene-label-layer{contain:layout paint}
