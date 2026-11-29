@@ -9,9 +9,9 @@ const fmt = n => Number(n).toLocaleString('en-US',{maximumFractionDigits:3});
 const sci = n => Number(n).toExponential(3);
 const vec = o => new THREE.Vector3(o.x_km,o.z_km,o.y_km);
 let data=null, selected=null, busy=false, playing=false, timer=null, view=null;
-const objects = new Map();
+const objects = new Map(), vehicleAnchors = new Map();
 const ORBIT_MAX=3155760000;
-let orbitSeconds=null, orbitPlaying=false, orbitTimer=null;
+let orbitSeconds=null, orbitPlaying=false, orbitTimer=null, orbitGeneration=0;
 let scientific=false, realScale=false, pendingScenario=null, liveClock=false, dateEdited=false;
 // Since 2017: TAI-UTC = 37 s, TT-TAI = 32.184 s. TDB approximately TT
 // (periodic correction <= about 2 ms); whole-second native request, not precision time conversion.
@@ -24,9 +24,9 @@ function html(tag,text,cls){const el=document.createElement(tag);if(text!==undef
 function error(message){$('error').textContent=message;$('error').hidden=!message;}
 function setPlaying(on){playing=on;clearTimeout(timer);$('play').textContent=on?'❚❚ Pause':'▶ Play';if(on)schedule();}
 function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(async()=>{if(!data||data.summary.tick>=1000){setPlaying(false);return;}if(!busy)await request(data.summary.scenario,data.summary.tick+1);if(playing)schedule();},Number($('speed').value));}
-function setOrbitPlaying(on){orbitPlaying=on;if(!on){liveClock=false;if(view)advanceInterpolation(Infinity);}clearTimeout(orbitTimer);$('orbit-play').textContent=on?'❚❚ Orbit pause':'▶ Orbit play';$('science-live').textContent=liveClock?'❚❚ Live pause':'▶ Real time';$('science-live').setAttribute('aria-pressed',String(liveClock));if(on)scheduleOrbit();}
-function scheduleOrbit(){clearTimeout(orbitTimer);if(!orbitPlaying)return;const rate=Number($('orbit-rate').value),interval=liveClock||rate===1?1000:250;orbitTimer=setTimeout(async()=>{if(!busy&&data){const next=liveClock?nowSeconds():Math.min(orbitLimit(),(orbitSeconds??0)+rate*interval/1000);if(liveClock&&!nowValid()){setOrbitPlaying(false);error('Current date is outside the JPL model interval.');return;}if(next!==(orbitSeconds??0))await request(data.summary.scenario,data.summary.tick,next,scientific,true);else if(!liveClock&&next===orbitLimit()){setOrbitPlaying(false);return;}}if(orbitPlaying)scheduleOrbit();},interval);}
-function controls(){for(const id of ['orbit-step','orbit-reset'])$(id).disabled=busy||!data;$('orbit-play').disabled=!data||orbitSeconds===orbitLimit();for(const id of ['science-apply','science-j2000','science-now','science-live'])$(id).disabled=busy||data?.summary.scenario!=='solar';
+function setOrbitPlaying(on){orbitGeneration++;orbitPlaying=on;if(!on){liveClock=false;if(view)advanceInterpolation(Infinity);}clearTimeout(orbitTimer);$('orbit-play').textContent=on?'❚❚ Orbit pause':'▶ Orbit play';$('science-live').textContent=liveClock?'❚❚ Live pause':'▶ Real time';$('science-live').setAttribute('aria-pressed',String(liveClock));controls();if(on)scheduleOrbit();}
+function scheduleOrbit(){clearTimeout(orbitTimer);const generation=++orbitGeneration;if(!orbitPlaying)return;const rate=Number($('orbit-rate').value),interval=liveClock||rate===1?1000:250;orbitTimer=setTimeout(async()=>{if(generation!==orbitGeneration||!orbitPlaying)return;if(!busy&&data){const next=liveClock?nowSeconds():Math.min(orbitLimit(),(orbitSeconds??0)+rate*interval/1000);if(liveClock&&!nowValid()){setOrbitPlaying(false);error('Current date is outside the JPL model interval.');return;}if(next!==(orbitSeconds??0))await request(data.summary.scenario,data.summary.tick,next,scientific,'playback');else if(!liveClock&&next===orbitLimit()){setOrbitPlaying(false);return;}}if(orbitPlaying&&generation===orbitGeneration)scheduleOrbit();},interval);}
+function controls(){for(const id of ['orbit-step','orbit-reset'])$(id).disabled=busy||!data;$('orbit-play').disabled=!data||orbitSeconds===orbitLimit();for(const id of ['science-apply','science-j2000','science-now'])$(id).disabled=busy||data?.summary.scenario!=='solar';$('science-live').disabled=data?.summary.scenario!=='solar'||(busy&&!liveClock);
  // Form fields stay enabled during the 1–4 Hz playback requests: disabling one closes its open picker.
  $('astro-date').disabled=data?.summary.scenario!=='solar';$('display-scale').disabled=!scientific;for(const id of ['step','reset','jump','horizon'])$(id).disabled=busy;$('step').disabled=busy||!data||data.summary.tick>=1000;$('play').disabled=!data||data.summary.tick>=1000;}
 async function request(scenario,tick,seconds=orbitSeconds,science=scientific&&seconds!==null,animate=false){
@@ -41,8 +41,8 @@ async function request(scenario,tick,seconds=orbitSeconds,science=scientific&&se
   if(science&&next.orbital?.model!=='jpl-table1-j2000')throw new Error('Invalid scientific response');
   const changed=data?.summary.scenario!==scenario, modeChanged=(orbitSeconds===null)!==(seconds===null)||scientific!==science;
   const oldSeconds=orbitSeconds,oldTick=data?.summary.tick;
-  const smooth=!changed&&!modeChanged&&((animate&&oldSeconds!==null&&seconds!==null&&seconds>oldSeconds)||(oldTick!==undefined&&tick>oldTick&&seconds===oldSeconds));
-  data=next;orbitSeconds=seconds;scientific=science;if(!science){realScale=false;$('display-scale').value='graphic';}if(changed)selected=null;
+  const smooth=!changed&&!modeChanged&&(((animate===true||(animate==='playback'&&orbitPlaying))&&oldSeconds!==null&&seconds!==null&&seconds>oldSeconds)||(oldTick!==undefined&&tick>oldTick&&seconds===oldSeconds));
+  data=next;orbitSeconds=seconds;scientific=science;if(!science){realScale=false;$('display-scale').value='graphic';}if(changed){selected=null;vehicleAnchors.clear();}
   $('scientific-status').textContent=science?'JPL / TDB':'Off';$('orbit-epoch').textContent=science?'J2000 · TDB':'SCHEMATIC EPOCH · NOT A DATE';
   if(science){const date=new Date(J2000_MS+seconds*1000).toISOString().slice(0,19);if(!dateEdited&&document.activeElement!==$('astro-date'))$('astro-date').value=date;$('science-clock').textContent=date.replace('T',' ')+' TDB'+(liveClock?' · LIVE (approx. UTC + 69.184 s)':'');}else $('science-clock').textContent='—';
   $('orbit-time').textContent=seconds===null?'Reference':science?'JD '+Number(next.orbital.jd_tdb).toFixed(5):'Day '+fmt(seconds/86400);
@@ -224,7 +224,7 @@ function updateScene(smooth=false,oldSeconds=orbitSeconds,newSeconds=orbitSecond
   // Keep the native endpoint modulo 2π, but recover the complete signed turns
   // from the elapsed native seconds. Obliquity already represents retrograde.
   let target=phase;
-  if(o&&period>0&&Number.isFinite(d.spinTarget)&&oldSeconds!==null&&newSeconds!==null){const expected=d.spinTarget-(newSeconds-oldSeconds)*2*Math.PI/period;target=phase+Math.round((expected-phase)/(2*Math.PI))*2*Math.PI;}
+  if(o&&period>0&&Number.isFinite(d.spinTarget)&&oldSeconds!==null&&newSeconds!==null&&(smooth||oldSeconds===newSeconds)){const expected=d.spinTarget-(newSeconds-oldSeconds)*2*Math.PI/period;target=phase+Math.round((expected-phase)/(2*Math.PI))*2*Math.PI;}
   d.spinTarget=target;d.surface.rotation.y=target;
   if(d.clouds)d.clouds.rotation.y=d.surface.rotation.y;
   if(d.ring)d.ring.rotation.x=-Math.PI/2+(o?0:.2);
@@ -234,8 +234,8 @@ function updateScene(smooth=false,oldSeconds=orbitSeconds,newSeconds=orbitSecond
  }
  for(const v of (realScale?[]:data.vehicles)){
   const t=data.telemetry.find(t=>t.vehicle===v.id);if(!t)continue;const key='v'+v.id;let root=objects.get(key);
-  const actual=vec(t);let anchor=root?.userData.anchor;
-  if(!anchor){const nearest=data.bodies.reduce((a,b)=>!a||vec(b).distanceTo(actual)<vec(a).distanceTo(actual)?b:a,null);anchor={body:nearest?.id,origin:actual.clone(),offset:nearest?actual.clone().sub(vec(nearest)):new THREE.Vector3()};}
+  const actual=vec(t);let anchor=vehicleAnchors.get(key);
+  if(!anchor){const nearest=data.bodies.reduce((a,b)=>!a||vec(b).distanceTo(actual)<vec(a).distanceTo(actual)?b:a,null);anchor={body:nearest?.id,origin:actual.clone(),offset:nearest?actual.clone().sub(vec(nearest)):new THREE.Vector3()};vehicleAnchors.set(key,anchor);}
   let p=scaled(actual.clone());const parent=bodyMap.get(anchor.body);
   if(parent&&positions.has(anchor.body)){const initial=anchor.offset.clone();p=positions.get(anchor.body).clone().add(new THREE.Vector3(0,visualRadius(parent)+2.2,0));if(initial.length())p.add(initial.normalize().multiplyScalar(.7));const delta=actual.clone().sub(anchor.origin),km=delta.length();if(km)p.add(delta.multiplyScalar(1.8*Math.log1p(km)/km));}
   // Graphic marker: fixed operational reference anchor, log-compressed native displacement.
@@ -275,7 +275,7 @@ $('orbit-play').onclick=()=>setOrbitPlaying(!orbitPlaying);$('orbit-rate').oncha
 $('astro-date').addEventListener('input',()=>{dateEdited=true;});$('astro-date').addEventListener('change',()=>{dateEdited=true;});
 $('science-apply').onclick=()=>{setOrbitPlaying(false);if(!data||data.summary.scenario!=='solar')return;const seconds=(Date.parse($('astro-date').value+'Z')-J2000_MS)/1000;if(!Number.isInteger(seconds)||seconds<SCI_MIN||seconds>SCI_MAX){error('Select a TDB date in 1800–2050.');return;}dateEdited=false;request('solar',data.summary.tick,seconds,true);};
 $('science-j2000').onclick=()=>{setOrbitPlaying(false);dateEdited=false;if(data?.summary.scenario==='solar')request('solar',data.summary.tick,0,true);};
-async function currentDate(live){setOrbitPlaying(false);dateEdited=false;if(!data||data.summary.scenario!=='solar'||busy)return;if(!nowValid()){error('Current date is outside the JPL model interval.');return;}if(await request('solar',data.summary.tick,nowSeconds(),true)){if(live){liveClock=true;$('orbit-rate').value='1';setOrbitPlaying(true);}}}
+async function currentDate(live){setOrbitPlaying(false);dateEdited=false;if(!data||data.summary.scenario!=='solar'||busy)return;if(!nowValid()){error('Current date is outside the JPL model interval.');return;}const generation=orbitGeneration;if(await request('solar',data.summary.tick,nowSeconds(),true)){if(live&&generation===orbitGeneration&&pendingScenario===null&&data?.summary.scenario==='solar'){liveClock=true;$('orbit-rate').value='1';setOrbitPlaying(true);}}}
 $('science-now').onclick=()=>currentDate(false);$('science-live').onclick=()=>{if(liveClock)setOrbitPlaying(false);else currentDate(true);};
 $('display-scale').onchange=()=>{if(!scientific||!view)return;realScale=$('display-scale').value==='real';updateScene();if(view.focused&&objects.has(selected))focus();else overview();};
 for(const id of ['render-quality','render-budget','venus-radar'])$(id).addEventListener('change',()=>{if(view)view.dirty=true;});

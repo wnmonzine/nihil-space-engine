@@ -58,3 +58,5 @@ Open http://127.0.0.1:8760. Select Solar System, use Apply date or J2000 and Orb
 ## Current date and real-time playback
 
 Solar opens at the current device date (approximate TDB). Now takes a snapshot; Real time follows the device wall clock, independent of operational steps, using UTC + 69.184 s (current leap-second offset; TDB approximated by TT, rounded to native whole seconds). Manual date input remains TDB. J2000 and Reference view retain their original behavior. Live mode can be paused. Graphic vehicle markers magnify native operational displacement logarithmically relative to a stable reference-body anchor; they are not ephemeris trajectories. Real scale still hides them.
+
+A direct date jump snaps to its native phase. Live pause stops further wall-clock requests (a request already in flight may finish). Vehicle graphic reference anchors survive switching scales within a scenario.

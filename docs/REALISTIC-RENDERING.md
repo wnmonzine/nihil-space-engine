@@ -37,3 +37,5 @@ The integrated feature head `a7ea876671772c200f13e0638de6365071d165f4` passed [P
 ## Motion correction (pending CI)
 
 Native orbital/scientific DTOs expose additive spin_period_seconds. Display interpolation uses unwrapped scalar local-axis rotation with the native elapsed time and period to reconstruct full turns, rather than shortest-path quaternion interpolation; retrograde remains represented by the native obliquity. At high playback rates temporal sampling can still alias; no claim that every full turn is individually visible at arbitrary speed. Graphic vehicles use a stable nearest reference-body anchor and native displacement 1.8 × log1p(km) in display units, preserving movement direction. Markers remain schematic and hidden at real scale. The current-date snapshot and live wall-clock mode do not advance operational ticks. See USER-GUIDE.md.
+
+Direct date jumps reset the angular accumulator to the native phase; continuous steps retain signed full turns. Pausing live time remains available during a native request; an already-issued request can finish, but no new live request is scheduled. Vehicle anchors survive switching display scales within a scenario.
