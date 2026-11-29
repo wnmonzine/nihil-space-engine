@@ -1,6 +1,7 @@
 // The visual mission control in a real headless Chrome, driven over the DevTools protocol from Nihil
 // (tests/support/browser.nihil): scene, catalog, inspector, step/jump/reset, scenario switch,
-// playback, no page exceptions, and three full-page screenshots in build/screenshots/.
+// playback, focus labels that stay small and clear of objects (PR #14), no page exceptions, and five
+// full-page screenshots in build/screenshots/.
 // From the repository root: nihil run tests/browser.nihil      (CHROME=path picks the browser)
 @ "support/harness.nihil";
 @ "support/visual_server.nihil";
@@ -31,6 +32,72 @@ expect(name = "", js = "", ms = 10000) {
     why = "not true within " + $ms + " ms: " + js;
     BR_EVAL_ERROR != "" { why = why + " (" + BR_EVAL_ERROR + ")"; }
     h_check(ok, name, why);
+}
+
+// the label named name: whether it is visible, 12 px, transparent, inert, the only one placed, at most
+// 144 x 20 px, more than 14 px from the viewport's centre and inside it; "ok WIDTH" or what failed
+LABEL_JS = "(name => { const layer = document.querySelector('.scene-label-layer'); if (!layer) return 'no label layer';" +
+    " const el = [...layer.querySelectorAll('.scene-label')].find(e => e.textContent === name); if (!el) return 'no label ' + name;" +
+    " const s = getComputedStyle(el), b = el.getBoundingClientRect(), v = layer.getBoundingClientRect();" +
+    " if (s.visibility === 'hidden' || s.display === 'none' || b.width === 0 || b.height === 0) return 'hidden';" +
+    " if (s.fontSize !== '12px') return 'font ' + s.fontSize; if (s.backgroundColor !== 'rgba(0, 0, 0, 0)') return 'background ' + s.backgroundColor;" +
+    " if (s.pointerEvents !== 'none') return 'pointer-events ' + s.pointerEvents;" +
+    " const placed = layer.querySelectorAll('.scene-label.placed').length; if (placed !== 1) return placed + ' labels placed';" +
+    " const x = v.left + v.width / 2, y = v.top + v.height / 2;" +
+    " const clearance = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));" +
+    " if (b.width > 144 || b.height > 20) return 'size ' + b.width + 'x' + b.height; if (clearance <= 14) return 'clearance ' + clearance;" +
+    " if (b.left < v.left || b.right > v.right || b.top < v.top || b.bottom > v.bottom) return 'outside the viewport';" +
+    " return 'ok ' + b.width; })";
+
+label_state(name = "") { : br_eval(LABEL_JS + "(" + name.json_quote() + ")").json_text() || "?"; }
+
+// waits for the label to be visible, then checks it; its width, or -1
+label_check(check = "", name = "") {
+    br_wait(LABEL_JS + "(" + name.json_quote() + ") !== 'hidden'", 5000);
+    state = label_state(name);
+    h_check(state.starts_with("ok "), check, name + ": " + state);
+    : (state.slice(3).float() || -1.0);
+}
+
+// a mouse wheel turn over the middle of the canvas (deltaY < 0 zooms in)
+wheel(delta = -500) {
+    xy = br_eval("(() => { const r = document.querySelector('#viewport canvas').getBoundingClientRect(); return Math.round(r.left + r.width / 2) + ',' + Math.round(r.top + r.height / 2); })()").json_text() || "0,0";
+    at = xy.split(",");
+    point = "\"x\":" + at[0] + ",\"y\":" + at[1];
+    br_cmd("Input.dispatchMouseEvent", "{\"type\":\"mouseMoved\"," + point + "}");
+    br_cmd("Input.dispatchMouseEvent", "{\"type\":\"mouseWheel\"," + point + ",\"deltaX\":0,\"deltaY\":" + $delta + "}");
+}
+
+focus_labels() {
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "reopen the page", "");
+    expect("online again", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    expect("twelve scene labels", count_is(".scene-label-layer .scene-label", 12));
+    ["Earth", "Mars"] : name {
+        br_eval("[...document.querySelectorAll('#catalog button')].find(b => b.textContent.trim() === " + name.json_quote() + ")?.click()");
+        click("#focus");
+        br_frames();
+        width = label_check(name + " label at focus", name);
+        shot("focus-" + name.lower());
+        wheel(-500);
+        br_frames();
+        label_state(name) != "hidden" {
+            zoomed = label_check(name + " label after zoom", name);
+            h_check(zoomed == width, name + " label keeps its size", $width + " -> " + $zoomed);
+        }
+        click("#overview");
+        br_frames();
+    }
+    br_eval("[...document.querySelectorAll('#fleet button')].find(b => b.textContent.includes('Explorer'))?.click()");
+    br_frames();
+    label_check("Explorer label", "Explorer");
+    click("#step");
+    expect("step with Explorer selected", text_is("#tick", "0001"));
+    br_frames();
+    label_check("Explorer label after a step", "Explorer");
+    click("#overview");
+    choose("#scenario", "aster");
+    expect("Aster has five scene labels", count_is(".scene-label-layer .scene-label", 5));
+    expect("no Earth label in Aster", "![...document.querySelectorAll('.scene-label-layer .scene-label')].some(e => e.textContent === 'Earth')");
 }
 
 shot(name = "") {
@@ -84,6 +151,7 @@ main() {
     expect("paused", text_has("#play", "Play"));
     click("#overview");
     shot("aster-mission-control");
+    focus_labels();
 
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }
