@@ -3,7 +3,10 @@
   "version": "1.2.0",
   "private": true,
   "type": "module",
-  "scripts": {"test": "playwright test"},
-  "dependencies": {"three": "0.170.0"},
-  "devDependencies": {"@playwright/test": "1.51.1"}
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.51.1"
+  }
 }

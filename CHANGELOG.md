@@ -1,10 +1,12 @@
 # Changelog
 
-## 1.2.0 — visual engine candidate (unreleased)
-- Fix focus labels: transparent constant-size screen-space annotations, collision avoidance and focused-object priority; add browser regression and Earth/Mars captures (pending CI).
+## 1.2.0 — visual engine (unreleased)
+- Fix focus labels with transparent 12px screen-space annotations, perspective bounds, off-frustum culling and collision avoidance. Browser regression and Earth/Mars screenshots passed on the pre-4.20 branch ([CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46276509118)); combined 4.20 validation pending.
 - Add native local HTTP server, typed world projection and Three.js mission control for Solar and Aster.
 - Add camera controls, tick playback, native telemetry, mission and event panels; preserve CLI and benchmarks.
-- Add native HTTP integration to all six existing platform/mode jobs and browser smoke test on Linux x86_64. Pending CI. WebSocket not documented by pinned upstream; HTTP only.
+- Add native HTTP integration to all six existing platform/mode jobs and browser smoke test on Linux x86_64. WebSocket not documented by pinned upstream; HTTP only. Merged PR #13.
+- Pin Nihil 4.20.0 (revision eba21d5) for argv(). The server takes --port (default 8760; 8740 is often taken) and --root, checks Origin against its real port, and names itself in /health; the HTTP test starts it on a free port and only trusts that process. The Python launcher visual_engine.py is gone: `nihil run src/visual_server.nihil`.
+- Vendor three.js 0.170.0 (three.module.js, OrbitControls.js, MIT) in web/vendor/three; npm is only needed for Playwright. Drop the route to three.core.js, which 0.170.0 does not ship.
 
 ## 1.1.0 — Linux and macOS
 - Pin Nihil 4.19.0 (revision 814471c, package digests in toolchain/nihil-packages.sha256). No source changes were needed. Merged PR #11.

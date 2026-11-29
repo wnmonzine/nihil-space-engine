@@ -1,9 +1,15 @@
 @ "application/visual_service.nihil";
+@ "std:env.nihil";
 
-// Local, serial, read-only HTTP server. Run with web/ as the working directory.
+// Local, serial, read-only HTTP server:
+//   nihil run src/visual_server.nihil [--port N] [--root DIR]
+// --port: loopback port (default 8760); --root: the web/ directory (default: web, from the repository root).
 // No route concatenates an untrusted path; no CORS or mutable remote session.
+VISUAL_PORT = 8760;
+VISUAL_ROOT = "web";
+
 visual_asset(conn = 0, path = "", mime = "") {
-    raw? = ?visual_read_asset(path);
+    raw? = ?visual_read_asset(VISUAL_ROOT + "/" + path);
     raw == _ { conn.respond(404, "text/plain", "Asset not found"); : true; }
     conn.respond(200, mime, raw || "");
     : true;
@@ -16,7 +22,7 @@ visual_error(conn = 0, status = 400, code = "invalid_request") {
 visual_route(conn = 0, req = "") {
     !req.http_host_is_local() { : visual_error(conn, 403, "nonlocal_host"); }
     origin = req.http_header("Origin") || "";
-    origin != "" && origin != "http://127.0.0.1:8740" && origin != "http://localhost:8740" { : visual_error(conn, 403, "foreign_origin"); }
+    origin != "" && origin != "http://127.0.0.1:" + $VISUAL_PORT && origin != "http://localhost:" + $VISUAL_PORT { : visual_error(conn, 403, "foreign_origin"); }
     upgrade = req.http_header("Upgrade") || "";
     upgrade != "" { : visual_error(conn, 400, "upgrade_not_supported"); }
     path = req.http_path();
@@ -36,24 +42,50 @@ visual_route(conn = 0, req = "") {
         : true;
     }
     method != "GET" { : visual_error(conn, 405, "method_not_allowed"); }
-    path == "/health" { conn.respond(200, "application/json", "{\"ok\":true,\"transport\":\"native-http\",\"schema_version\":1}"); : true; }
+    path == "/health" { conn.respond(200, "application/json", "{\"ok\":true,\"service\":\"nihil-space-engine-visual\",\"transport\":\"native-http\",\"schema_version\":1}"); : true; }
     path == "/" { : visual_asset(conn, "index.html", "text/html; charset=utf-8"); }
     path == "/style.css" { : visual_asset(conn, "style.css", "text/css; charset=utf-8"); }
     path == "/app.js" { : visual_asset(conn, "app.js", "text/javascript; charset=utf-8"); }
-    path == "/vendor/three.module.js" { : visual_asset(conn, "node_modules/three/build/three.module.js", "text/javascript; charset=utf-8"); }
-    path == "/vendor/three.core.js" { : visual_asset(conn, "node_modules/three/build/three.core.js", "text/javascript; charset=utf-8"); }
-    path == "/vendor/OrbitControls.js" { : visual_asset(conn, "node_modules/three/examples/jsm/controls/OrbitControls.js", "text/javascript; charset=utf-8"); }
+    path == "/vendor/three.module.js" { : visual_asset(conn, "vendor/three/three.module.js", "text/javascript; charset=utf-8"); }
+    path == "/vendor/OrbitControls.js" { : visual_asset(conn, "vendor/three/OrbitControls.js", "text/javascript; charset=utf-8"); }
     : visual_error(conn, 404, "not_found");
 }
 visual_decode(raw = "") { : VISUAL_REQUEST.from_json(raw); }
-{
-    listener? = 8740.listen();
-    listener == _ { !>> "Cannot bind loopback port 8740\n"; :: 1; }
-    port = listener || -1;
-    >> "Visual Space Engine: http://127.0.0.1:8740\n";
+
+visual_usage(message = "") {
+    !>> "visual_server: " + message + "\nusage: nihil run src/visual_server.nihil [--port N] [--root DIR]\n";
+    :: 2;
+}
+
+// --port N and --root DIR, in any order
+visual_options() {
+    a = argv();
+    i = 0;
+    * i < #a {
+        i + 1 >= #a { visual_usage("missing value after " + a[i]); }
+        a[i] == "--port" {
+            n? = a[i + 1].int();
+            n == _ || (n || 0) < 1 || (n || 0) > 65535 { visual_usage("invalid port " + a[i + 1]); }
+            VISUAL_PORT = n || 0;
+        } || a[i] == "--root" {
+            VISUAL_ROOT = a[i + 1];
+        } || {
+            visual_usage("unknown option " + a[i]);
+        }
+        i = i + 2;
+    }
+    (VISUAL_ROOT + "/index.html").size() == _ { visual_usage("no index.html in " + VISUAL_ROOT + " (pass --root web)"); }
+}
+
+visual_main() {
+    visual_options();
+    listener? = VISUAL_PORT.listen();
+    listener == _ { !>> "visual_server: cannot open 127.0.0.1:" + $VISUAL_PORT + " (in use?); pass --port N\n"; :: 1; }
+    server = listener || -1;
+    >> "Visual Space Engine: http://127.0.0.1:" + $VISUAL_PORT + "\n";
     * true {
-        accepted? = port.accept();
-        accepted == _ { port.close(); :: 1; }
+        accepted? = server.accept();
+        accepted == _ { server.close(); :: 1; }
         conn = accepted || -1;
         req? = conn.receive();
         req == _ { conn.close(); } || {
@@ -61,3 +93,5 @@ visual_decode(raw = "") { : VISUAL_REQUEST.from_json(raw); }
         }
     }
 }
+
+{ visual_main(); }

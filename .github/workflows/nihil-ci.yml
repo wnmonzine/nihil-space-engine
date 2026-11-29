@@ -73,9 +73,15 @@ jobs:
             export NIHIL_O0=0
           fi
           python3 tests/visual_http.py
-      - name: Install visual dependencies
+      - name: Install browser test dependencies
         if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
         run: npm --prefix web install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Build the native visual server
+        if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
+        run: |
+          mkdir -p build
+          "$NIHILC" src/visual_server.nihil build/visual-server
+          echo "VISUAL_SERVER=$PWD/build/visual-server" >> "$GITHUB_ENV"
       - name: Install browser
         if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
         run: cd web && npx playwright install --with-deps chromium

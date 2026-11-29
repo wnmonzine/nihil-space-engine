@@ -2,7 +2,7 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Status:** v1.2.0 visual engine candidate — pending CI. v1.1.0 supports Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.19.0.
+**Status:** v1.2.0 visual engine (unreleased) — Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.20.0.
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
@@ -10,15 +10,13 @@ See [test instructions](tests/README.md) for the pinned compiler and validation 
 
 The project uses five modeling principles: abstraction, encapsulation, inheritance, polymorphism and composition. It favors Nihil's native models, methods, typed collections and indexed records over simulated class systems.
 
-## Visual mission control (candidate)
+## Visual mission control
 
 ```bash
-export NIHIL_ROOT="$(toolchain/install-nihil.sh)"
-npm --prefix web install --ignore-scripts --no-audit --no-fund
-python3 visual_engine.py
+nihil run src/visual_server.nihil            # --port N to change 8760
 ```
 
-Open http://127.0.0.1:8740. Three.js renders native Nihil HTTP responses; no Python web server. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation.
+Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python or Node.js at runtime. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation.
 
 ## Unified CLI
 
