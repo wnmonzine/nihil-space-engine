@@ -1,0 +1,15 @@
+@ "../support/simulation_fixture.nihil";
+{
+    clock = SIM_CLOCK(); queue = [SIM_COMMAND() ; *]; fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *];
+    log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *]; observers = [SIM_OBSERVER() ; *];
+    sim_check(simulation_fixture(clock, fleet, parts, navs, bindings, bodies, missions), "fixture");
+    sim_check(parts[5].take_resource(5), "space in target");
+    sim_check(enqueue_command(clock, queue, TRANSFER_COMMAND(1, 1, 2, 11, 21, 3)), "wrong owner queued");
+    sim_check(enqueue_command(clock, queue, TRANSFER_COMMAND(2, 2, 1, 11, 21, 3)), "valid queued");
+    sim_check(enqueue_command(clock, queue, SCAN_COMMAND(3, 3, 999)), "unknown actor queued");
+    sim_check(simulation_start(clock, fleet, parts, navs, bodies, missions, snapshots), "start");
+    3 { sim_check(simulation_tick(clock, queue, fleet, parts, navs, bindings, bodies, missions, log, observers, snapshots), "tick"); }
+    sim_check(#log == 3 && !log[0].accepted() && log[1].accepted() && !log[2].accepted(), "events");
+    sim_check(parts[1].resource_amount() == 17 && parts[5].resource_amount() == 18, "conservation");
+    >> "transfer ok\n";
+}

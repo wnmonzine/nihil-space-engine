@@ -1,0 +1,44 @@
+// Concrete event values contain no references to mutable world objects.
+SIM_EVENT = @[_sequence: INT(20); _tick: INT(20); _command: INT(20); _actor: INT(20); _kind: STRING(32); _subject: INT(20); _accepted: BOOL];
+SIM_EVENT.sequence(e = SIM_EVENT()) { : e._sequence; }
+SIM_EVENT.tick(e = SIM_EVENT()) { : e._tick; }
+SIM_EVENT.command_id(e = SIM_EVENT()) { : e._command; }
+SIM_EVENT.actor_id(e = SIM_EVENT()) { : e._actor; }
+SIM_EVENT.event_kind(e = SIM_EVENT()) { : e._kind; }
+SIM_EVENT.subject_id(e = SIM_EVENT()) { : e._subject; }
+SIM_EVENT.accepted(e = SIM_EVENT()) { : e._accepted; }
+SIM_EVENT.signature(e = SIM_EVENT()) {
+    : $e._sequence + "|" + $e._tick + "|" + $e._command + "|" + $e._actor + "|" + e._kind + "|" + $e._subject + "|" + $e._accepted;
+}
+
+// Missions complete once an assigned vehicle detects the target celestial body.
+SCAN_MISSION = @[_id: INT(20); _actor: INT(20); _target: INT(20); _completed: INT(20)];
+SCAN_MISSION.mission_id(m = SCAN_MISSION()) { : m._id; }
+SCAN_MISSION.actor_id(m = SCAN_MISSION()) { : m._actor; }
+SCAN_MISSION.target_id(m = SCAN_MISSION()) { : m._target; }
+SCAN_MISSION.completed_tick(m = SCAN_MISSION()) { : m._completed; }
+SCAN_MISSION.complete(m = SCAN_MISSION(), e = SIM_EVENT()) {
+    m._completed != 0 || !e.accepted() || e.event_kind() != "detected" || e.actor_id() != m._actor || e.subject_id() != m._target || e.tick() <= 0 { : false; }
+    m._completed = e.tick();
+    : true;
+}
+
+// Observer: observers are called synchronously in registration order.
+SIM_OBSERVER = @[_marker: INT(1)];
+SIM_OBSERVER.on_event(o = SIM_OBSERVER(), e = SIM_EVENT(), missions = [SCAN_MISSION() ; *]) { ... }
+COUNT_OBSERVER = @[SIM_OBSERVER; _count: INT(20); _rejected: INT(20)];
+COUNT_OBSERVER.on_event(o = COUNT_OBSERVER(), e = SIM_EVENT(), missions = [SCAN_MISSION() ; *]) {
+    o._count = o._count + 1;
+    !e.accepted() { o._rejected = o._rejected + 1; }
+}
+COUNT_OBSERVER.event_count(o = COUNT_OBSERVER()) { : o._count; }
+COUNT_OBSERVER.rejected_count(o = COUNT_OBSERVER()) { : o._rejected; }
+MISSION_OBSERVER = @[SIM_OBSERVER];
+MISSION_OBSERVER.on_event(o = MISSION_OBSERVER(), e = SIM_EVENT(), missions = [SCAN_MISSION() ; *]) {
+    missions : m { m.complete(e); }
+}
+publish_event(log = [SIM_EVENT() ; *], observers = [SIM_OBSERVER() ; *], missions = [SCAN_MISSION() ; *], tick = 0, command = 0, actor = 0, kind_name = "", subject = 0, accepted = false) {
+    e = SIM_EVENT(#log + 1, tick, command, actor, kind_name, subject, accepted);
+    log[] = e;
+    observers : o { o.on_event(e, missions); }
+}

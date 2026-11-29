@@ -1,0 +1,2 @@
+@ "../../src/simulation/clock.nihil";
+{ c = SIM_CLOCK(); c._tick = 99; }

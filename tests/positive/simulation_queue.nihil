@@ -1,0 +1,15 @@
+@ "../support/simulation_fixture.nihil";
+{
+    clock = SIM_CLOCK(); queue = [SIM_COMMAND() ; *];
+    sim_check(enqueue_command(clock, queue, SCAN_COMMAND(1, 2, 1)), "first");
+    sim_check(!enqueue_command(clock, queue, SCAN_COMMAND(1, 3, 2)), "duplicate id");
+    sim_check(!enqueue_command(clock, queue, SCAN_COMMAND(2, 2, 1)), "same actor");
+    sim_check(!enqueue_command(clock, queue, SCAN_COMMAND(2, 1, 2)), "order");
+    sim_check(enqueue_command(clock, queue, SCAN_COMMAND(2, 2, 2)), "other actor");
+    sim_check(!enqueue_command(clock, queue, MOVE_COMMAND(3, 3, 1, 0.0, 0.0, 0.0, "unknown")), "strategy");
+    sim_check(!enqueue_command(clock, queue, CONTROL_COMMAND(3, 3, 1, "invalid")), "control");
+    sim_check(clock.advance() && clock.advance(), "clock");
+    sim_check(!enqueue_command(clock, queue, SCAN_COMMAND(3, 2, 1)), "past");
+    sim_check(#queue == 2 && clock.tick() == 2 && clock.seconds() == 2, "unchanged");
+    >> "queue ok\n";
+}

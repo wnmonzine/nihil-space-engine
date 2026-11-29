@@ -1,0 +1,41 @@
+@ "../domain/vehicle_system.nihil";
+@ "events.nihil";
+@ "clock.nihil";
+
+// Detached observable state. Strings are in memory, not fixed-width file writes.
+WORLD_SNAPSHOT = @[_tick: INT(20); _seconds: INT(20); _vehicles: INT(20); _bodies: INT(20); _missions_done: INT(20); _state: STRING(65535)];
+WORLD_SNAPSHOT.tick(s = WORLD_SNAPSHOT()) { : s._tick; }
+WORLD_SNAPSHOT.seconds(s = WORLD_SNAPSHOT()) { : s._seconds; }
+WORLD_SNAPSHOT.vehicle_count(s = WORLD_SNAPSHOT()) { : s._vehicles; }
+WORLD_SNAPSHOT.body_count(s = WORLD_SNAPSHOT()) { : s._bodies; }
+WORLD_SNAPSHOT.completed_missions(s = WORLD_SNAPSHOT()) { : s._missions_done; }
+WORLD_SNAPSHOT.signature(s = WORLD_SNAPSHOT()) { : s._state; }
+
+position_signature(p = POSITION3()) { : $p.x_km() + "|" + $p.y_km() + "|" + $p.z_km(); }
+capture_world(clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bodies = [CELESTIAL_BODY() ; *], missions = [SCAN_MISSION() ; *]) {
+    state_text = "tick|" + $clock.tick() + "|cursor|" + $clock.cursor() + "\n";
+    vehicle_count = 0;
+    body_count = 0;
+    completed = 0;
+    fleet : v {
+        v.is_active() { vehicle_count = vehicle_count + 1; }
+        name = v.entity_name();
+        state_text = state_text + "v|" + $v.entity_id() + "|" + v.kind() + "|" + $#name + ":" + name + "|" + $v.is_active() + "|" + $v.energy() + "|" + $v.capacity() + "\n";
+    }
+    parts : c {
+        state_text = state_text + "c|" + $c.component_id() + "|" + c.kind() + "|" + $c.owner_id() + "|" + $c.is_retired() + "|" + $c.resource_amount() + "|" + $c.resource_capacity() + "|" + $c.thrust_limit() + "|" + $c.sensor_range() + "\n";
+    }
+    navs : n {
+        state_text = state_text + "n|" + $n.vehicle_id() + "|" + $n.system_id() + "|" + position_signature(n.position()) + "|" + $n.speed_km_s() + "|" + $n.ticks() + "|" + n.mode() + "\n";
+    }
+    bodies : b {
+        b.is_active() { body_count = body_count + 1; }
+        name = b.entity_name();
+        state_text = state_text + "b|" + $b.entity_id() + "|" + b.kind() + "|" + $#name + ":" + name + "|" + $b.is_active() + "|" + $b.system_id() + "|" + $b.primary_id() + "|" + position_signature(b.position()) + "|" + $b.mass_kg() + "|" + $b.radius_km() + "|" + $b.gravity_mps2() + "|" + $b.temperature_k() + "|" + $b.orbit_km() + "|" + $b.period_days() + "|" + b.family() + "\n";
+    }
+    missions : m {
+        m.completed_tick() > 0 { completed = completed + 1; }
+        state_text = state_text + "m|" + $m.mission_id() + "|" + $m.actor_id() + "|" + $m.target_id() + "|" + $m.completed_tick() + "\n";
+    }
+    : WORLD_SNAPSHOT(clock.tick(), clock.seconds(), vehicle_count, body_count, completed, state_text);
+}

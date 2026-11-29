@@ -1,0 +1,11 @@
+// Fixed step: one simulated second. No wall clock or random input.
+SIM_CLOCK = @[_tick: INT(20); _cursor: INT(20)];
+SIM_CLOCK.tick(c = SIM_CLOCK()) { : c._tick; }
+SIM_CLOCK.seconds(c = SIM_CLOCK()) { : c._tick; }
+SIM_CLOCK.cursor(c = SIM_CLOCK()) { : c._cursor; }
+SIM_CLOCK.advance(c = SIM_CLOCK()) {
+    c._tick < 0 || c._tick >= 1000000000 || c._cursor < 0 { : false; }
+    c._tick = c._tick + 1;
+    : true;
+}
+SIM_CLOCK.consume(c = SIM_CLOCK()) { c._cursor = c._cursor + 1; }

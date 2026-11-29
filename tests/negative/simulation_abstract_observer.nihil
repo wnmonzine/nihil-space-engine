@@ -1,0 +1,2 @@
+@ "../../src/simulation/events.nihil";
+{ o = SIM_OBSERVER(); }

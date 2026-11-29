@@ -1,0 +1,3 @@
+@ "../../src/application/simulation_scenario.nihil";
+
+sim_check(ok = false, message = "") { !ok { !>> message + "\n"; :: 1; } }

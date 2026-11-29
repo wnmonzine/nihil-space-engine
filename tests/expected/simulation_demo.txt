@@ -1,0 +1,8 @@
+Nihil Space Engine 0.4.0 - Simulation Engine
+Seconds: 4
+Vehicles: 2
+Bodies: 10
+Missions completed: 2
+Events: 8
+Snapshots: 5
+Replay matches: true

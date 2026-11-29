@@ -1,0 +1,26 @@
+@ "../support/simulation_fixture.nihil";
+{
+    clock = SIM_CLOCK(); queue = [SIM_COMMAND() ; *];
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *];
+    bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *];
+    log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *]; observers = [SIM_OBSERVER() ; *];
+    counter = COUNT_OBSERVER();
+    observers[] = counter; observers[] = MISSION_OBSERVER();
+    sim_check(simulation_fixture(clock, fleet, parts, navs, bindings, bodies, missions), "fixture");
+    sim_check(scenario_queue(clock, queue), "queue");
+    sim_check(!simulation_tick(clock, queue, fleet, parts, navs, bindings, bodies, missions, log, observers, snapshots), "not started");
+    sim_check(simulation_start(clock, fleet, parts, navs, bodies, missions, snapshots), "start");
+    sim_check(!simulation_start(clock, fleet, parts, navs, bodies, missions, snapshots), "duplicate start");
+    initial = snapshots[0].signature();
+    sim_check(simulation_tick(clock, queue, fleet, parts, navs, bindings, bodies, missions, log, observers, snapshots), "tick1");
+    sim_check(clock.cursor() == 2 && #log == 2 && navs[0].ticks() == 1 && navs[1].ticks() == 1, "two actors");
+    sim_check(simulation_tick(clock, queue, fleet, parts, navs, bindings, bodies, missions, log, observers, snapshots), "tick2");
+    sim_check(missions[0].completed_tick() == 2 && missions[1].completed_tick() == 2 && #log == 6, "missions");
+    sim_check(log[3].event_kind() == "detected" && log[3].subject_id() == 103 && log[5].subject_id() == 104, "detections");
+    sim_check(simulation_tick(clock, queue, fleet, parts, navs, bindings, bodies, missions, log, observers, snapshots), "tick3");
+    sim_check(!log[7].accepted() && log[7].command_id() == 6 && navs[1].ticks() == 1, "rejected move");
+    sim_check(simulation_tick(clock, queue, fleet, parts, navs, bindings, bodies, missions, log, observers, snapshots), "empty tick");
+    sim_check(clock.tick() == 4 && clock.cursor() == 6 && #log == 8 && #snapshots == 5 && counter.event_count() == 8 && counter.rejected_count() == 1, "counts");
+    sim_check(snapshots[0].signature() == initial && snapshots[0].completed_missions() == 0 && snapshots[4].completed_missions() == 2, "detached history");
+    >> "ticks ok\n";
+}

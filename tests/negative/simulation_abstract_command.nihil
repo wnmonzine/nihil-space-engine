@@ -1,0 +1,2 @@
+@ "../../src/simulation/commands.nihil";
+{ c = SIM_COMMAND(); >> c.command_kind(); }

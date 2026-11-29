@@ -7,3 +7,7 @@ Prefer a working domain over pattern count. Candidate patterns: Factory (validat
 Strategy: NAV_STRATEGY with ECO_NAV and BOOST_NAV; State: OP_STATE with concrete modes controlling legal transitions; Factory: create_* functions validate and register concrete models. See [Vehicle system](VEHICLE-SYSTEM.md) for contracts and tests. Other candidate patterns remain proposals.
 
 [Validation evidence](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46218268006): all 41 probes passed in each compiler mode. This verifies the implemented pattern behavior within the covered scenarios.
+
+## v0.4.0 implementation (pending CI)
+
+Command: SIM_COMMAND with four concrete actions; Observer: SIM_OBSERVER with count and mission subscribers; Facade: simulation_start and simulation_tick coordinate services. See [Simulation engine](SIMULATION-ENGINE.md). All new tests await CI.

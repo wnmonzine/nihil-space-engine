@@ -1,0 +1,18 @@
+@ "../support/simulation_fixture.nihil";
+{
+    clock = SIM_CLOCK(); fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *];
+    sim_check(simulation_fixture(clock, fleet, parts, navs, bindings, bodies, missions), "fixture");
+    sim_check(!register_mission(clock, fleet, navs, bodies, missions, 1, 1, 103), "duplicate");
+    sim_check(!register_mission(clock, fleet, navs, bodies, missions, 3, 1, 999), "unknown target");
+    sim_check(!register_mission(clock, fleet, navs, bodies, missions, 3, 99, 103), "unknown actor");
+    log = [SIM_EVENT() ; *]; observers = [SIM_OBSERVER() ; *]; observers[] = MISSION_OBSERVER();
+    publish_event(log, observers, missions, 1, 1, 2, "detected", 103, true);
+    publish_event(log, observers, missions, 2, 2, 1, "detected", 103, false);
+    sim_check(missions[0].completed_tick() == 0, "wrong or rejected");
+    publish_event(log, observers, missions, 3, 3, 1, "detected", 103, true);
+    publish_event(log, observers, missions, 4, 4, 1, "detected", 103, true);
+    sim_check(missions[0].completed_tick() == 3 && missions[1].completed_tick() == 0, "idempotent");
+    sim_check(clock.advance(), "advance");
+    sim_check(!register_mission(clock, fleet, navs, bodies, missions, 3, 1, 104), "late mission");
+    >> "missions ok\n";
+}

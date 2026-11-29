@@ -1,0 +1,3 @@
+@ "application/simulation_scenario.nihil";
+
+run_simulation_demo();

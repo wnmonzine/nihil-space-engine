@@ -1,0 +1,14 @@
+@ "../support/simulation_fixture.nihil";
+{
+    queue = [SIM_COMMAND() ; *]; sim_check(scenario_queue(SIM_CLOCK(), queue), "queue");
+    a = [SIM_EVENT() ; *]; b = [SIM_EVENT() ; *]; c = [SIM_EVENT() ; *];
+    sa = [WORLD_SNAPSHOT() ; *]; sb = [WORLD_SNAPSHOT() ; *]; sc = [WORLD_SNAPSHOT() ; *];
+    sim_check(run_scenario(queue, 4, a, sa) && run_scenario(queue, 4, b, sb), "runs");
+    sim_check(same_replay(sa, sb, a, b), "same");
+    different = [SIM_COMMAND() ; *];
+    sim_check(enqueue_command(SIM_CLOCK(), different, SCAN_COMMAND(1, 1, 1)), "different");
+    sim_check(run_scenario(different, 4, c, sc), "different run");
+    sim_check(!same_replay(sa, sc, a, c), "different replay");
+    sim_check(!run_scenario(queue, 4, a, sa), "nonempty history");
+    >> "replay ok\n";
+}
