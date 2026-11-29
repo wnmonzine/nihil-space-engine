@@ -2,11 +2,11 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Status:** v0.0.2 compiler validation in development (pre-alpha; not a working engine yet).
+**Status:** v0.0.2 compiler validation complete (pre-alpha; not a working engine yet).
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
-See [test instructions](tests/README.md) for the pinned compiler and validation suite. CI results, not the presence of probes, establish successful execution.
+See [test instructions](tests/README.md) for the pinned compiler and validation suite. [Recorded CI results](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482): 28/28 checks passed (14 default, 14 O0).
 
 The project uses five modeling principles: abstraction, encapsulation, inheritance, polymorphism and composition. It favors Nihil's native models, methods, typed collections and indexed records over simulated class systems.
 

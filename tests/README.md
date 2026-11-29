@@ -7,4 +7,4 @@ Linux x86_64 setup: clone https://github.com/nihillang/nihil, check out the exac
     NIHILC=/absolute/path/nihil/nihilc1.sh python3 tests/run.py
     NIHIL_O0=1 NIHILC=/absolute/path/nihil/nihilc1.sh python3 tests/run.py
 
-The GitHub workflow performs these steps in two jobs, logging the source revision and compiler binary SHA-256. Python is orchestration only; all domain probes are native Nihil. The composition probe verifies key-based ownership transfer and detach, not component deletion or full aggregate lifecycle. No real execution was available at authoring time; consult Actions results before marking any probe verified.
+The GitHub workflow performs these steps in two jobs, logging the source revision and compiler binary SHA-256. Python is orchestration only; all domain probes are native Nihil. The composition probe verifies key-based ownership transfer and detach, not component deletion or full aggregate lifecycle. [CI run 46214199482](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482) verified all 14 probes in each mode (28/28 total) against the pinned compiler revision. Both jobs built the same compiler SHA-256.

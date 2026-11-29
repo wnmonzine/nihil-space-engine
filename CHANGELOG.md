@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.0.2 — unreleased
+## 0.0.2 — compiler validation milestone
 - Pin upstream compiler source revision and build stage 1 in Linux CI.
 - Add 6 positive and 8 negative native Nihil probes, expected outputs and strict runner.
 - Run tests in default and O0 modes through GitHub Actions.
-- Runtime validation pending actual CI results; no release published.
+- All 28 checks passed in [CI run 46214199482](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482); merged PR #1. No release/tag published.
 
 ## 0.0.1 — 2026-11-28
 - Initial project documentation, architecture and language capability matrix.
