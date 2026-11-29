@@ -8,7 +8,9 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPILER = os.environ.get("NIHILC", "nihilc1.sh")
+sys.path.insert(0, str(ROOT / "toolchain"))
+import nihil_compiler  # noqa: E402
+COMPILER = nihil_compiler.resolve(os.getenv("NIHIL_ROOT")).command
 POSITIVE = {
     "examples/oop_smoke.nihil": "oop_smoke",
     "tests/positive/abstraction.nihil": "abstraction",

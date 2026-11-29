@@ -9,15 +9,18 @@ permissions:
   contents: read
 jobs:
   oop:
-    runs-on: ubuntu-24.04
+    name: oop (${{ matrix.os }}, ${{ matrix.optimization }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest]
         optimization: ['default', 'O0']
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Build pinned Nihil stage 1
+      - name: Build pinned Nihil stage 1 from source (Linux x86_64)
+        if: matrix.os == 'ubuntu-24.04'
         shell: bash
         run: |
           set -euo pipefail
@@ -34,6 +37,15 @@ jobs:
           sha256sum "$upstream/build/nihilc1"
           echo "NIHILC=$upstream/nihilc1.sh" >> "$GITHUB_ENV"
           echo "Nihil source revision: $revision"
+      - name: Install pinned Nihil release package (Linux arm64, macOS arm64)
+        if: matrix.os != 'ubuntu-24.04'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$(toolchain/install-nihil.sh "$RUNNER_TEMP/nihil")"
+          "$root/bin/nihil" version
+          uname -sm
+          echo "NIHILC=$root/bin/nihil" >> "$GITHUB_ENV"
       - name: Compile and run positive and negative probes
         shell: bash
         run: |

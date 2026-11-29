@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Linux and macOS
+- Run the CLI, tests and benchmarks on Linux x86_64, Linux arm64 and macOS arm64 (Apple Silicon). No Nihil source changes were needed.
+- Add toolchain/nihil_compiler.py (NIHILC, NIHIL_ROOT as a source checkout or release package, or `nihil` on PATH, with version check) and toolchain/install-nihil.sh (pinned 4.18.1 package, SHA-256 verified against toolchain/nihil-packages.sha256).
+- Benchmarks measure the child with os.wait4 instead of GNU time and read host details on macOS; report schema 2.
+- CI matrix: Linux x86_64 (source build), Linux arm64 and macOS arm64 (packages), both compiler modes; benchmarks also on macOS.
+
 ## 1.0.0 — validated release candidate (unreleased)
 - Add unified CLI, built-in scenario selection, interactive replay-based shell, native Save/Load and versioned telemetry export.
 - Add structured error handling, overwrite protection and compatibility/user/developer guides.
