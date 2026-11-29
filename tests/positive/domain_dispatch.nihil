@@ -1,0 +1,17 @@
+@ "../../src/domain/registry.nihil";
+{
+    entities = [SPACE_ENTITY() ; *];
+    ship = SHIP(1, "Explorer", true, 100, 100, 2);
+    rover = ROVER(2, "Pathfinder", true, 30, 30, 6);
+    entities[] = ship;
+    entities[] = rover;
+    entities : e { >> e.kind() + "\n"; >> e.step(); >> "\n"; }
+    >> ship.energy(); >> "\n";
+    >> rover.energy(); >> "\n";
+    parts = [COMPONENT() ; *];
+    parts[] = ENGINE(10, 0, false, 100);
+    parts[] = SENSOR(11, 0, false, 200);
+    parts[] = BATTERY(12, 0, false, 50, 20);
+    parts[] = FUEL_TANK(13, 0, false, 50, 20);
+    parts : c { >> c.kind() + "\n"; >> c.valid_spec(); >> "\n"; }
+}

@@ -1,0 +1,38 @@
+@ "../../src/domain/registry.nihil";
+{
+    fleet = [SPACE_VEHICLE() ; *];
+    parts = [COMPONENT() ; *];
+    ship = SHIP(1, "Explorer", true, 100, 100, 2);
+    rover = ROVER(2, "Pathfinder", true, 30, 30, 6);
+    invalid = SHIP(3, "Invalid", true, 10, 11, 1);
+    battery = BATTERY(10, 0, false, 50, 40);
+    tank = FUEL_TANK(11, 0, false, 100, 100);
+    duplicate = SENSOR(10, 0, false, 10);
+    >> register_vehicle(fleet, ship); >> "\n";
+    >> register_vehicle(fleet, rover); >> "\n";
+    >> register_vehicle(fleet, ship); >> "\n";
+    >> register_vehicle(fleet, invalid); >> "\n";
+    >> register_component(fleet, parts, battery, 99); >> "\n";
+    >> register_component(fleet, parts, battery, 1); >> "\n";
+    >> register_component(fleet, parts, duplicate, 2); >> "\n";
+    >> register_component(fleet, parts, tank, 1); >> "\n";
+    >> battery.deposit(11); >> "\n";
+    >> battery.withdraw(40); >> "\n";
+    >> battery.amount(); >> "\n";
+    >> transfer_component(fleet, parts, 10, 2, 1); >> "\n";
+    >> transfer_component(fleet, parts, 10, 1, 2); >> "\n";
+    >> owned_count(parts, 1); >> "\n";
+    >> owned_count(parts, 2); >> "\n";
+    >> remove_component(fleet, parts, 10, 1); >> "\n";
+    >> remove_vehicle(fleet, parts, 1); >> "\n";
+    >> tank.is_retired(); >> "\n";
+    >> tank.owner_id(); >> "\n";
+    >> tank.withdraw(1); >> "\n";
+    >> battery.is_retired(); >> "\n";
+    >> remove_vehicle(fleet, parts, 1); >> "\n";
+    >> remove_component(fleet, parts, 10, 2); >> "\n";
+    >> battery.is_retired(); >> "\n";
+    >> register_component(fleet, parts, duplicate, 2); >> "\n";
+    replacement = SHIP(1, "Replacement", true, 100, 100, 1);
+    >> register_vehicle(fleet, replacement); >> "\n";
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0 — unreleased
+- Add native abstract entity and component hierarchies, ships, rovers, batteries, fuel tanks, engines and sensors.
+- Add bounded resources, ownership registry, transfer and cascade retirement.
+- Add terminal demo and domain regression probes. CI validation pending.
+
 ## 0.0.2 — compiler validation milestone
 - Pin upstream compiler source revision and build stage 1 in Linux CI.
 - Add 6 positive and 8 negative native Nihil probes, expected outputs and strict runner.

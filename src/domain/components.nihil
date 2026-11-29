@@ -1,0 +1,54 @@
+// Components are separate records. Ownership is managed by the registry.
+COMPONENT = @[_id: INT(20); _owner: INT(20); _retired: BOOL];
+COMPONENT.component_id(c = COMPONENT()) { : c._id; }
+COMPONENT.owner_id(c = COMPONENT()) { : c._owner; }
+COMPONENT.is_retired(c = COMPONENT()) { : c._retired; }
+COMPONENT.kind(c = COMPONENT()) { ... : ""; }
+COMPONENT.valid_spec(c = COMPONENT()) { ... : false; }
+COMPONENT.attach(c = COMPONENT(), owner = 0) {
+    c._retired || c._owner != 0 || owner <= 0 { : false; }
+    c._owner = owner;
+    : true;
+}
+COMPONENT.transfer(c = COMPONENT(), previous = 0, target = 0) {
+    c._retired || previous <= 0 || target <= 0 || c._owner != previous || previous == target { : false; }
+    c._owner = target;
+    : true;
+}
+COMPONENT.retire(c = COMPONENT()) {
+    c._owner = 0;
+    c._retired = true;
+}
+
+RESOURCE_COMPONENT = @[COMPONENT; _capacity: INT(20); _amount: INT(20)];
+RESOURCE_COMPONENT.capacity(c = RESOURCE_COMPONENT()) { : c._capacity; }
+RESOURCE_COMPONENT.amount(c = RESOURCE_COMPONENT()) { : c._amount; }
+RESOURCE_COMPONENT.valid_spec(c = RESOURCE_COMPONENT()) {
+    : c._capacity >= 0 && c._capacity <= 1000000000 && c._amount >= 0 && c._amount <= c._capacity;
+}
+RESOURCE_COMPONENT.withdraw(c = RESOURCE_COMPONENT(), quantity = 0) {
+    c.is_retired() || c.owner_id() <= 0 || !c.valid_spec() || quantity <= 0 || quantity > c._amount { : false; }
+    c._amount = c._amount - quantity;
+    : true;
+}
+RESOURCE_COMPONENT.deposit(c = RESOURCE_COMPONENT(), quantity = 0) {
+    c.is_retired() || c.owner_id() <= 0 || !c.valid_spec() || quantity <= 0 || quantity > c._capacity - c._amount { : false; }
+    c._amount = c._amount + quantity;
+    : true;
+}
+
+// Battery amount: joules. Fuel tank amount: grams.
+BATTERY = @[RESOURCE_COMPONENT];
+BATTERY.kind(b = BATTERY()) { : "battery"; }
+FUEL_TANK = @[RESOURCE_COMPONENT];
+FUEL_TANK.kind(f = FUEL_TANK()) { : "fuel_tank"; }
+
+ENGINE = @[COMPONENT; _thrust: INT(20)];
+ENGINE.kind(e = ENGINE()) { : "engine"; }
+ENGINE.valid_spec(e = ENGINE()) { : e._thrust > 0 && e._thrust <= 1000000000; }
+ENGINE.thrust_newtons(e = ENGINE()) { : e._thrust; }
+
+SENSOR = @[COMPONENT; _range: INT(20)];
+SENSOR.kind(s = SENSOR()) { : "sensor"; }
+SENSOR.valid_spec(s = SENSOR()) { : s._range > 0 && s._range <= 1000000000; }
+SENSOR.range_meters(s = SENSOR()) { : s._range; }

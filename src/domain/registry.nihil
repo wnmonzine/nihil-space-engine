@@ -1,0 +1,61 @@
+@ "entities.nihil";
+@ "components.nihil";
+
+// LISTs are passed by reference. Retired records remain as tombstones;
+// IDs cannot be reused within a registry. No global abstract records.
+vehicle_index(fleet = [SPACE_VEHICLE() ; *], id = 0) {
+    fleet : v, i { v.entity_id() == id { : i; } }
+    : -1;
+}
+component_index(parts = [COMPONENT() ; *], id = 0) {
+    parts : c, i { c.component_id() == id { : i; } }
+    : -1;
+}
+register_vehicle(fleet = [SPACE_VEHICLE() ; *], v = SPACE_VEHICLE()) {
+    !v.is_active() || !v.valid_identity() || !v.valid_resources() { : false; }
+    vehicle_index(fleet, v.entity_id()) >= 0 { : false; }
+    fleet[] = v;
+    : true;
+}
+active_owner(fleet = [SPACE_VEHICLE() ; *], id = 0) {
+    index = vehicle_index(fleet, id);
+    index < 0 { : false; }
+    : fleet[index].is_active();
+}
+register_component(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], c = COMPONENT(), owner = 0) {
+    !active_owner(fleet, owner) || c.component_id() <= 0 || !c.valid_spec() { : false; }
+    component_index(parts, c.component_id()) >= 0 { : false; }
+    !c.attach(owner) { : false; }
+    parts[] = c;
+    : true;
+}
+transfer_component(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], id = 0, previous = 0, target = 0) {
+    !active_owner(fleet, previous) || !active_owner(fleet, target) { : false; }
+    index = component_index(parts, id);
+    index < 0 { : false; }
+    : parts[index].transfer(previous, target);
+}
+remove_component(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], id = 0, owner = 0) {
+    !active_owner(fleet, owner) { : false; }
+    index = component_index(parts, id);
+    index < 0 { : false; }
+    c = parts[index];
+    c.is_retired() || c.owner_id() != owner { : false; }
+    c.retire();
+    : true;
+}
+remove_vehicle(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], id = 0) {
+    index = vehicle_index(fleet, id);
+    index < 0 { : false; }
+    !fleet[index].is_active() { : false; }
+    parts : c {
+        c.owner_id() == id && !c.is_retired() { c.retire(); }
+    }
+    fleet[index].retire();
+    : true;
+}
+owned_count(parts = [COMPONENT() ; *], owner = 0) {
+    count = 0;
+    parts : c { !c.is_retired() && c.owner_id() == owner && owner > 0 { count = count + 1; } }
+    : count;
+}

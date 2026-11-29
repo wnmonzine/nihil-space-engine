@@ -1,0 +1,2 @@
+@ "../../src/domain/entities.nihil";
+{ ship = SHIP(1, "Explorer", true, 100, 100, 2); ship._energy = 999; }

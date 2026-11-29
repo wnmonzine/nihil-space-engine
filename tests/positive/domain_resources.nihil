@@ -1,0 +1,19 @@
+@ "../../src/domain/entities.nihil";
+{
+    ship = SHIP(1, "Explorer", true, 100, 20, 3);
+    rover = ROVER(2, "Pathfinder", true, 30, 3, 6);
+    >> ship.step(); >> "\n";
+    >> ship.energy(); >> "\n";
+    >> ship.consume(0); >> "\n";
+    >> ship.consume(-1); >> "\n";
+    >> ship.consume(11); >> "\n";
+    >> ship.recharge(91); >> "\n";
+    >> ship.recharge(90); >> "\n";
+    >> ship.energy(); >> "\n";
+    >> rover.step(); >> "\n";
+    >> rover.step(); >> "\n";
+    >> rover.energy(); >> "\n";
+    ship.retire();
+    >> ship.step(); >> "\n";
+    >> ship.recharge(1); >> "\n";
+}

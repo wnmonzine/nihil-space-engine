@@ -1,0 +1,14 @@
+ship
+true
+rover
+true
+90
+27
+engine
+true
+sensor
+true
+battery
+true
+fuel_tank
+true

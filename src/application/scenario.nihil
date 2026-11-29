@@ -1,0 +1,28 @@
+@ "../domain/registry.nihil";
+
+// This scenario demonstrates the domain, not orbital physics.
+run_demo() {
+    fleet = [SPACE_VEHICLE() ; *];
+    parts = [COMPONENT() ; *];
+    ship = SHIP(1, "Explorer", true, 100, 100, 3);
+    rover = ROVER(2, "Pathfinder", true, 30, 30, 6);
+    battery = BATTERY(10, 0, false, 50, 40);
+    engine = ENGINE(11, 0, false, 100);
+    sensor = SENSOR(12, 0, false, 200);
+    tank = FUEL_TANK(13, 0, false, 500, 400);
+    !register_vehicle(fleet, ship) || !register_vehicle(fleet, rover) { !>> "vehicle registration failed\n"; :: 1; }
+    !register_component(fleet, parts, battery, 1) || !register_component(fleet, parts, engine, 1) || !register_component(fleet, parts, sensor, 2) || !register_component(fleet, parts, tank, 1) { !>> "component registration failed\n"; :: 1; }
+    >> "Nihil Space Engine 0.1.0\n";
+    fleet : v {
+        >> v.kind() + " " + v.entity_name() + ": " + $v.energy() + " J\n";
+    }
+    fleet : v { v.step(); }
+    >> "After one tick:\n";
+    fleet : v {
+        >> v.entity_name() + ": " + $v.energy() + " J\n";
+    }
+    !transfer_component(fleet, parts, 10, 1, 2) { :: 1; }
+    >> "Pathfinder components: " + $owned_count(parts, 2) + "\n";
+    !remove_vehicle(fleet, parts, 1) { :: 1; }
+    >> "Explorer components after retirement: " + $owned_count(parts, 1) + "\n";
+}

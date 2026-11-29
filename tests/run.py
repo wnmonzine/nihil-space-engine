@@ -16,6 +16,10 @@ POSITIVE = {
     "tests/positive/inheritance.nihil": "inheritance",
     "tests/positive/polymorphism.nihil": "polymorphism",
     "tests/positive/composition.nihil": "composition",
+    "src/main.nihil": "domain_demo",
+    "tests/positive/domain_resources.nihil": "domain_resources",
+    "tests/positive/domain_lifecycle.nihil": "domain_lifecycle",
+    "tests/positive/domain_dispatch.nihil": "domain_dispatch",
 }
 # Require relevant semantic diagnostics, not merely a failing compiler process.
 NEGATIVE = {
@@ -26,7 +30,11 @@ NEGATIVE = {
     "abstract_child": r"abstract",
     "override_parameter": r"replac|overrid|parameter|signature",
     "override_return": r"replac|overrid|return|signature",
-    "parent_assignment": r"type|assign|model",
+    "parent_assignment": r"type|assign|model|cannot receive",
+    "domain_private_energy": r"private",
+    "domain_private_owner": r"private",
+    "domain_abstract_entity": r"abstract",
+    "domain_abstract_component": r"abstract",
 }
 
 def invoke(args, cwd):

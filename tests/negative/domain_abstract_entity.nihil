@@ -1,0 +1,2 @@
+@ "../../src/domain/entities.nihil";
+{ e = SPACE_ENTITY(1, "Entity", true); >> e.entity_id(); }
