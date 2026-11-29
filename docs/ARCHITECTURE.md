@@ -42,4 +42,4 @@ space_engine.py is a standard-library terminal adapter; src/cli.nihil and src/ap
 
 ## Visual boundary (v1.2.0 candidate)
 
-Native src/visual_server.nihil serves local static assets and read-only world JSON from visual_service.nihil, which delegates to existing CLI world reconstruction. Three.js is presentation only; Python is a launcher, not a network server. See [Visual engine](VISUAL-ENGINE.md). Pending CI.
+Native src/visual_server.nihil serves local static assets and read-only world JSON from visual_service.nihil, which delegates to existing CLI world reconstruction. Three.js is presentation only; the server is started directly with `nihil run src/visual_server.nihil` (options from argv()). See [Visual engine](VISUAL-ENGINE.md).

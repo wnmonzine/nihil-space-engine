@@ -1,6 +1,7 @@
 """Real native HTTP server integration; no mock world or Python HTTP backend."""
 import http.client
 import json
+import socket
 import os
 from pathlib import Path
 import subprocess
@@ -24,15 +25,22 @@ class VisualHTTP(unittest.TestCase):
                        cwd=cls.temp.name, check=True, timeout=120)
         cls.log = open(Path(cls.temp.name) / "server.log", "w+")
         cls.addClassCleanup(cls.log.close)
-        cls.proc = subprocess.Popen([str(cls.binary)], cwd=ROOT / "web", stdout=cls.log, stderr=cls.log)
+        # a free port, so the test never reaches another local server (8740 may be taken)
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            cls.port = probe.getsockname()[1]
+        cls.proc = subprocess.Popen([str(cls.binary), "--port", str(cls.port)], cwd=ROOT,
+                                    stdout=cls.log, stderr=cls.log)
         cls.addClassCleanup(cls.stop)
         for _ in range(100):
             if cls.proc.poll() is not None:
                 break
             try:
-                if cls.request("GET", "/health")[0] == 200:
+                status, body, _ = cls.request("GET", "/health")
+                if status == 200 and json.loads(body).get("service") == "nihil-space-engine-visual" \
+                        and cls.proc.poll() is None:
                     return
-            except OSError:
+            except (OSError, ValueError):
                 pass
             time.sleep(.05)
         cls.log.seek(0)
@@ -48,9 +56,9 @@ class VisualHTTP(unittest.TestCase):
                 cls.proc.kill()
                 cls.proc.wait()
 
-    @staticmethod
-    def request(method, path, payload=None, headers=None):
-        conn = http.client.HTTPConnection("127.0.0.1", 8740, timeout=20)
+    @classmethod
+    def request(cls, method, path, payload=None, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", cls.port, timeout=20)
         try:
             conn.request(method, path, body=payload, headers=headers or {})
             response = conn.getresponse()
@@ -93,6 +101,19 @@ class VisualHTTP(unittest.TestCase):
         self.assertEqual(self.request("GET", "/api/world")[0], 405)
         self.assertEqual(self.world()[0], 200)
 
+    def test_options(self):
+        for args, code in ([["--port"], 2], [["--port", "0"], 2], [["--port", "x"], 2], [["--bogus", "1"], 2],
+                           [["--root", "/nonexistent"], 2], [["--port", str(self.port)], 1]):
+            result = subprocess.run([str(self.binary), *args], cwd=ROOT, capture_output=True, timeout=20)
+            self.assertEqual(result.returncode, code, (args, result))
+            self.assertIn(b"visual_server:", result.stderr)
+
+    def test_origin_uses_actual_port(self):
+        own = f"http://127.0.0.1:{self.port}"
+        self.assertEqual(self.request("GET", "/health", headers={"Origin": own})[0], 200)
+        other = 8740 if self.port != 8740 else 8741
+        self.assertEqual(self.request("GET", "/health", headers={"Origin": f"http://127.0.0.1:{other}"})[0], 403)
+
     def test_local_only_and_routes(self):
         self.assertEqual(self.request("GET", "/health", headers={"Host":"evil.example"})[0], 403)
         self.assertEqual(self.request("GET", "/health", headers={"Origin":"https://evil.example"})[0], 403)
@@ -105,6 +126,11 @@ class VisualHTTP(unittest.TestCase):
         self.assertNotIn("access-control-allow-origin", {k.lower():v for k,v in headers.items()})
         self.assertEqual(self.request("GET", "/app.js")[0], 200)
         self.assertEqual(self.request("GET", "/style.css")[0], 200)
+        status, body, _ = self.request("GET", "/vendor/three.module.js")
+        self.assertEqual(status, 200)
+        self.assertIn(b"REVISION = '170'", body)
+        self.assertEqual(self.request("GET", "/vendor/OrbitControls.js")[0], 200)
+        self.assertEqual(self.request("GET", "/vendor/three.core.js")[0], 404)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
