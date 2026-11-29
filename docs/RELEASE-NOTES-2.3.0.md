@@ -3,6 +3,7 @@
 This version includes the previously merged schematic orbital engine (2.2.0, not separately released) and adds a date-based scientific projection.
 
 ## Highlights
+- Preserve scenario, scale and date controls during orbital playback and keep the distance selector stable across updates. Queue a scenario change during an active request. Add native browser regression (PR #23).
 - Native Nihil Kepler propagation, six JPL Table 1 orbital elements and secular rates, oriented trajectories and J2000 TDB dates (1800–2050).
 - Native instantaneous position and velocity vectors, heliocentric/primary distances and 45 pairwise distances.
 - Independent orbital clock, graphic and proportional real scales, camera focus and transparent collision-aware labels.

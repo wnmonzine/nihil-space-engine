@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2.3.0 — scientific solar system
+- Preserve scenario, scale and date controls during orbital playback and keep the distance selector stable across updates. Queue a scenario change during an active request. Add native browser regression (PR #23).
 - Add JPL Table 1 elements/rates, J2000 TDB calendar, oriented paths, native velocities and distances, real/graphic scales; independent Horizons comparison in CI. Validated in [PR #21](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225645) and [main](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46290771493); see release notes for numerical errors and limitations. The CLI and browser identify version 2.3.0.
 
 ## 2.2.0 — orbital engine (merged, not released separately)
