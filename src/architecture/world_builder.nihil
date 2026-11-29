@@ -1,0 +1,42 @@
+@ "families.nihil";
+@ "../domain/universe_registry.nihil";
+
+// Recipes are plain concrete input values; no runtime references are saved.
+BODY_RECIPE = @[id: INT(20); name: STRING(32); kind: STRING(16); primary: INT(20); mass: FLOAT(40); radius: FLOAT(40); gravity: FLOAT(40); temperature: FLOAT(40); orbit: FLOAT(40); period: FLOAT(40); x: FLOAT(40); y: FLOAT(40); z: FLOAT(40); classification: STRING(16)];
+MISSION_RECIPE = @[id: INT(20); actor: INT(20); target: INT(20)];
+WORLD_BUILDER = @[_system: INT(20); _name: STRING(32); _root: INT(20)];
+WORLD_BUILDER.system(b = WORLD_BUILDER()) { : SOLAR_SYSTEM(b._system, b._name, b._root); }
+build_body(sys = SOLAR_SYSTEM(), bodies = [CELESTIAL_BODY() ; *], slots = {0: 0}, r = BODY_RECIPE()) {
+    id = sys.system_id();
+    r.kind == "star" { : register_body(sys, bodies, slots, STAR(r.id, r.name, true, id, r.primary, r.mass, r.radius, r.gravity, r.temperature, r.orbit, r.period, r.x, r.y, r.z, r.classification)); }
+    r.kind == "planet" { : register_body(sys, bodies, slots, PLANET(r.id, r.name, true, id, r.primary, r.mass, r.radius, r.gravity, r.temperature, r.orbit, r.period, r.x, r.y, r.z, r.classification)); }
+    r.kind == "moon" && r.classification == "satellite" { : register_body(sys, bodies, slots, MOON(r.id, r.name, true, id, r.primary, r.mass, r.radius, r.gravity, r.temperature, r.orbit, r.period, r.x, r.y, r.z)); }
+    : false;
+}
+
+// Build stages are ordered: catalog, fleet/kit, missions, then publication.
+// All normal rejection paths leave caller-owned output lists untouched.
+WORLD_BUILDER.build(b = WORLD_BUILDER(), body_recipes = [BODY_RECIPE() ; *], vehicle_recipes = [VEHICLE_RECIPE() ; *], mission_recipes = [MISSION_RECIPE() ; *], factories = [KIT_FACTORY() ; *], fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bindings = [SIM_BINDING() ; *], bodies = [CELESTIAL_BODY() ; *], missions = [SCAN_MISSION() ; *]) {
+    #fleet != 0 || #parts != 0 || #navs != 0 || #bindings != 0 || #bodies != 0 || #missions != 0 { : false; }
+    sys = b.system();
+    !sys.valid_system() || #body_recipes == 0 || #body_recipes > 64 || #vehicle_recipes > 64 || #mission_recipes > 128 { : false; }
+    sf = [SPACE_VEHICLE() ; *]; sp = [COMPONENT() ; *]; sn = [NAVIGATION() ; *]; sb = [SIM_BINDING() ; *]; sc = [CELESTIAL_BODY() ; *]; sm = [SCAN_MISSION() ; *];
+    slots = {0: 0 ; 64};
+    body_recipes : r { !build_body(sys, sc, slots, r) { : false; } }
+    sc[0].entity_id() != sys.root_id() || sc[0].kind() != "star" { : false; }
+    vehicle_recipes : r {
+        i = family_slot(factories, r.family);
+        i < 0 { : false; }
+        !factories[i].assemble(r, sys.system_id(), sf, sp, sn, sb) { : false; }
+        // A custom family must actually supply a registered vehicle and binding.
+        vi = vehicle_index(sf, r.id);
+        ni = navigation_slot(sn, r.id);
+        bi = binding_slot(sb, r.id);
+        vi < 0 || ni < 0 || bi < 0 { : false; }
+    }
+    clock = SIM_CLOCK();
+    mission_recipes : r { !register_mission(clock, sf, sn, sc, sm, r.id, r.actor, r.target) { : false; } }
+    sf : v { fleet[] = v; } sp : c { parts[] = c; } sn : n { navs[] = n; }
+    sb : k { bindings[] = k; } sc : c { bodies[] = c; } sm : m { missions[] = m; }
+    : true;
+}

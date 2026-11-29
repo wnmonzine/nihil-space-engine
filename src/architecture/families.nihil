@@ -1,0 +1,46 @@
+@ "../simulation/engine.nihil";
+
+// Abstract Factory + Template Method: a family supplies the vehicle and
+// matched kit specifications. Assembly happens in scratch world lists.
+VEHICLE_RECIPE = @[id: INT(20); name: STRING(32); family: STRING(16); capacity: INT(20); energy: INT(20); x: FLOAT(40); y: FLOAT(40); z: FLOAT(40)];
+KIT_FACTORY = @[_marker: INT(1)];
+KIT_FACTORY.family_name(f = KIT_FACTORY()) { ... : ""; }
+KIT_FACTORY.platform(f = KIT_FACTORY(), fleet = [SPACE_VEHICLE() ; *], r = VEHICLE_RECIPE()) { ... : false; }
+KIT_FACTORY.thrust(f = KIT_FACTORY()) { ... : 0; }
+KIT_FACTORY.sensor_m(f = KIT_FACTORY()) { ... : 0; }
+KIT_FACTORY.reserve(f = KIT_FACTORY()) { ... : 0; }
+KIT_FACTORY.assemble(f = KIT_FACTORY(), r = VEHICLE_RECIPE(), system = 0, fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bindings = [SIM_BINDING() ; *]) {
+    p = POSITION3(r.x, r.y, r.z);
+    r.family != f.family_name() || r.id <= 0 || r.id > 1000000 || system <= 0 || !p.valid() { : false; }
+    amount = f.reserve();
+    amount <= 0 || amount > 1000000000 || f.thrust() < 5 || f.sensor_m() <= 0 { : false; }
+    first = r.id * 10;
+    ids = [first, first + 1, first + 2, first + 3];
+    ids : id { component_index(parts, id) >= 0 { : false; } }
+    !f.platform(fleet, r) { : false; }
+    !create_engine(fleet, parts, first, r.id, f.thrust()) || !create_battery(fleet, parts, first + 1, r.id, amount, amount) || !create_tank(fleet, parts, first + 2, r.id, amount, amount) || !create_sensor(fleet, parts, first + 3, r.id, f.sensor_m()) { : false; }
+    !create_navigation(fleet, navs, r.id, system, p) { : false; }
+    : bind_vehicle(fleet, parts, navs, bindings, r.id, FLIGHT_KIT(first, first + 1, first + 2, first + 3));
+}
+ORBITAL_FACTORY = @[KIT_FACTORY];
+ORBITAL_FACTORY.family_name(f = ORBITAL_FACTORY()) { : "orbital"; }
+ORBITAL_FACTORY.platform(f = ORBITAL_FACTORY(), fleet = [SPACE_VEHICLE() ; *], r = VEHICLE_RECIPE()) { : create_ship(fleet, r.id, r.name, r.capacity, r.energy, 3); }
+ORBITAL_FACTORY.thrust(f = ORBITAL_FACTORY()) { : 30; }
+ORBITAL_FACTORY.sensor_m(f = ORBITAL_FACTORY()) { : 10000; }
+ORBITAL_FACTORY.reserve(f = ORBITAL_FACTORY()) { : 20; }
+SURFACE_FACTORY = @[KIT_FACTORY];
+SURFACE_FACTORY.family_name(f = SURFACE_FACTORY()) { : "surface"; }
+SURFACE_FACTORY.platform(f = SURFACE_FACTORY(), fleet = [SPACE_VEHICLE() ; *], r = VEHICLE_RECIPE()) { : create_rover(fleet, r.id, r.name, r.capacity, r.energy, 6); }
+SURFACE_FACTORY.thrust(f = SURFACE_FACTORY()) { : 5; }
+SURFACE_FACTORY.sensor_m(f = SURFACE_FACTORY()) { : 5000; }
+SURFACE_FACTORY.reserve(f = SURFACE_FACTORY()) { : 15; }
+family_slot(factories = [KIT_FACTORY() ; *], name = "") {
+    result = -1;
+    factories : f, i {
+        f.family_name() == name {
+            result >= 0 { : -1; }
+            result = i;
+        }
+    }
+    : result;
+}

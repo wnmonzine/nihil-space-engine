@@ -50,3 +50,7 @@ New probes exercise abstract void observer methods, Command dispatch with typed 
 ## v0.5.0 persistence coverage (verified)
 
 Probes cover fixed-width tables, primary keys, on-disk hash indexes, JSON conversion, protected calls, and concrete DTO projection from polymorphic commands. See PERSISTENCE-ENGINE.md. [CI run 46258393723](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46258393723) verified 59/59 probes in each mode (118/118 total), commit e4618b90db178af00af37f8ab2975542e4a79e55, pinned compiler revision bc29d94d85066f239442179a10a6f4abebb2a6ae, Linux x86_64. Both jobs reported compiler SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. Verification covers the versioned fixture, single-writer checkpoints and explicit fallback; not arbitrary worlds, concurrent writes or crash durability.
+
+## v0.6.0 advanced architecture coverage (pending CI)
+
+New probes exercise inherited template methods invoking virtual hooks, custom descendants, abstract typed dependency lists, parent-ID composite, strategy delegation and replay mementos. See ADVANCED-ARCHITECTURE.md. No execution claim before CI.

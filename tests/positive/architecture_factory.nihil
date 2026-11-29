@@ -1,0 +1,21 @@
+@ "../support/architecture_fixture.nihil";
+// New family supplied by the test without modifying the builder.
+RESEARCH_FACTORY = @[KIT_FACTORY];
+RESEARCH_FACTORY.family_name(f = RESEARCH_FACTORY()) { : "research"; }
+RESEARCH_FACTORY.platform(f = RESEARCH_FACTORY(), fleet = [SPACE_VEHICLE() ; *], r = VEHICLE_RECIPE()) { : create_ship(fleet, r.id, r.name, r.capacity, r.energy, 5); }
+RESEARCH_FACTORY.thrust(f = RESEARCH_FACTORY()) { : 25; }
+RESEARCH_FACTORY.sensor_m(f = RESEARCH_FACTORY()) { : 20000; }
+RESEARCH_FACTORY.reserve(f = RESEARCH_FACTORY()) { : 40; }
+{
+    builder = WORLD_BUILDER(2, "Aster System", 200);
+    recipes = [BODY_RECIPE() ; *]; vehicles = [VEHICLE_RECIPE() ; *]; objectives = [MISSION_RECIPE() ; *];
+    custom_recipes(recipes, vehicles, objectives);
+    vehicles[] = VEHICLE_RECIPE(3, "Laboratory", "research", 80, 80, 0.0, 0.0, 0.0);
+    factories = [KIT_FACTORY() ; *]; factories[] = ORBITAL_FACTORY(); factories[] = SURFACE_FACTORY(); factories[] = RESEARCH_FACTORY();
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *];
+    arch_check(builder.build(recipes, vehicles, objectives, factories, fleet, parts, navs, bindings, bodies, missions), "injected family");
+    arch_check(#fleet == 3 && #parts == 12 && fleet[2].kind() == "ship" && parts[8].thrust_limit() == 25 && parts[9].resource_amount() == 40 && parts[11].sensor_range() == 20000, "custom kit");
+    factories[] = RESEARCH_FACTORY();
+    arch_check(family_slot(factories, "research") == -1, "ambiguous family");
+    >> "factory ok\n";
+}

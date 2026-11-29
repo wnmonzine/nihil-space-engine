@@ -1,0 +1,18 @@
+@ "../support/architecture_fixture.nihil";
+{
+    fleet = [SPACE_VEHICLE() ; *];
+    arch_check(create_ship(fleet, 1, "Surveyor", 100, 90, 3) && create_rover(fleet, 2, "Scout", 30, 27, 6), "fleet");
+    nodes = [FLEET_NODE() ; *];
+    arch_check(add_fleet_node(nodes, fleet, FLEET_GROUP(100, 0)), "root");
+    arch_check(add_fleet_node(nodes, fleet, FLEET_GROUP(101, 100)), "group");
+    arch_check(add_fleet_node(nodes, fleet, FLEET_LEAF(102, 101, 1)), "ship");
+    arch_check(add_fleet_node(nodes, fleet, FLEET_LEAF(103, 100, 2)), "rover");
+    arch_check(!add_fleet_node(nodes, fleet, FLEET_LEAF(104, 100, 1)), "duplicate actor");
+    arch_check(!add_fleet_node(nodes, fleet, FLEET_GROUP(105, 102)), "leaf parent");
+    arch_check(!add_fleet_node(nodes, fleet, FLEET_GROUP(106, 999)), "orphan");
+    arch_check(fleet_energy(nodes, fleet, 100) == 117 && fleet_energy(nodes, fleet, 101) == 90 && fleet_energy(nodes, fleet, 102) == 90 && fleet_energy(nodes, fleet, 999) == -1, "aggregate");
+    parts = [COMPONENT() ; *];
+    arch_check(remove_vehicle(fleet, parts, 1), "retire");
+    arch_check(fleet_energy(nodes, fleet, 100) == 27 && fleet_energy(nodes, fleet, 101) == 0, "live aggregate");
+    >> "composite ok\n";
+}

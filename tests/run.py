@@ -46,6 +46,13 @@ POSITIVE = {
     "tests/positive/persistence_recovery.nihil": "persistence_recovery",
     "tests/positive/persistence_index.nihil": "persistence_index",
     "tests/positive/persistence_transfer_codec.nihil": "persistence_transfer_codec",
+    "src/advanced.nihil": "advanced_demo",
+    "tests/positive/architecture_builder.nihil": "architecture_builder",
+    "tests/positive/architecture_factory.nihil": "architecture_factory",
+    "tests/positive/architecture_composite.nihil": "architecture_composite",
+    "tests/positive/architecture_specs.nihil": "architecture_specs",
+    "tests/positive/architecture_decorator.nihil": "architecture_decorator",
+    "tests/positive/architecture_memento.nihil": "architecture_memento",
 }
 # Require relevant semantic diagnostics, not merely a failing compiler process.
 NEGATIVE = {
@@ -72,6 +79,10 @@ NEGATIVE = {
     "simulation_private_clock": r"private",
     "simulation_private_command": r"private",
     "persistence_abstract_repository": r"abstract",
+    "architecture_abstract_factory": r"abstract",
+    "architecture_abstract_spec": r"abstract",
+    "architecture_abstract_node": r"abstract",
+    "architecture_private_memento": r"private",
 }
 
 def invoke(args, cwd):

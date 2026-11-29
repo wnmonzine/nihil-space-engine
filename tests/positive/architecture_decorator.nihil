@@ -1,0 +1,13 @@
+@ "../support/architecture_fixture.nihil";
+{
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *];
+    r = VEHICLE_RECIPE(1, "Surveyor", "orbital", 100, 100, 0.0, 0.0, 0.0);
+    arch_check(ORBITAL_FACTORY().assemble(r, 2, fleet, parts, navs, bindings), "assemble");
+    policies = [NAV_STRATEGY() ; *]; policies[] = ECO_NAV(); policies[] = RESERVE_NAV(0, "eco", 3); policies[] = RESERVE_NAV(0, "bad", 3);
+    nav = navs[0]; kit = bindings[0].kit();
+    arch_check(policies[1].max_km() == policies[0].max_km() && policies[1].fuel_g() == 1 && policies[1].min_thrust_n() == 5 && policies[1].battery_j() == 5, "delegate");
+    arch_check(!move_vehicle(fleet, parts, nav, kit, policies[2], POSITION3(1.0, 0.0, 0.0)), "invalid decorator");
+    arch_check(move_vehicle(fleet, parts, nav, kit, policies[1], POSITION3(1.0, 0.0, 0.0)), "decorated movement");
+    arch_check(parts[1].resource_amount() == 15 && parts[2].resource_amount() == 19 && fleet[0].energy() == 90, "cost");
+    >> "decorator ok\n";
+}

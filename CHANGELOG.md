@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 — unreleased
+- Add staged custom world builder, abstract vehicle families and template assembly.
+- Add flat fleet composite, validation specifications/chain, navigation decorator, null observer and replay memento; inject dependencies through abstract typed lists.
+- Preserve 59 probes; add seven positive and four negative probes. CI pending.
+
 ## 0.5.0 — persistence engine milestone
 - Add native atomic checkpoint tables, keyed hash lookup and JSON adapters.
 - Add versioned scenario save/load, persistent events, replay, integrity validation and explicit fallback.

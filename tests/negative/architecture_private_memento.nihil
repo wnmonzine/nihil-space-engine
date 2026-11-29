@@ -1,0 +1,2 @@
+@ "../../src/architecture/custom_runner.nihil";
+{ m = RUN_MEMENTO(); m._horizon = 4; }

@@ -1,0 +1,2 @@
+@ "../../src/architecture/specifications.nihil";
+{ s = COMMAND_SPEC(); }

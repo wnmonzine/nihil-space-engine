@@ -1,0 +1,16 @@
+@ "../support/architecture_fixture.nihil";
+{
+    builder = WORLD_BUILDER(2, "Aster System", 200);
+    recipes = [BODY_RECIPE() ; *]; vehicles = [VEHICLE_RECIPE() ; *]; objectives = [MISSION_RECIPE() ; *]; factories = [KIT_FACTORY() ; *]; rules = [COMMAND_SPEC() ; *]; observers = [SIM_OBSERVER() ; *]; input = [SIM_COMMAND() ; *];
+    custom_recipes(recipes, vehicles, objectives); custom_dependencies(factories, rules, observers); custom_commands(input);
+    log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    arch_check(run_custom_world(builder, recipes, vehicles, objectives, factories, rules, observers, input, 2, log, snapshots), "run");
+    m = capture_memento(log, snapshots);
+    arch_check(m.horizon() == 2 && m.event_count() == 5, "capture");
+    l = [SIM_EVENT() ; *]; s = [WORLD_SNAPSHOT() ; *];
+    noop = [SIM_OBSERVER() ; *]; noop[] = NULL_OBSERVER();
+    arch_check(!restore_memento(m, builder, recipes, vehicles, objectives, factories, rules, noop, input, l, s) && #l == 0 && #s == 0, "mission observer missing");
+    fresh = [SIM_OBSERVER() ; *]; fresh[] = MISSION_OBSERVER();
+    arch_check(restore_memento(m, builder, recipes, vehicles, objectives, factories, rules, fresh, input, l, s) && same_replay(snapshots, s, log, l), "restore");
+    >> "memento ok\n";
+}

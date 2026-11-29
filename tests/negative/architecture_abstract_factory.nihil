@@ -1,0 +1,2 @@
+@ "../../src/architecture/families.nihil";
+{ f = KIT_FACTORY(); }

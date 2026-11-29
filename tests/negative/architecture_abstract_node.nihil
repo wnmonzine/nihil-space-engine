@@ -1,0 +1,2 @@
+@ "../../src/architecture/fleet_composite.nihil";
+{ n = FLEET_NODE(); }

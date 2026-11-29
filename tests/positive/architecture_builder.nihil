@@ -1,0 +1,18 @@
+@ "../support/architecture_fixture.nihil";
+{
+    builder = WORLD_BUILDER(2, "Aster System", 200);
+    recipes = [BODY_RECIPE() ; *]; vehicles = [VEHICLE_RECIPE() ; *]; objectives = [MISSION_RECIPE() ; *];
+    custom_recipes(recipes, vehicles, objectives);
+    factories = [KIT_FACTORY() ; *]; factories[] = ORBITAL_FACTORY(); factories[] = SURFACE_FACTORY();
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *];
+    // Late failure must not publish a partial world.
+    objectives[] = MISSION_RECIPE(3, 1, 999);
+    arch_check(!builder.build(recipes, vehicles, objectives, factories, fleet, parts, navs, bindings, bodies, missions), "invalid mission");
+    arch_check(#fleet == 0 && #parts == 0 && #navs == 0 && #bindings == 0 && #bodies == 0 && #missions == 0, "no publication");
+    valid = [MISSION_RECIPE() ; *]; valid[] = objectives[0]; valid[] = objectives[1];
+    arch_check(builder.build(recipes, vehicles, valid, factories, fleet, parts, navs, bindings, bodies, missions), "build");
+    arch_check(#fleet == 2 && #parts == 8 && #bodies == 3 && #missions == 2 && #bindings == 2 && #navs == 2, "counts");
+    arch_check(fleet[0].kind() == "ship" && fleet[1].kind() == "rover" && parts[0].thrust_limit() == 30 && parts[4].thrust_limit() == 5, "families");
+    arch_check(!builder.build(recipes, vehicles, valid, factories, fleet, parts, navs, bindings, bodies, missions), "nonempty");
+    >> "builder ok\n";
+}
