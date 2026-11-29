@@ -3,11 +3,11 @@
     fleet = [SPACE_VEHICLE() ; *]; arch_check(create_ship(fleet, 1, "Surveyor", 100, 100, 3), "ship");
     clock = SIM_CLOCK(); queue = [SIM_COMMAND() ; *]; rules = [COMMAND_SPEC() ; *];
     rules[] = FUTURE_SPEC(); rules[] = ACTIVE_ACTOR_SPEC(); rules[] = KIND_SPEC(0, "scan");
-    arch_check(submit_command(rules, clock, queue, SCAN_COMMAND(1, 0, 99)) == "invalid_or_past", "first rule");
-    arch_check(submit_command(rules, clock, queue, SCAN_COMMAND(1, 1, 99)) == "inactive_actor", "second rule");
-    arch_check(submit_command(rules, clock, queue, CONTROL_COMMAND(1, 1, 1, "stop")) == "kind_not_allowed", "third rule");
-    arch_check(submit_command(rules, clock, queue, SCAN_COMMAND(1, 1, 1)) == "", "accept");
-    arch_check(submit_command(rules, clock, queue, SCAN_COMMAND(1, 2, 1)) == "queue_rejected" && #queue == 1, "queue invariant");
+    arch_check(submit_command(rules, clock, queue, fleet, SCAN_COMMAND(1, 0, 99)) == "invalid_or_past", "first rule");
+    arch_check(submit_command(rules, clock, queue, fleet, SCAN_COMMAND(1, 1, 99)) == "inactive_actor", "second rule");
+    arch_check(submit_command(rules, clock, queue, fleet, CONTROL_COMMAND(1, 1, 1, "stop")) == "kind_not_allowed", "third rule");
+    arch_check(submit_command(rules, clock, queue, fleet, SCAN_COMMAND(1, 1, 1)) == "", "accept");
+    arch_check(submit_command(rules, clock, queue, fleet, SCAN_COMMAND(1, 2, 1)) == "queue_rejected" && #queue == 1, "queue invariant");
     alternatives = [COMMAND_SPEC() ; *]; alternatives[] = KIND_SPEC(0, "move"); alternatives[] = KIND_SPEC(0, "scan");
     arch_check(any_spec(alternatives, SCAN_COMMAND(2, 2, 1), clock, fleet) && !any_spec(alternatives, CONTROL_COMMAND(2, 2, 1, "stop"), clock, fleet), "or");
     >> "specifications ok\n";
