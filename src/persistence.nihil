@@ -1,0 +1,15 @@
+@ "application/persistence.nihil";
+{
+    queue = [SIM_COMMAND() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    !scenario_queue(SIM_CLOCK(), queue) || !run_scenario(queue, 4, log, snapshots) { :: 1; }
+    table = TABLE_REPOSITORY(); json = JSON_REPOSITORY();
+    !save_checkpoint(table, "nihil-world.dat", queue, 4, log, snapshots) { :: 1; }
+    !save_checkpoint(json, "nihil-world.json", queue, 4, log, snapshots) { :: 1; }
+    restored_queue = [SIM_COMMAND() ; *]; restored_log = [SIM_EVENT() ; *]; restored_snapshots = [WORLD_SNAPSHOT() ; *];
+    !load_checkpoint(table, "nihil-world.dat", restored_queue, restored_log, restored_snapshots) { :: 1; }
+    >> "Nihil Space Engine 0.5.0 - Persistence Engine\n";
+    >> "Commands: " + $#restored_queue + "\n";
+    >> "Events: " + $#restored_log + "\n";
+    >> "Snapshots: " + $#restored_snapshots + "\n";
+    >> "Replay matches: " + $same_replay(snapshots, restored_snapshots, log, restored_log) + "\n";
+}

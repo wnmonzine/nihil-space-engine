@@ -1,0 +1,15 @@
+@ "../support/persistence_fixture.nihil";
+{
+    queue = [SIM_COMMAND() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    persist_check(scenario_queue(SIM_CLOCK(), queue) && run_scenario(queue, 4, log, snapshots), "scenario");
+    repos = [SAVE_REPOSITORY() ; *]; repos[] = TABLE_REPOSITORY(); repos[] = JSON_REPOSITORY();
+    repos : repo, i {
+        path = "roundtrip-" + $i + ".dat";
+        persist_check(save_checkpoint(repo, path, queue, 4, log, snapshots), "save");
+        q = [SIM_COMMAND() ; *]; l = [SIM_EVENT() ; *]; s = [WORLD_SNAPSHOT() ; *];
+        persist_check(load_checkpoint(repo, path, q, l, s), "load");
+        persist_check(#q == 6 && same_replay(snapshots, s, log, l), "roundtrip");
+        queue : cmd, j { persist_check(cmd.save_record().to_json() == q[j].save_record().to_json(), "subtype payload"); }
+    }
+    >> "roundtrip ok\n";
+}

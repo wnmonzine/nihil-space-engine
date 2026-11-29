@@ -1,0 +1,5 @@
+Nihil Space Engine 0.5.0 - Persistence Engine
+Commands: 6
+Events: 8
+Snapshots: 5
+Replay matches: true

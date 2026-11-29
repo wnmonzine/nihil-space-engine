@@ -1,0 +1,2 @@
+@ "../../src/application/persistence.nihil";
+persist_check(ok = false, message = "") { !ok { !>> message + "\n"; :: 1; } }

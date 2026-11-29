@@ -1,0 +1,21 @@
+@ "../support/persistence_fixture.nihil";
+{
+    queue = [SIM_COMMAND() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    persist_check(scenario_queue(SIM_CLOCK(), queue) && run_scenario(queue, 4, log, snapshots), "scenario");
+    rows = [SAVE_ROW() ; *]; persist_check(make_checkpoint(queue, 4, log, snapshots, rows), "encode");
+    q = [SIM_COMMAND() ; *]; l = [SIM_EVENT() ; *]; s = [WORLD_SNAPSHOT() ; *];
+    original = rows[0].payload;
+    rows[0].payload = SAVE_HEADER(99, 1, 4, 6, 8, 5).to_json();
+    persist_check(!validate_checkpoint(rows.array(), q, l, s), "schema");
+    rows[0].payload = original;
+    original_event = rows[7].payload;
+    rows[7].payload = SAVE_EVENT(1, 1, 1, 1, "move", 0, false).to_json();
+    persist_check(!validate_checkpoint(rows.array(), q, l, s), "tamper event");
+    rows[7].payload = original_event;
+    rows[2].key = 2;
+    persist_check(!validate_checkpoint(rows.array(), q, l, s), "duplicate key");
+    rows[2].key = 3;
+    persist_check(#q == 0 && #l == 0 && #s == 0, "no partial publication");
+    persist_check(validate_checkpoint(rows.array(), q, l, s), "valid");
+    >> "integrity ok\n";
+}

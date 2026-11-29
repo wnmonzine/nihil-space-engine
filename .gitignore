@@ -10,3 +10,9 @@
 !.env.example
 .DS_Store
 *.log
+
+# Native persistence runtime files
+*.nihil-idx
+*.nihil-lock
+*.nihil-seq
+nihil-world.json

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 — unreleased
+- Add native atomic checkpoint tables, keyed hash lookup and JSON adapters.
+- Add versioned scenario save/load, persistent events, replay, integrity validation and explicit fallback.
+- Preserve 51 probes; add seven positive and one negative probe. CI pending.
+
 ## 0.4.0 — simulation engine milestone
 - Add fixed-step simulation clock, scheduled command queue, event dispatch and history, scan missions and detached world snapshots.
 - Implement Command, Observer and Facade; deterministic scenario replay.
