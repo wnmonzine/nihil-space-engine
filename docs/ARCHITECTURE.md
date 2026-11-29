@@ -34,4 +34,4 @@ src/architecture contains staged builders, injected family factories, command sp
 
 ## Benchmark layer
 
-Native workloads in benchmarks/workloads depend on existing domain and infrastructure. The external Python harness compiles and measures each process on Linux, verifies checksums and writes a versioned JSON report. No changes to production paths; see [Performance](PERFORMANCE.md).
+Native workloads in benchmarks/workloads depend on existing domain and infrastructure. The external Python harness compiles and measures each process on Linux, verifies checksums and writes a versioned JSON report. Verified by benchmark CI (36 configurations, both modes); no changes to production paths; see [Performance](PERFORMANCE.md).

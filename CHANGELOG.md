@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.7.0 — unreleased
+## 0.7.0 — performance milestone
 - Add 18 native benchmark workloads with two scales and paired default/O0 execution.
 - Capture measured time, peak RSS, executable/storage sizes and compiler/runner metadata in JSON; add benchmark CI artifact and harness tests.
-- Preserve all 70 regression probes unchanged. Benchmark results pending CI; no performance claims yet.
+- Preserve all 70 regression probes unchanged. [Regression CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46260523614): 140/140. [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46260523899): 3/3 harness tests and 36/36 configurations. Merged PR #8. See docs/PERFORMANCE.md for measured results and limits. No release/tag published.
 
 ## 0.6.0 — advanced architecture milestone
 - Add staged custom world builder, abstract vehicle families and template assembly.
