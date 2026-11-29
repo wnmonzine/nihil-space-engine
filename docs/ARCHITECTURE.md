@@ -35,3 +35,7 @@ src/architecture contains staged builders, injected family factories, command sp
 ## Benchmark layer
 
 Native workloads in benchmarks/workloads depend on existing domain and infrastructure. The external Python harness compiles and measures each process on Linux, verifies checksums and writes a versioned JSON report. Verified by benchmark CI (36 configurations, both modes); no changes to production paths; see [Performance](PERFORMANCE.md).
+
+## Unified terminal boundary (v1.0.0 candidate)
+
+space_engine.py is a standard-library terminal adapter; src/cli.nihil and src/application/cli_service.nihil perform native simulation, validated checkpoint restoration and telemetry through a versioned local JSON request protocol. Each request uses an isolated working directory and reconstructs the deterministic world. See [Developer guide](DEVELOPER-GUIDE.md). Pending CI.

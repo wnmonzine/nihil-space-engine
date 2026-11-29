@@ -58,3 +58,7 @@ New probes exercise inherited template methods invoking virtual hooks, custom de
 ## v0.7.0 performance coverage (verified)
 
 Benchmarks exercise previously validated native models, typed collections, numeric types, queries, indexed persistence, JSON and simulation at two scales. See PERFORMANCE.md. Timing and memory measurements are external, not native profiling features. [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46260523899) verified 36 paired configurations and 216 measured samples; [regression CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46260523614) verified 140/140 checks. Compiler source revision bc29d94d85066f239442179a10a6f4abebb2a6ae, binary SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. The measurements are specific to this Linux runner and workload.
+
+## v1.0.0 CLI coverage (pending CI)
+
+The CLI service reuses native OOP, typed LISTs, JSON records, protected calls, checkpoint restoration and telemetry. Two native probes and eight black-box integration cases per compiler mode are configured. Python handles argv, terminal lines and atomic output publication only. No claim of verification before CI.

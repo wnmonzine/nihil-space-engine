@@ -1,0 +1,10 @@
+@ "../../src/application/cli_service.nihil";
+{
+    !cli_request_valid(CLI_REQUEST(1, "run", "aster", 2, false, "", "")) { :: 1; }
+    !cli_request_valid(CLI_REQUEST(1, "run", "solar", -1, true, "json", "")) { :: 1; }
+    cli_request_valid(CLI_REQUEST(2, "run", "solar", 0, false, "", "")) { :: 1; }
+    cli_request_valid(CLI_REQUEST(1, "run", "solar", 1001, false, "", "")) { :: 1; }
+    cli_request_valid(CLI_REQUEST(1, "save", "aster", 2, false, "", "json")) { :: 1; }
+    cli_request_valid(CLI_REQUEST(1, "run", "aster", -1, true, "table", "")) { :: 1; }
+    >> "cli request ok\n";
+}
