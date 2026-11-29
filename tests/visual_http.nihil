@@ -128,6 +128,39 @@ options() {
     h_check(code == 1 && H_ERR.find("cannot open") != _, "port in use", "exit " + $code + " " + H_ERR);
 }
 
+orbital_request(scenario = "solar", tick = 0, seconds = 0) {
+    request("POST", "/api/orbital-world", "{\"protocol\":1,\"scenario\":\"" + scenario + "\",\"tick\":" + $tick + ",\"orbit_seconds\":" + $seconds + "}", "Content-Type: application/json\r\n");
+    : STATUS;
+}
+orbital_item(raw = "", id = 0) {
+    (raw.json("states") || "[]").json_items() : s { (s.json("id") || "") == $id { : s; } }
+    : "";
+}
+orbital_checks() {
+    h_check(world("solar", 4) == 200, "reference baseline", BODY);
+    reference = BODY;
+    h_check(orbital_request("solar", 4, 0) == 200, "orbital start", $STATUS);
+    start = BODY.json("orbital") || "";
+    h_check(#((start.json("states") || "[]").json_items()) == 10 && #((start.json("paths") || "[]").json_items()) == 9, "orbit bodies and paths", "");
+    h_check(orbital_request("solar", 4, 86400) == 200, "advance orbit one day", $STATUS);
+    next = BODY.json("orbital") || "";
+    earth0 = orbital_item(start, 103); earth1 = orbital_item(next, 103);
+    moon0 = orbital_item(start, 109); moon1 = orbital_item(next, 109);
+    h_check(earth0 != "" && earth1 != "" && (earth0.json("y_km") || "") != (earth1.json("y_km") || ""), "Earth translates", earth1);
+    h_check((earth0.json("spin_rad") || "") != (earth1.json("spin_rad") || ""), "Earth rotates", earth1);
+    h_check(moon0 != "" && moon1 != "" && (moon0.json("x_km") || "") != (moon1.json("x_km") || ""), "Moon translates", moon1);
+    h_check((reference.json("telemetry") || "") == (BODY.json("telemetry") || "") && (reference.json("missions") || "") == (BODY.json("missions") || "") && (reference.json("summary") || "") == (BODY.json("summary") || ""), "orbital time does not consume resources or advance missions", "");
+    same = BODY;
+    orbital_request("solar", 4, 86400);
+    h_check(BODY == same, "deterministic orbit response", "");
+    h_check(orbital_request("aster", 0, 86400) == 200 && #(((BODY.json("orbital") || "").json("states") || "[]").json_items()) == 3, "fictional orbit", $STATUS);
+    h_check(orbital_request("solar", 0, -1) == 400, "negative orbit time", $STATUS);
+    h_check(orbital_request("solar", 0, 3155760001) == 400, "orbit time limit", $STATUS);
+    request("POST", "/api/orbital-world", "{\"protocol\":1,\"scenario\":\"solar\",\"tick\":0}", "Content-Type: application/json\r\n");
+    h_check(STATUS == 400, "missing orbit time", $STATUS);
+    h_check(world("solar", 4) == 200 && BODY == reference, "unchanged reference API", "");
+}
+
 main() {
     h_begin("Visual HTTP");
     SERVER = H_TEMP + "/visual-server";
@@ -141,6 +174,7 @@ main() {
     invalid_requests();
     local_only_and_routes();
     options();
+    orbital_checks();
     vs_stop();
     h_end();
 }

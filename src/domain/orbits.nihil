@@ -1,0 +1,71 @@
+@ "position.nihil";
+@ "std:math.nihil";
+
+// Fixed elements, schematic epoch (not an ephemeris). Angles in radians internally.
+ORBIT_PI = 3.141592653589793;
+ORBIT_TAU = 6.283185307179586;
+ORBIT_MAX_SECONDS = 3155760000; // 100 Julian years
+ORBIT_ELEMENTS = @[eccentricity: FLOAT(40); inclination_deg: FLOAT(40); obliquity_deg: FLOAT(40); spin_seconds: INT(20); phase_rad: FLOAT(40)];
+
+// Rounded NASA NSSDCA planetary fact sheet values; spin magnitude in seconds.
+// Retrograde is represented by obliquity > 90 degrees, not a second sign flip.
+orbit_elements(id = 0) {
+    id == 100 { : ORBIT_ELEMENTS(0.0, 0.0, 7.25, 2192832, 0.0); }
+    id == 101 { : ORBIT_ELEMENTS(0.206, 7.0, 0.034, 5067360, 0.0); }
+    id == 102 { : ORBIT_ELEMENTS(0.007, 3.4, 177.4, 20997000, 0.0); }
+    id == 103 { : ORBIT_ELEMENTS(0.017, 0.0, 23.4, 86040, 0.0); }
+    id == 104 { : ORBIT_ELEMENTS(0.094, 1.8, 25.2, 88560, 0.0); }
+    id == 105 { : ORBIT_ELEMENTS(0.049, 1.3, 3.1, 35640, 0.0); }
+    id == 106 { : ORBIT_ELEMENTS(0.052, 2.5, 26.7, 38520, 0.0); }
+    id == 107 { : ORBIT_ELEMENTS(0.047, 0.8, 97.8, 61920, 0.0); }
+    id == 108 { : ORBIT_ELEMENTS(0.010, 1.8, 28.3, 57960, 0.0); }
+    id == 109 { : ORBIT_ELEMENTS(0.055, 5.1, 6.7, 2360880, ORBIT_PI / 2.0); }
+    // Aster elements are illustrative, not observed.
+    id == 200 { : ORBIT_ELEMENTS(0.0, 0.0, 0.0, 2160000, 0.0); }
+    id == 201 { : ORBIT_ELEMENTS(0.08, 4.0, 18.0, 86400, 0.0); }
+    id == 202 { : ORBIT_ELEMENTS(0.04, 6.0, 3.0, 864000, ORBIT_PI / 2.0); }
+    : ORBIT_ELEMENTS(0.0, 0.0, 0.0, 0, 0.0);
+}
+
+orbit_time_valid(seconds = 0) { : seconds >= 0 && seconds <= ORBIT_MAX_SECONDS; }
+orbit_wrap(x = 0.0) {
+    a = x - .(#(x / ORBIT_TAU)) * ORBIT_TAU;
+    a > ORBIT_PI { a = a - ORBIT_TAU; }
+    a < -ORBIT_PI { a = a + ORBIT_TAU; }
+    : a;
+}
+// Pinned std:math has sqrt/ln but no documented trigonometry. Range-reduced
+// Taylor series; 12 terms after the first, on [-pi, pi].
+orbit_sin(x = 0.0) {
+    a = orbit_wrap(x);
+    term = a; total = a; n = 1;
+    12 {
+        term = -term * a * a / .((2 * n) * (2 * n + 1));
+        total = total + term;
+        n = n + 1;
+    }
+    : total;
+}
+orbit_cos(x = 0.0) { : orbit_sin(x + ORBIT_PI / 2.0); }
+orbit_angle(seconds = 0, period_seconds = 0) {
+    period_seconds <= 0 { : 0.0; }
+    : ORBIT_TAU * .(seconds % period_seconds) / .period_seconds;
+}
+// E - e sin(E) = M, fixed Newton iterations for the bounded catalog e <= 0.206.
+orbit_eccentric(mean = 0.0, eccentricity = 0.0) {
+    m = orbit_wrap(mean); e = m;
+    8 { e = e - (e - eccentricity * orbit_sin(e) - m) / (1.0 - eccentricity * orbit_cos(e)); }
+    : e;
+}
+// Common ascending node and periapsis direction are synthetic. Native XY is
+// the reference plane, Z is up. The focus is the parent, not ellipse center.
+orbit_relative(a = 0.0, el = ORBIT_ELEMENTS(), anomaly = 0.0) {
+    x = a * (orbit_cos(anomaly) - el.eccentricity);
+    y = a * sqrt(1.0 - el.eccentricity * el.eccentricity) * orbit_sin(anomaly);
+    i = el.inclination_deg * ORBIT_PI / 180.0;
+    : POSITION3(x, y * orbit_cos(i), y * orbit_sin(i));
+}
+orbit_position(a = 0.0, period_days = 0.0, el = ORBIT_ELEMENTS(), seconds = 0) {
+    period = #(period_days * 86400.0 + 0.5);
+    : orbit_relative(a, el, orbit_eccentric(orbit_angle(seconds, period) + el.phase_rad, el.eccentricity));
+}

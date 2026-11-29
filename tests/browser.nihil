@@ -100,6 +100,28 @@ focus_labels() {
     expect("no Earth label in Aster", "![...document.querySelectorAll('.scene-label-layer .scene-label')].some(e => e.textContent === 'Earth')");
 }
 
+orbital_browser() {
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open orbital controls", "");
+    expect("orbital page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    expect("reference mode initially", text_is("#orbit-time", "Reference"));
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
+    click("#orbit-step");
+    expect("independent one-day step", "document.querySelector('#orbit-time').dataset.seconds === '86400'");
+    expect("operational tick unchanged", text_is("#tick", "0000"));
+    expect("orbital inspector", text_has("#detail", "Orbital X"));
+    expect("eccentricity inspector", text_has("#detail", "Eccentricity"));
+    click("#overview");
+    shot("orbital-solar-day-one");
+    click("#orbit-play");
+    expect("orbital playback advances", "Number(document.querySelector('#orbit-time').dataset.seconds)>86400");
+    click("#orbit-play");
+    expect("orbit paused", text_has("#orbit-play", "Orbit play"));
+    expect("playback did not advance vehicles", text_is("#tick", "0000"));
+    br_wait("!document.querySelector('#orbit-reset').disabled", 10000);
+    click("#orbit-reset");
+    expect("return to reference view", text_is("#orbit-time", "Reference"));
+}
+
 shot(name = "") {
     br_frames();
     path = SHOTS + "/" + name + ".png";
@@ -152,6 +174,7 @@ main() {
     click("#overview");
     shot("aster-mission-control");
     focus_labels();
+    orbital_browser();
 
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }

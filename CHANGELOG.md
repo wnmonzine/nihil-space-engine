@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.2.0 — orbital engine candidate (unreleased)
+- Add native schematic Kepler orbital and spin projection, independent orbital clock and 3D paths. Preserve reference API, checkpoints, missions, native tooling and focus labels. Pending CI.
+
 ## 2.1.0 — no npm, clear focus labels
 - The browser test is Nihil: tests/browser.nihil drives a headless Chrome over the DevTools protocol, with a WebSocket client in tests/support/browser.nihil (zero-key masked text frames, Runtime.evaluate, Page.captureScreenshot with base64 decoding, Runtime.exceptionThrown for page errors). Same 21 checks and three screenshots as the Playwright test, now on Linux x86_64 and macOS arm64 (Chrome has no Linux arm64 build).
 - Remove web/package.json, web/playwright.config.js and web/tests/: no Node.js or npm left. The visual server's free-port start is shared by the HTTP and browser tests (tests/support/visual_server.nihil).

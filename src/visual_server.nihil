@@ -27,11 +27,25 @@ visual_route(conn = 0, req = "") {
     upgrade != "" { : visual_error(conn, 400, "upgrade_not_supported"); }
     path = req.http_path();
     method = req.http_method();
-    path == "/api/world" {
+    path == "/api/world" || path == "/api/orbital-world" {
         method != "POST" { : visual_error(conn, 405, "method_not_allowed"); }
         (req.http_header("Content-Type") || "") != "application/json" { : visual_error(conn, 400, "json_required"); }
         raw = req.http_body();
         #raw == 0 || #raw > 1024 { : visual_error(conn, 400, "invalid_request"); }
+        path == "/api/orbital-world" {
+            // Require an explicit integral time field, not a missing/default value.
+            seconds? = (raw.json("orbit_seconds") || "").int();
+            seconds == _ || !orbit_time_valid(seconds || -1) { : visual_error(conn, 400, "invalid_orbit_time"); }
+            request2? = ?visual_decode_orbit(raw);
+            request2 == _ { : visual_error(conn, 400, "invalid_json"); }
+            r2 = request2 || ORBIT_REQUEST();
+            r = VISUAL_REQUEST(r2.protocol, r2.scenario, r2.tick);
+            !visual_valid(r) || r2.orbit_seconds != (seconds || -1) { : visual_error(conn, 400, "invalid_request"); }
+            data2 = (?visual_world(r, r2.orbit_seconds)) || "";
+            data2 == "" { : visual_error(conn, 500, "scenario_failed"); }
+            conn.respond(200, "application/json", data2);
+            : true;
+        }
         request? = ?visual_decode(raw);
         request == _ { : visual_error(conn, 400, "invalid_json"); }
         r = request || VISUAL_REQUEST();
@@ -51,6 +65,7 @@ visual_route(conn = 0, req = "") {
     : visual_error(conn, 404, "not_found");
 }
 visual_decode(raw = "") { : VISUAL_REQUEST.from_json(raw); }
+visual_decode_orbit(raw = "") { : ORBIT_REQUEST.from_json(raw); }
 
 visual_usage(message = "") {
     !>> "visual_server: " + message + "\nusage: nihil run src/visual_server.nihil [--port N] [--root DIR]\n";

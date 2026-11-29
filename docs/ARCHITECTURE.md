@@ -43,3 +43,7 @@ src/space_engine.nihil is the native CLI (arguments through argv(), Nihil 4.20);
 ## Visual boundary (v1.2.0 candidate)
 
 Native src/visual_server.nihil serves local static assets and read-only world JSON from visual_service.nihil, which delegates to existing CLI world reconstruction. Three.js is presentation only; the server is started directly with `nihil run src/visual_server.nihil` (options from argv()). See [Visual engine](VISUAL-ENGINE.md).
+
+## Orbital projection (v2.2.0 candidate)
+
+src/domain/orbits.nihil implements bounded Kepler propagation and rotation; src/application/orbital_service.nihil projects a separate immutable orbital state and relative path vertices from the reference world. No mutation of simulation, mission or checkpoint state. The native visual server exposes an additive endpoint; browser renders the returned geometry. Pending CI with Nihil 4.20.0.

@@ -1,0 +1,44 @@
+@ "../domain/orbits.nihil";
+@ "../domain/celestial.nihil";
+
+ORBIT_REQUEST = @[protocol: INT(6); scenario: STRING(16); tick: INT(20); orbit_seconds: INT(20)];
+ORBIT_STATE = @[id: INT(20); primary: INT(20); x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40); spin_rad: FLOAT(40); tilt_rad: FLOAT(40); eccentricity: FLOAT(40); inclination_deg: FLOAT(40); obliquity_deg: FLOAT(40)];
+ORBIT_POINT = @[x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40)];
+
+// Projection only: never mutate the operational world, mission targets or checkpoints.
+// Catalog registration is parent-first. Path vertices are relative to the primary.
+orbital_data(bodies = [CELESTIAL_BODY() ; *], seconds = 0) {
+    !orbit_time_valid(seconds) { : ""; }
+    states = [ORBIT_STATE() ; *]; paths = "["; first = true;
+    bodies : b {
+        b.is_active() {
+            id = b.entity_id(); parent = b.primary_id(); el = orbit_elements(id);
+            p = b.position();
+            parent > 0 {
+                found = false;
+                states : s {
+                    s.id == parent {
+                        rel = orbit_position(b.orbit_km(), b.period_days(), el, seconds);
+                        p = POSITION3(s.x_km + rel.x_km(), s.y_km + rel.y_km(), s.z_km + rel.z_km());
+                        found = true;
+                    }
+                }
+                !found { : ""; }
+                pts = [ORBIT_POINT() ; *]; j = 0;
+                * j <= 64 {
+                    q = orbit_relative(b.orbit_km(), el, ORBIT_TAU * .j / 64.0);
+                    pts[] = ORBIT_POINT(q.x_km(), q.y_km(), q.z_km());
+                    j = j + 1;
+                }
+                !first { paths = paths + ","; }
+                first = false;
+                paths = paths + "{\"id\":" + $id + ",\"points\":" + pts.array().to_json() + "}";
+            }
+            !p.valid() { : ""; }
+            spin = orbit_angle(seconds, el.spin_seconds);
+            tilt = (el.inclination_deg + el.obliquity_deg) * ORBIT_PI / 180.0;
+            states[] = ORBIT_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, el.obliquity_deg);
+        }
+    }
+    : "{\"seconds\":" + $seconds + ",\"model\":\"kepler-schematic-v1\",\"states\":" + states.array().to_json() + ",\"paths\":" + paths + "]}";
+}
