@@ -1,24 +1,24 @@
-# User guide — v1.0.0 validated candidate
+# User guide — v2.0.0
 
 ## Requirements
 
-Linux x86_64, Linux arm64 or macOS on Apple Silicon, and Python 3 (standard library only). The compiler is the pinned Nihil release in toolchain/nihil-version.txt (4.20.0, source revision in toolchain/nihil-revision.txt). Install it with `toolchain/install-nihil.sh`, which downloads the official package for the current platform, checks it against toolchain/nihil-packages.sha256 and prints its directory; set NIHIL_ROOT to that directory, or pass it with --compiler-root before the CLI subcommand. Alternatives: a Linux x86_64 source checkout of the pinned revision with make build/nihilc1 (Git, nasm, binutils and make), or `nihil` 4.19.0 on PATH. A different installed version is refused; NIHILC=/path/to/nihil overrides the check at your own risk. Intel Macs and Windows have no Nihil package. The CLI compiles src/cli.nihil once per invocation in a temporary directory. For repeat use, build an executable with the pinned compiler (`nihil src/cli.nihil engine`) and supply --engine /absolute/path/to/binary. This override is for trusted compatible executables; it does not attest their origin. The native protocol version is checked.
+Linux x86_64, Linux arm64 or macOS on Apple Silicon, and the pinned Nihil compiler in toolchain/nihil-version.txt (4.20.0, source revision in toolchain/nihil-revision.txt); no Python or other runtime. If `nihil` is not installed, `toolchain/install-nihil.sh` downloads the official package for the current platform, checks it against toolchain/nihil-packages.sha256 and prints its directory (use its `bin/nihil`). Intel Macs and Windows have no Nihil package. The CLI is the native program src/space_engine.nihil: build it once with `nihil src/space_engine.nihil space-engine`, or run it with `nihil run src/space_engine.nihil COMMAND …` (which compiles it each time). Until v1.x it was `python3 space_engine.py`; the commands, options, output and exit codes are the same.
 
-    python3 space_engine.py --help
-    python3 space_engine.py --version
-    python3 space_engine.py scenarios
-    python3 space_engine.py --compiler-root /path/to/nihil run --ticks 4
-    python3 space_engine.py run --scenario aster --ticks 2
-    python3 space_engine.py save world.dat --ticks 1
-    python3 space_engine.py load world.dat
-    python3 space_engine.py run --from-checkpoint world.dat --ticks 4
-    python3 space_engine.py save world-continued.json --from-checkpoint world.dat --ticks 4
-    python3 space_engine.py telemetry telemetry.json --from-checkpoint world-continued.json
-    python3 space_engine.py interactive
+    ./space-engine --help
+    ./space-engine --version
+    ./space-engine scenarios
+    ./space-engine run --ticks 4
+    ./space-engine run --scenario aster --ticks 2
+    ./space-engine save world.dat --ticks 1
+    ./space-engine load world.dat
+    ./space-engine run --from-checkpoint world.dat --ticks 4
+    ./space-engine save world-continued.json --from-checkpoint world.dat --ticks 4
+    ./space-engine telemetry telemetry.json --from-checkpoint world-continued.json
+    ./space-engine interactive
 
-With NIHIL_ROOT set, omit --compiler-root. Scenario IDs: solar (reference Solar System, two vehicles, scan missions), aster (fictional custom example from v0.6.0). The manager lists/selects these built-in scenarios; arbitrary recipes remain available through the native Builder API, not an external CLI recipe format.
+Exit codes: 0 success, 1 a request the engine refused or an I/O error (`error: …` on stderr), 2 invalid usage. Options also take the form `--ticks=4`. Scenario IDs: solar (reference Solar System, two vehicles, scan missions), aster (fictional custom example from v0.6.0). The manager lists/selects these built-in scenarios; arbitrary recipes remain available through the native Builder API, not an external CLI recipe format.
 
-Ticks are absolute horizons 0..1000; the default is 4 when no checkpoint is supplied, otherwise its saved tick. A checkpoint restores its full command queue, including future commands; requests earlier than its saved tick are rejected. Commands are the preconfigured deterministic scenario inputs, not an arbitrary live command editor. Save/Load is supported for solar scenario version 1 only. Aster can run and export telemetry, but cannot be persisted by the v1 format. Table and JSON checkpoints are selected by .json extension or explicit --format (save/load) / --source-format (source checkpoint). Paths with spaces are supported. Output directories must exist; existing files are preserved unless --force is supplied. Source and destination must be different. Native writes are staged in temporary directories and host publication is atomic on the destination filesystem; no crash-durability or concurrent writer guarantee.
+Ticks are absolute horizons 0..1000; the default is 4 when no checkpoint is supplied, otherwise its saved tick. A checkpoint restores its full command queue, including future commands; requests earlier than its saved tick are rejected. Commands are the preconfigured deterministic scenario inputs, not an arbitrary live command editor. Save/Load is supported for solar scenario version 1 only. Aster can run and export telemetry, but cannot be persisted by the v1 format. Table and JSON checkpoints are selected by .json extension or explicit --format (save/load) / --source-format (source checkpoint). Paths with spaces are supported. Output directories must exist; existing files are preserved unless --force is supplied. Source and destination must be different. Every file is written atomically by the runtime (a temporary next to it, synced and renamed); the existence check before a write without --force is not atomic against another writer, and no crash-durability or concurrent writer guarantee is made.
 
 ## Interactive shell
 

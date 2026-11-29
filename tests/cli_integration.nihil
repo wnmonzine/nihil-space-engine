@@ -1,0 +1,161 @@
+// Black-box tests of the native CLI (src/space_engine.nihil), compiled once with the pinned compiler
+// and run in a fresh directory per case. From the repository root: nihil run tests/cli_integration.nihil
+@ "support/harness.nihil";
+
+CLI = "";
+CWD = "";
+CASE = 0;
+
+// a fresh working directory for one case
+fresh() {
+    CASE = CASE + 1;
+    CWD = H_TEMP + "/case-" + $CASE;
+    CWD.make_dir();
+}
+
+// runs the CLI with arguments in CWD; the exit code (output in H_OUT / H_ERR)
+cli(args = [""], input = "") {
+    cmd = ["" ; #args + 1];
+    cmd[0] = CLI;
+    i = 0;
+    * i < #args { cmd[i + 1] = args[i]; i = i + 1; }
+    : h_run(cmd, CWD, input, 150000);
+}
+
+// a successful summary line: its fields as "tick vehicles bodies missions events"
+summary(args = [""]) {
+    code = cli(args);
+    code != 0 || H_ERR != "" || (H_OUT.json("ok") || "") != "true" { : "exit " + $code + ": " + H_ERR + H_OUT; }
+    line = h_trim_end(H_OUT);
+    : (line.json("tick") || "?") + " " + (line.json("vehicles") || "?") + " " + (line.json("bodies") || "?") + " " +
+      (line.json("missions") || "?") + " " + (line.json("events") || "?");
+}
+
+expect_code(name = "", args = [""], code = 0) {
+    got = cli(args);
+    h_check(got == code, name, "exit " + $got + ", expected " + $code + "; stderr=" + H_ERR.json_quote());
+}
+
+discovery() {
+    fresh();
+    cli(["--version"]);
+    h_check(h_trim_end(H_OUT) == "2.0.0", "version", H_OUT);
+    cli(["--help"]);
+    h_check(H_OUT.find("interactive") != _, "help lists commands", H_OUT);
+    cli(["scenarios"]);
+    h_check(H_OUT.json("solar") != _ && H_OUT.json("aster") != _, "scenarios", H_OUT);
+    expect_code("missing command", ["" ; 0], 2);
+    expect_code("empty command", [""], 2);
+    expect_code("unknown command", ["bogus"], 2);
+    expect_code("unknown option", ["run", "--bogus"], 2);
+}
+
+solar_and_aster() {
+    fresh();
+    solar = summary(["run", "--ticks", "4"]);
+    h_check(solar == "4 2 10 2 8", "solar run", solar);
+    aster = summary(["run", "--scenario", "aster", "--ticks", "2"]);
+    h_check(aster == "2 2 3 2 5", "aster run", aster);
+    h_check(summary(["run", "--ticks=4"]) == solar, "deterministic, --ticks=N", "");
+    cli(["run"]);
+    h_check(h_trim_end(H_OUT) == "{\"bodies\": 10, \"error\": \"\", \"events\": 8, \"missions\": 2, \"ok\": true, \"protocol\": 1, \"scenario\": \"solar\", \"snapshots\": 5, \"tick\": 4, \"vehicles\": 2}", "summary format and default horizon", H_OUT);
+}
+
+checkpoints() {
+    fresh();
+    expected = summary(["run", "--ticks", "4"]);
+    ["dat", "json"] : suffix {
+        path = "save." + suffix;
+        saved = summary(["save", path, "--ticks", "1"]);
+        h_check(summary(["load", path]) == saved, "load " + suffix, saved);
+        h_check(summary(["run", "--from-checkpoint", path, "--ticks", "4"]) == expected, "resume " + suffix, "");
+        other = "continued." + suffix;
+        h_check(summary(["save", other, "--from-checkpoint", path, "--ticks", "4"]) == expected, "save from checkpoint " + suffix, "");
+        h_check(summary(["load", other]) == expected, "load continued " + suffix, "");
+    }
+    h_check(((@? (CWD + "/save.json")) || "").trim().starts_with("["), "json checkpoint is JSON", "");
+}
+
+telemetry() {
+    fresh();
+    summary(["telemetry", "telemetry.json", "--ticks", "4"]);
+    t = (@? (CWD + "/telemetry.json")) || "";
+    h_check((t.json("schema_version") || "") == "1" && (t.json("scenario") || "") == "\"solar\"" && (t.json("world_tick") || "") == "4", "telemetry envelope", t);
+    vehicles = (t.json("vehicles") || "[]").json_items();
+    h_check(#vehicles == 2, "telemetry vehicles", t);
+    #vehicles == 2 {
+        v = vehicles[0];
+        h_check((v.json("vehicle") || "") == "1" && (v.json("energy_j") || "") == "90" && (v.json("battery_j") || "") == "17" &&
+                (v.json("fuel_g") || "") == "19" && (v.json("mode") || "") == "\"idle\"", "telemetry vehicle 1", v);
+        h_check(((v.json("x_km") || "0").float() || 0.0) == 149600001.0, "telemetry position", v);
+    }
+    summary(["telemetry", "aster.json", "--scenario", "aster", "--ticks", "2"]);
+    h_check((((@? (CWD + "/aster.json")) || "").json("scenario") || "") == "\"aster\"", "aster telemetry", "");
+}
+
+invalid_input() {
+    fresh();
+    expect_code("ticks -1", ["run", "--ticks", "-1"], 2);
+    expect_code("ticks 1001", ["run", "--ticks", "1001"], 2);
+    expect_code("ticks not a number", ["run", "--ticks", "x"], 2);
+    expect_code("unknown scenario", ["run", "--scenario", "unknown"], 2);
+    expect_code("save needs a path", ["save"], 2);
+    expect_code("save aster", ["save", "bad.dat", "--scenario", "aster"], 1);
+    h_check(!(CWD + "/bad.dat").is_file(), "nothing written for a refused save", "");
+    expect_code("load missing", ["load", "missing.dat"], 1);
+    @>> CWD + "/invalid.json", "[{";
+    expect_code("load invalid", ["load", "invalid.json"], 1);
+    summary(["save", "good.dat", "--ticks", "2"]);
+    expect_code("no rewind", ["run", "--from-checkpoint", "good.dat", "--ticks", "1"], 1);
+    h_check(summary(["load", "good.dat"]).starts_with("2 "), "checkpoint intact after errors", "");
+    expect_code("missing output directory", ["save", "nodir/x.dat"], 1);
+}
+
+overwrite_protection() {
+    fresh();
+    target = CWD + "/out.json";
+    @>> target, "keep";
+    expect_code("save refuses to overwrite", ["save", target], 1);
+    h_check(((@? target) || "") == "keep", "file kept after save", "");
+    expect_code("telemetry refuses to overwrite", ["telemetry", target], 1);
+    h_check(((@? target) || "") == "keep", "file kept after telemetry", "");
+    summary(["save", target, "--ticks", "2", "--force"]);
+    h_check(summary(["load", target]).starts_with("2 "), "--force replaces", "");
+    expect_code("same source and output", ["save", target, "--from-checkpoint", target, "--force"], 1);
+    h_check(summary(["load", target]).starts_with("2 "), "same-path refusal keeps the file", "");
+}
+
+interactive() {
+    fresh();
+    code = cli(["interactive"], "help\nuse solar\nstep 1\nsave session.dat\nstep 3\nload session.dat\nload missing.dat\nstatus\nstep 3\ntelemetry 'with spaces.json'\nuse aster\nstep 2\nstep 0\nsave \"open\nquit\n");
+    ticks = "";
+    scenario = "";
+    H_OUT.split("\n") : line {
+        line.starts_with("{") { ticks = ticks + (line.json("tick") || "?") + " "; scenario = line.json("scenario") || ""; }
+    }
+    h_check(code == 0, "interactive exit", $code);
+    h_check(ticks == "0 1 1 4 1 1 4 4 0 2 ", "interactive ticks", ticks);
+    h_check(scenario == "\"aster\"", "interactive scenario switch", scenario);
+    h_check(H_ERR.find("error: Checkpoint file does not exist.") != _ && H_ERR.find("error: step must be positive") != _ &&
+            H_ERR.find("error: No closing quotation") != _, "interactive errors", H_ERR);
+    h_check((((@? (CWD + "/with spaces.json")) || "").json("world_tick") || "") == "4", "quoted path", "");
+    cli(["interactive"], "use solar\n");
+    h_check(H_OUT.find("\"tick\": 0") != _, "end of input ends the session", H_OUT);
+}
+
+main() {
+    h_begin("CLI integration");
+    CLI = H_TEMP + "/space-engine";
+    problem = h_compile("src/space_engine.nihil", CLI);
+    problem != "" { h_fail("compile src/space_engine.nihil", problem); h_end(); }
+    discovery();
+    solar_and_aster();
+    checkpoints();
+    telemetry();
+    invalid_input();
+    overwrite_protection();
+    interactive();
+    h_end();
+}
+
+{ main(); }

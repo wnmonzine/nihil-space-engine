@@ -54,7 +54,9 @@ jobs:
           else
             export NIHIL_O0=0
           fi
-          python3 tests/run.py
+          mkdir -p build
+          "$NIHILC" tests/run.nihil build/test-run
+          build/test-run
       - name: Run native CLI integration tests
         shell: bash
         run: |
@@ -63,7 +65,9 @@ jobs:
           else
             export NIHIL_O0=0
           fi
-          python3 tests/cli_integration.py
+          mkdir -p build
+          "$NIHILC" tests/cli_integration.nihil build/test-cli_integration
+          build/test-cli_integration
       - name: Run native visual HTTP integration tests
         shell: bash
         run: |
@@ -72,7 +76,9 @@ jobs:
           else
             export NIHIL_O0=0
           fi
-          python3 tests/visual_http.py
+          mkdir -p build
+          "$NIHILC" tests/visual_http.nihil build/test-visual_http
+          build/test-visual_http
       - name: Install browser test dependencies
         if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
         run: npm --prefix web install --ignore-scripts --no-package-lock --no-audit --no-fund

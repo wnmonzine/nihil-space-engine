@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y nasm binutils make
+          sudo apt-get install -y nasm binutils make time
           revision="$(cat toolchain/nihil-revision.txt)"
           upstream="$RUNNER_TEMP/nihil"
           git init "$upstream"
@@ -32,15 +32,20 @@ jobs:
           test "$(git -C "$upstream" rev-parse HEAD)" = "$revision"
           make -C "$upstream" build/nihilc1
           sha256sum "$upstream/build/nihilc1"
-          echo "NIHIL_ROOT=$upstream" >> "$GITHUB_ENV"
+          echo "NIHILC=$upstream/nihilc1.sh" >> "$GITHUB_ENV"
       - name: Install pinned Nihil release package (macOS arm64)
         if: matrix.os != 'ubuntu-24.04'
         shell: bash
-        run: echo "NIHIL_ROOT=$(toolchain/install-nihil.sh "$RUNNER_TEMP/nihil")" >> "$GITHUB_ENV"
+        run: echo "NIHILC=$(toolchain/install-nihil.sh "$RUNNER_TEMP/nihil")/bin/nihil" >> "$GITHUB_ENV"
       - name: Validate benchmark harness
-        run: python3 -m unittest discover -s benchmarks -p 'test_*.py'
+        run: |
+          mkdir -p build
+          "$NIHILC" benchmarks/test_harness.nihil build/bench-harness-test
+          build/bench-harness-test
       - name: Run both compiler modes on the same runner
-        run: python3 benchmarks/run.py --repeats 3 --warmups 1 --output build/benchmarks/report.json
+        run: |
+          "$NIHILC" benchmarks/run.nihil build/bench-run
+          build/bench-run --repeats 3 --warmups 1 --output build/benchmarks/report.json
       - name: Upload measured JSON
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

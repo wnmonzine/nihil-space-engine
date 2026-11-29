@@ -1,7 +1,13 @@
 # Changelog
 
-## 1.2.0 — visual engine (unreleased)
-- Fix focus labels with transparent 12px screen-space annotations, perspective bounds, off-frustum culling and collision avoidance. Browser regression and Earth/Mars screenshots passed on the pre-4.20 branch ([CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46276509118)); combined 4.20 validation pending.
+## 2.0.0 — native Nihil only
+- Correct focus labels with transparent 12px screen-space annotations, perspective bounds, frustum culling and collision avoidance. Earth/Mars/Explorer focus regression and screenshots passed on Nihil 4.20.0 before the native tooling migration ([CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46277374637)); combined v2.0 validation pending.
+- Remove Python: the CLI is the native program src/space_engine.nihil (arguments through argv(), Nihil 4.20). Same commands, options, summary output, telemetry and checkpoint files and exit codes as v1.2.0 (checked byte for byte); invocation changes from `python3 space_engine.py` to `./space-engine` (built with `nihil src/space_engine.nihil space-engine`) or `nihil run src/space_engine.nihil`, hence the major version. `--compiler-root` and `--engine` are gone. The CLI calls cli_world in-process; the worker program src/cli.nihil and its request.json protocol are removed.
+- Tests in Nihil: tests/run.nihil (72 probes), tests/cli_integration.nihil (50 black-box checks, the interactive shell included), tests/visual_http.nihil (37 checks over raw HTTP on a port of its own), with tests/support/harness.nihil (compiler resolution, processes with a timeout, temporary directories). toolchain/nihil_compiler.py is gone.
+- Benchmarks in Nihil: benchmarks/run.nihil and benchmarks/test_harness.nihil (cases and statistics in benchmarks/cases.nihil); CPU and peak RSS from /usr/bin/time -o on Linux and macOS; report schema 3.
+- The interactive shell has no `nihil>` prompt (Nihil cannot tell a terminal from a pipe); loading a missing file there says "Checkpoint file does not exist.".
+
+## 1.2.0 — visual engine (not released on its own; part of 2.0.0)
 - Add native local HTTP server, typed world projection and Three.js mission control for Solar and Aster.
 - Add camera controls, tick playback, native telemetry, mission and event panels; preserve CLI and benchmarks.
 - Add native HTTP integration to all six existing platform/mode jobs and browser smoke test on Linux x86_64. WebSocket not documented by pinned upstream; HTTP only. Merged PR #13.

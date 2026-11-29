@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install the pinned Nihil release package for this platform into DIR (default: .nihil-toolchain)
 # and verify it against toolchain/nihil-packages.sha256. Prints the compiler root; then use
-#   NIHIL_ROOT=<printed path> python3 space_engine.py ...
+#   NIHIL_ROOT=<printed path> nihil run tests/run.nihil      (or <printed path>/bin/nihil directly)
 # Supported: Linux x86_64, Linux arm64, macOS arm64 (Apple Silicon).
 set -eu
 

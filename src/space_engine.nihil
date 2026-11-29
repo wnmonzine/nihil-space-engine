@@ -1,0 +1,395 @@
+// Nihil Space Engine — the command line, in native Nihil (arguments through argv(), Nihil 4.20).
+//   nihil run src/space_engine.nihil COMMAND [OPTIONS]      or build it once:
+//   nihil src/space_engine.nihil space-engine && ./space-engine COMMAND [OPTIONS]
+// Commands: scenarios | run | save PATH | load PATH | telemetry PATH | interactive (see --help).
+// Exit codes: 0 success, 1 a request the engine refused or an I/O error, 2 invalid usage.
+@ "application/cli_service.nihil";
+@ "std:env.nihil";
+
+SE_VERSION = "2.0.0";
+SE_PROG = "space-engine";
+SE_SCENARIOS = "{\"aster\": \"Aster System (fictional, in-memory only)\", \"solar\": \"Solar System (reference catalog, scenario v1 checkpoint)\"}";
+SE_HELP_SHELL = "scenarios | use NAME | status | run TICK | step N | reset | save PATH [--force] | load PATH | telemetry PATH [--force] | quit";
+SE_RESULT = CLI_RESULT();        // the summary of the last successful call
+
+// ---- usage errors (exit 2), like an argument parser ----
+
+se_usage(command = "") {
+    command == "" { : "usage: " + SE_PROG + " [-h] [--version] {scenarios,interactive,run,save,telemetry,load} ...\n"; }
+    command == "run" { : "usage: " + SE_PROG + " run [-h] [--scenario {solar,aster}] [--ticks TICKS] [--from-checkpoint FROM_CHECKPOINT] [--source-format {table,json}]\n"; }
+    command == "save" { : "usage: " + SE_PROG + " save [-h] [--scenario {solar,aster}] [--ticks TICKS] [--from-checkpoint FROM_CHECKPOINT] [--source-format {table,json}] [--force] [--format {table,json}] path\n"; }
+    command == "telemetry" { : "usage: " + SE_PROG + " telemetry [-h] [--scenario {solar,aster}] [--ticks TICKS] [--from-checkpoint FROM_CHECKPOINT] [--source-format {table,json}] [--force] path\n"; }
+    command == "load" { : "usage: " + SE_PROG + " load [-h] [--format {table,json}] path\n"; }
+    : "usage: " + SE_PROG + " " + command + " [-h]\n";
+}
+
+se_help() {
+    : se_usage("") + "\nNihil Space Engine — deterministic scenario CLI\n\n" +
+      "commands:\n" +
+      "  scenarios          List built-in scenarios\n" +
+      "  interactive        Open the interactive shell\n" +
+      "  run                Run a scenario to a tick (default 4) and print its summary\n" +
+      "  save PATH          Save a solar checkpoint (.json: JSON, otherwise table)\n" +
+      "  telemetry PATH     Export vehicle telemetry as JSON\n" +
+      "  load PATH          Validate and reconstruct a solar checkpoint\n\n" +
+      "options:\n" +
+      "  -h, --help         show this help message and exit (also after a command)\n" +
+      "  --version          show the version and exit\n\n" +
+      "run, save, telemetry: --scenario {solar,aster} --ticks N (0..1000) --from-checkpoint PATH\n" +
+      "  --source-format {table,json}; save, telemetry: --force replaces PATH; save, load: --format {table,json}\n";
+}
+
+se_bad_usage(command = "", message = "") {
+    !>> se_usage(command) + SE_PROG + ": error: " + message + "\n";
+    :: 2;
+}
+
+// ---- small helpers ----
+
+se_ticks_error(value = "") {
+    n? = value.int();
+    n == _ { : "ticks must be an integer"; }
+    (n || 0) < 0 || (n || 0) > 1000 { : "ticks must be in 0..1000"; }
+    : "";
+}
+
+se_format_for(path = "", explicit = "") {
+    explicit != "" { : explicit; }
+    path.lower().ends_with(".json") { : "json"; }
+    : "table";
+}
+
+se_parent(path = "") {
+    slash = -1;
+    i = 0;
+    * i < #path { path.slice(i, i + 1) == "/" { slash = i; } i = i + 1; }
+    slash < 0 { : "."; }
+    slash == 0 { : "/"; }
+    : path.slice(0, slash);
+}
+
+// an absolute path without "." parts, to compare two paths (symlinks are not resolved)
+se_absolute(path = "") {
+    full = path;
+    !path.starts_with("/") { full = env("PWD", ".") + "/" + path; }
+    parts = full.split("/");
+    kept = ["" ; #parts];
+    k = 0;
+    parts : part {
+        part == "" || part == "." { } || part == ".." { k > 0 { k = k - 1; } } || { kept[k] = part; k = k + 1; }
+    }
+    out = "";
+    j = 0;
+    * j < k { out = out + "/" + kept[j]; j = j + 1; }
+    out == "" { : "/"; }
+    : out;
+}
+
+se_is_symlink(path = "") { : (["test", "-L", path].run() || 1) == 0; }
+
+se_error_text(code = "") {
+    code == "invalid_request" { : "Invalid request or unsupported scenario/format."; }
+    code == "invalid_checkpoint" { : "Invalid, missing or incompatible checkpoint."; }
+    code == "cannot_rewind_checkpoint" { : "Requested tick precedes the saved tick."; }
+    code == "scenario_failed" { : "The native engine could not build or run the scenario."; }
+    code == "save_failed" { : "The native checkpoint could not be written."; }
+    code == "telemetry_failed" { : "Vehicle telemetry is unavailable."; }
+    : "The native engine rejected the request or encountered an I/O error.";
+}
+
+// the summary as one JSON line, keys sorted
+se_summary(r = CLI_RESULT()) {
+    : "{\"bodies\": " + $r.bodies + ", \"error\": " + r.error.json_quote() + ", \"events\": " + $r.events +
+      ", \"missions\": " + $r.missions + ", \"ok\": " + $r.ok + ", \"protocol\": " + $r.protocol +
+      ", \"scenario\": " + r.scenario.json_quote() + ", \"snapshots\": " + $r.snapshots + ", \"tick\": " + $r.tick +
+      ", \"vehicles\": " + $r.vehicles + "}";
+}
+
+// compact JSON (as to_json writes it) indented by two spaces, for files people read
+se_pretty(json = "") {
+    out = "";
+    depth = 0;
+    quoted = false;
+    escaped = false;
+    i = 0;
+    * i < #json {
+        ch = json.slice(i, i + 1);
+        next = "";
+        i + 1 < #json { next = json.slice(i + 1, i + 2); }
+        quoted {
+            out = out + ch;
+            escaped { escaped = false; } || ch == "\\" { escaped = true; } || ch == "\"" { quoted = false; }
+        } || ch == "\"" {
+            out = out + ch; quoted = true;
+        } || ch == " " || ch == "\n" || ch == "\t" || ch == "\r" {
+        } || (ch == "{" || ch == "[") && (next == "}" || next == "]") {
+            out = out + ch + next; i = i + 1;
+        } || ch == "{" || ch == "[" {
+            depth = depth + 1; out = out + ch + "\n" + "  ".repeat(depth);
+        } || ch == "}" || ch == "]" {
+            depth = depth - 1; out = out + "\n" + "  ".repeat(depth) + ch;
+        } || ch == "," {
+            out = out + ",\n" + "  ".repeat(depth);
+        } || ch == ":" {
+            out = out + ": ";
+        } || {
+            out = out + ch;
+        }
+        i = i + 1;
+    }
+    : out;
+}
+
+// ---- one call into the engine: "" or the error message; the summary goes to SE_RESULT ----
+
+se_check_output(dest = "", source = "", force = false) {
+    source != "" && se_absolute(dest) == se_absolute(source) { : "Source and output paths must be different."; }
+    !se_parent(dest).is_dir() { : "Output directory does not exist: " + se_parent(se_absolute(dest)); }
+    se_is_symlink(dest) || dest.is_dir() { : "Output must be a regular file."; }
+    dest.is_file() && !force { : "Output exists: " + dest + " (use --force to replace)"; }
+    : "";
+}
+
+se_call(op = "run", scenario = "solar", horizon = 0, source = "", source_format = "", dest = "", output_format = "", force = false) {
+    op == "save" && scenario != "solar" { : "Save/Load supports only the solar scenario (schema v1)."; }
+    source != "" && scenario != "solar" { : "Checkpoints support only the solar scenario."; }
+    dest != "" {
+        problem = se_check_output(dest, source, force);
+        problem != "" { : problem; }
+    }
+    source != "" && !source.is_file() { : "Checkpoint file does not exist."; }
+    request = CLI_REQUEST(1, op, scenario, horizon, source != "", source_format, output_format);
+    clock = SIM_CLOCK(); queue = [SIM_COMMAND() ; *]; fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    code = (?cli_world(request, clock, queue, fleet, parts, navs, bindings, bodies, missions, log, snapshots, source)) || "native_error";
+    code != "" { : se_error_text(code); }
+    last = snapshots[#snapshots - 1];
+    summary = CLI_RESULT(1, true, "", scenario, last.tick(), last.vehicle_count(), last.body_count(), last.completed_missions(), #log, #snapshots);
+    op == "save" {
+        saved = (?cli_save_output(output_format, dest, queue, clock.tick(), log, snapshots)) || false;
+        !saved { : se_error_text("save_failed"); }
+    }
+    op == "telemetry" {
+        output = [TELEMETRY() ; *];
+        collected = (?cli_collect_telemetry(fleet, parts, navs, bindings, output)) || false;
+        !collected || #output != summary.vehicles { : se_error_text("telemetry_failed"); }
+        export = "{\"schema_version\":1,\"scenario\":" + scenario.json_quote() + ",\"world_tick\":" + $summary.tick +
+                 ",\"vehicles\":" + output.array().to_json() + "}";
+        @>> dest, se_pretty(export) + "\n";
+    }
+    SE_RESULT = summary;
+    : "";
+}
+
+// ---- the commands ----
+
+se_fail(message = "") { !>> "error: " + message + "\n"; :: 1; }
+
+se_one_shot(command = "", args = [""]) {
+    scenario = "solar"; ticks = ""; source = ""; source_format = ""; path = ""; force = false; output_format = "";
+    takes_path = command != "run";
+    i = 0;
+    * i < #args {
+        arg = args[i];
+        name = arg;
+        value? = "";
+        value = _;
+        eq? = arg.find("=");
+        arg.starts_with("--") && eq != _ { name = arg.slice(0, eq || 0); value = arg.slice((eq || 0) + 1); }
+        arg == "-h" || arg == "--help" { >> se_usage(command); ::; }
+        valued = name == "--scenario" || name == "--ticks" || name == "--from-checkpoint" || name == "--source-format" || name == "--format";
+        valued && command == "load" && name != "--format" { se_bad_usage(command, "unrecognized arguments: " + arg); }
+        valued && command != "save" && command != "load" && name == "--format" { se_bad_usage(command, "unrecognized arguments: " + arg); }
+        valued && value == _ {
+            i + 1 >= #args { se_bad_usage(command, "argument " + name + ": expected one argument"); }
+            i = i + 1;
+            value = args[i];
+        }
+        v = value || "";
+        name == "--scenario" {
+            v != "solar" && v != "aster" { se_bad_usage(command, "argument --scenario: invalid choice: '" + v + "' (choose from 'solar', 'aster')"); }
+            scenario = v;
+        } || name == "--ticks" {
+            problem = se_ticks_error(v);
+            problem != "" { se_bad_usage(command, "argument --ticks: " + problem); }
+            ticks = v;
+        } || name == "--from-checkpoint" {
+            source = v;
+        } || name == "--source-format" || name == "--format" {
+            v != "table" && v != "json" { se_bad_usage(command, "argument " + name + ": invalid choice: '" + v + "' (choose from 'table', 'json')"); }
+            name == "--format" { output_format = v; } || { source_format = v; }
+        } || arg == "--force" && (command == "save" || command == "telemetry") {
+            force = true;
+        } || !arg.starts_with("-") && takes_path && path == "" {
+            path = arg;
+        } || {
+            se_bad_usage(command, "unrecognized arguments: " + arg);
+        }
+        i = i + 1;
+    }
+    takes_path && path == "" { se_bad_usage(command, "the following arguments are required: path"); }
+    problem = "";
+    command == "load" {
+        problem = se_call("run", "solar", -1, path, se_format_for(path, output_format));
+    } || {
+        horizon = 4;
+        source != "" { horizon = -1; }
+        ticks != "" { horizon = ticks.int() || 0; }
+        format_in = "";
+        source != "" { format_in = se_format_for(source, source_format); }
+        format_out = "";
+        command == "save" { format_out = se_format_for(path, output_format); }
+        problem = se_call(command, scenario, horizon, source, format_in, path, format_out, force);
+    }
+    problem != "" { se_fail(problem); }
+    >> se_summary(SE_RESULT) + "\n";
+}
+
+// ---- the interactive shell ----
+
+// words of a line, like a shell: spaces separate, quotes group, \ escapes outside single quotes
+SE_SPLIT_ERROR = "";
+se_words(line = "") {
+    SE_SPLIT_ERROR = "";
+    words = ["" ; *];
+    word = "";
+    started = false;
+    quote = "";
+    i = 0;
+    * i < #line {
+        ch = line.slice(i, i + 1);
+        quote == "'" {
+            ch == "'" { quote = ""; } || { word = word + ch; }
+        } || quote == "\"" {
+            ch == "\"" { quote = ""; }
+            || ch == "\\" && i + 1 < #line && "\"\\$`".find(line.slice(i + 1, i + 2)) != _ { word = word + line.slice(i + 1, i + 2); i = i + 1; }
+            || { word = word + ch; }
+        } || ch == " " || ch == "\t" || ch == "\r" {
+            started { words[] = word; word = ""; started = false; }
+        } || ch == "'" || ch == "\"" {
+            quote = ch; started = true;
+        } || ch == "\\" && i + 1 < #line {
+            word = word + line.slice(i + 1, i + 2); started = true; i = i + 1;
+        } || {
+            word = word + ch; started = true;
+        }
+        i = i + 1;
+    }
+    quote != "" { SE_SPLIT_ERROR = "No closing quotation"; }
+    started { words[] = word; }
+    : words.array();
+}
+
+SE_SCENARIO = "solar";
+SE_TICK = 0;
+SE_SOURCE = "";
+SE_SOURCE_FORMAT = "";
+SE_LOADED = "";
+SE_CANDIDATE = "";
+
+se_select(scenario = "") {
+    scenario != "solar" && scenario != "aster" { : "Unknown scenario. Use scenarios."; }
+    SE_SCENARIO = scenario; SE_TICK = 0; SE_SOURCE = ""; SE_SOURCE_FORMAT = "";
+    : "";
+}
+
+se_session_run(horizon = 0, op = "run", dest = "", output_format = "", force = false) {
+    horizon < 0 || horizon > 1000 { : "Tick horizon must be in 0..1000."; }
+    problem = se_call(op, SE_SCENARIO, horizon, SE_SOURCE, SE_SOURCE_FORMAT, dest, output_format, force);
+    problem != "" { : problem; }
+    SE_TICK = SE_RESULT.tick;
+    >> se_summary(SE_RESULT) + "\n";
+    : "";
+}
+
+se_session_load(path = "") {
+    content? = @? path;
+    content == _ || !path.is_file() { : "Checkpoint file does not exist."; }
+    @>> SE_CANDIDATE, content || "";
+    fmt = se_format_for(path, "");
+    problem = se_call("run", "solar", -1, SE_CANDIDATE, fmt);
+    SE_CANDIDATE.remove();
+    problem != "" { : problem; }
+    @>> SE_LOADED, content || "";
+    SE_SCENARIO = "solar"; SE_TICK = SE_RESULT.tick; SE_SOURCE = SE_LOADED; SE_SOURCE_FORMAT = fmt;
+    >> se_summary(SE_RESULT) + "\n";
+    : "";
+}
+
+// "" when done; "quit" to leave; otherwise an error message
+se_command(words = [""]) {
+    #words == 0 { : ""; }
+    op = words[0];
+    n = #words - 1;
+    (op == "quit" || op == "exit") && n == 0 { : "quit"; }
+    op == "help" && n == 0 { >> SE_HELP_SHELL + "\n"; : ""; }
+    op == "scenarios" && n == 0 { >> SE_SCENARIOS + "\n"; : ""; }
+    op == "use" && n == 1 {
+        problem = se_select(words[1]);
+        problem != "" { : problem; }
+        : se_session_run(0);
+    }
+    op == "reset" && n == 0 { se_select(SE_SCENARIO); : se_session_run(0); }
+    op == "status" && n == 0 { : se_session_run(SE_TICK); }
+    op == "run" && n == 1 {
+        problem = se_ticks_error(words[1]);
+        problem != "" { : problem; }
+        : se_session_run(words[1].int() || 0);
+    }
+    op == "step" && n == 1 {
+        problem = se_ticks_error(words[1]);
+        problem != "" { : problem; }
+        (words[1].int() || 0) == 0 { : "step must be positive"; }
+        : se_session_run(SE_TICK + (words[1].int() || 0));
+    }
+    op == "load" && n == 1 { : se_session_load(words[1]); }
+    (op == "save" || op == "telemetry") && (n == 1 || n == 2 && words[2] == "--force") {
+        fmt = "";
+        op == "save" { fmt = se_format_for(words[1], ""); }
+        : se_session_run(SE_TICK, op, words[1], fmt, n == 2);
+    }
+    : "Invalid command. Use help.";
+}
+
+se_interactive() {
+    base = env("TMPDIR", "/tmp");
+    base.ends_with("/") { base = base.slice(0, #base - 1); }
+    id = ((@? "/proc/sys/kernel/random/uuid") || "").trim();
+    id == "" { id = "session"; }
+    SE_LOADED = base + "/nihil-space-" + id + ".checkpoint";
+    SE_CANDIDATE = base + "/nihil-space-" + id + ".candidate";
+    >> "Nihil Space Engine " + SE_VERSION + " — type help or quit\n";
+    line? = "";
+    << line;
+    * line != _ {
+        words = se_words(line || "");
+        result = SE_SPLIT_ERROR;
+        result == "" { result = (?se_command(words)) || "The native engine rejected the request or encountered an I/O error."; }
+        result == "quit" { SE_LOADED.remove(); ::; }
+        result != "" { !>> "error: " + result + "\n"; }
+        << line;
+    }
+    SE_LOADED.remove();
+}
+
+se_main() {
+    a = argv();
+    #a == 0 { se_bad_usage("", "the following arguments are required: command"); }
+    first = a[0];
+    first == "--version" { >> SE_VERSION + "\n"; ::; }
+    first == "-h" || first == "--help" { >> se_help(); ::; }
+    rest = ["" ; #a - 1];
+    j = 1;
+    * j < #a { rest[j - 1] = a[j]; j = j + 1; }
+    first == "scenarios" || first == "interactive" {
+        #rest > 0 && (rest[0] == "-h" || rest[0] == "--help") { >> se_usage(first); ::; }
+        #rest > 0 { se_bad_usage("", "unrecognized arguments: " + rest.join(" ")); }
+        first == "scenarios" { >> SE_SCENARIOS + "\n"; ::; }
+        se_interactive();
+        ::;
+    }
+    first == "run" || first == "save" || first == "telemetry" || first == "load" { se_one_shot(first, rest); ::; }
+    first.starts_with("-") { se_bad_usage("", "unrecognized arguments: " + first); }
+    se_bad_usage("", "argument command: invalid choice: '" + first + "' (choose from 'scenarios', 'interactive', 'run', 'save', 'telemetry', 'load')");
+}
+
+{ se_main(); }

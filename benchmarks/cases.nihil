@@ -1,0 +1,67 @@
+// The benchmark cases, their expected checksums and the statistics: shared by benchmarks/run.nihil
+// and benchmarks/test_harness.nihil. Names start with b_ / B_.
+
+// name, module, function, size 1, size 2, unit, fixture ("" none, "table" or "index")
+B_CASES = [
+    "int", "collections", "bench_int", "100000", "1000000", "iterations", "",
+    "float", "collections", "bench_float", "100000", "1000000", "iterations", "",
+    "list", "collections", "bench_list", "10000", "100000", "items", "",
+    "array", "collections", "bench_array", "10000", "100000", "items", "",
+    "map", "collections", "bench_map", "10000", "100000", "items", "",
+    "allocation", "objects", "bench_allocate", "1000", "10000", "objects", "",
+    "concrete_dispatch", "objects", "bench_concrete", "1000", "10000", "objects", "",
+    "polymorphic_dispatch", "objects", "bench_polymorphic", "1000", "10000", "objects", "",
+    "mixed_dispatch", "objects", "bench_mixed", "1000", "10000", "objects", "",
+    "native_queries", "storage", "bench_queries", "1000", "10000", "records", "",
+    "table_roundtrip", "storage", "bench_table_roundtrip", "1000", "10000", "records", "",
+    "json_roundtrip", "storage", "bench_json", "1000", "10000", "records", "",
+    "linear_lookup", "storage", "bench_linear", "128", "1024", "records", "table",
+    "hash_cold_index", "storage", "bench_index", "128", "1024", "records", "table",
+    "hash_warm_index", "storage", "bench_index", "128", "1024", "records", "index",
+    "simulation", "engine", "bench_simulation", "16", "128", "ticks", "",
+    "replay", "engine", "bench_replay", "16", "128", "ticks", "",
+    "checkpoint_roundtrip", "engine", "bench_checkpoint", "4", "32", "ticks", ""
+];
+B_FIELDS = 7;
+
+// the checksum a workload prints for size n; -1 for an engine case below four ticks
+b_expected(name = "", n = 0) {
+    name == "concrete_dispatch" || name == "polymorphic_dispatch" { : 32 * n * 10; }
+    name == "mixed_dispatch" { : 32 * ((n - n / 2) * 10 + (n / 2) * 3); }
+    name == "native_queries" { k = n / 2; : k * (k + 1) + 2 * k + k; }
+    name == "linear_lookup" || name == "hash_cold_index" || name == "hash_warm_index" {
+        total = 0;
+        i = 0;
+        * i < 128 { total = total + (i * 17) % n + 1; i = i + 1; }
+        : total;
+    }
+    name == "simulation" || name == "replay" || name == "checkpoint_roundtrip" {
+        n < 4 { : -1; }
+        : n + 11;
+    }
+    : n * (n + 1) / 2;
+}
+
+// "" when a workload ran correctly: exit 0, exactly the checksum and a newline, nothing on stderr
+b_validate(code = 0, out = "", err = "", checksum = 0) {
+    code != 0 || err != "" || out != $checksum + "\n" {
+        : "invalid benchmark result: exit=" + $code + ", expected=" + $checksum + ", stdout=" + out.json_quote() + ", stderr=" + err.json_quote();
+    }
+    : "";
+}
+
+// {"min": …, "median": …, "max": …} of the values (sorted, median of the middle one or two)
+b_stats(values = [0.0]) {
+    sorted = values.sort();
+    n = #sorted;
+    median = sorted[n / 2];
+    n % 2 == 0 { median = (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0; }
+    : "{\"min\": " + $sorted[0] + ", \"median\": " + $median + ", \"max\": " + $sorted[n - 1] + "}";
+}
+
+b_median(values = [0.0]) {
+    sorted = values.sort();
+    n = #sorted;
+    n % 2 == 0 { : (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0; }
+    : sorted[n / 2];
+}
