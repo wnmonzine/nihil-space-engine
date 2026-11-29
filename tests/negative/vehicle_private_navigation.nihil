@@ -1,0 +1,2 @@
+@ "../../src/domain/navigation.nihil";
+{ n = NAVIGATION(); n._mode = "moving"; }

@@ -1,0 +1,17 @@
+@ "../support/vehicle_fixture.nihil";
+{
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *];
+    fixture(fleet, parts, navs);
+    nav = navs[0]; kit = FLIGHT_KIT(10, 11, 12, 13);
+    vehicle_check(!move_vehicle(fleet, parts, nav, kit, ECO_NAV(), POSITION3(3.0, 0.0, 0.0)), "eco range");
+    vehicle_check(nav.ticks() == 0 && fleet[0].energy() == 100 && parts[1].resource_amount() == 20, "no change");
+    vehicle_check(move_vehicle(fleet, parts, nav, kit, ECO_NAV(), POSITION3(1.0, 0.0, 0.0)), "eco move");
+    vehicle_check(move_vehicle(fleet, parts, nav, kit, BOOST_NAV(), POSITION3(1.0, 3.0, 4.0)), "boost move");
+    t = vehicle_telemetry(fleet, parts, nav, kit);
+    vehicle_check(t.available && t.ticks == 2 && t.mode == "moving" && t.speed_km_s == 5.0 && t.x_km == 1.0 && t.y_km == 3.0 && t.z_km == 4.0, "position");
+    vehicle_check(t.energy_j == 80 && t.battery_j == 12 && t.fuel_g == 15, "costs");
+    vehicle_check(!move_vehicle(fleet, parts, nav, FLIGHT_KIT(10, 14, 12, 13), ECO_NAV(), POSITION3(2.0, 3.0, 4.0)), "wrong owner");
+    vehicle_check(!move_vehicle(fleet, parts, nav, kit, ECO_NAV(), POSITION3(0.0 / 0.0, 0.0, 0.0)), "nan");
+    vehicle_check(nav.ticks() == 2 && parts[1].resource_amount() == 12, "rejected unchanged");
+    >> "propulsion ok\n";
+}

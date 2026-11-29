@@ -38,3 +38,7 @@ Additional probes exercise multi-level abstract dispatch, file inclusion, typed 
 ## v0.2.0 universe coverage (verified)
 
 New probes cover FLOAT geometry, physical bounds, MAP index lookup, LIST of abstract bodies, optional query first, method-based count/where/sort/sum and polymorphic dispatch across celestial and vehicle entities. MAP values are integer slots, not subtype records. [CI run 46217588144](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46217588144) verified 31/31 probes in each mode (62/62 total), commit 6be32bf35109d13408c837ac59f5ef22cfefaedb, pinned compiler revision bc29d94d85066f239442179a10a6f4abebb2a6ae, Linux x86_64. Both jobs reported compiler SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. Scientific reference accuracy and orbital propagation are not established by these software probes.
+
+## v0.3.0 vehicle coverage (pending CI)
+
+New probes cover virtual component capabilities, abstract Strategy and State contracts, typed LIST dispatch, factories and coordinated resource operations. See VEHICLE-SYSTEM.md. No execution claim before CI.

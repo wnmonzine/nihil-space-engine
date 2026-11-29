@@ -26,6 +26,13 @@ POSITIVE = {
     "tests/positive/universe_queries.nihil": "universe_queries",
     "tests/positive/universe_lifecycle.nihil": "universe_lifecycle",
     "tests/positive/universe_dispatch.nihil": "universe_dispatch",
+    "src/vehicles.nihil": "vehicle_demo",
+    "tests/positive/vehicle_propulsion.nihil": "vehicle_propulsion",
+    "tests/positive/vehicle_states.nihil": "vehicle_states",
+    "tests/positive/vehicle_transfers.nihil": "vehicle_transfers",
+    "tests/positive/vehicle_sensors.nihil": "vehicle_sensors",
+    "tests/positive/vehicle_factories.nihil": "vehicle_factories",
+    "tests/positive/vehicle_strategy_dispatch.nihil": "vehicle_strategy_dispatch",
 }
 # Require relevant semantic diagnostics, not merely a failing compiler process.
 NEGATIVE = {
@@ -44,6 +51,9 @@ NEGATIVE = {
     "universe_abstract": r"abstract",
     "universe_private_mass": r"private",
     "universe_private_position": r"private",
+    "vehicle_abstract_strategy": r"abstract",
+    "vehicle_abstract_state": r"abstract",
+    "vehicle_private_navigation": r"private",
 }
 
 def invoke(args, cwd):

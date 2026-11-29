@@ -1,0 +1,94 @@
+@ "vehicle_factory.nihil";
+@ "vehicle_strategy.nihil";
+@ "celestial.nihil";
+
+// Preflight result: 0 ready, 1 resource shortage, 2 invalid configuration.
+// All built-in resources and owners must be valid before any mutation.
+flight_readiness(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], nav = NAVIGATION(), kit = FLIGHT_KIT(), policy = NAV_STRATEGY()) {
+    vi = vehicle_index(fleet, nav.vehicle_id());
+    ei = component_index(parts, kit.engine_id());
+    bi = component_index(parts, kit.battery_id());
+    fi = component_index(parts, kit.tank_id());
+    vi < 0 || ei < 0 || bi < 0 || fi < 0 || !nav.valid() { : 2; }
+    v = fleet[vi];
+    engine = parts[ei];
+    battery = parts[bi];
+    tank = parts[fi];
+    !v.is_active() || !v.valid_resources() || !usable_part(engine, nav.vehicle_id(), "engine") || !usable_part(battery, nav.vehicle_id(), "battery") || !usable_part(tank, nav.vehicle_id(), "fuel_tank") { : 2; }
+    limit = policy.max_km();
+    battery_cost = policy.battery_j();
+    fuel_cost = policy.fuel_g();
+    thrust = policy.min_thrust_n();
+    cost = v.step_cost();
+    !(limit > 0.0 && limit <= 10.0) || battery_cost <= 0 || fuel_cost <= 0 || thrust <= 0 || cost <= 0 || engine.thrust_limit() < thrust { : 2; }
+    v.energy() < cost || battery.resource_amount() < battery_cost || tank.resource_amount() < fuel_cost { : 1; }
+    : 0;
+}
+move_vehicle(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], nav = NAVIGATION(), kit = FLIGHT_KIT(), policy = NAV_STRATEGY(), target = POSITION3()) {
+    !nav.valid() || !target.valid() || nav.ticks() >= 9223372036854775807 || next_vehicle_mode(nav.mode(), "move") == "" { : false; }
+    origin = nav.position();
+    distance = origin.distance_km(target);
+    !(distance > 0.0 && distance <= policy.max_km() && distance <= 10.0) { : false; }
+    ready = flight_readiness(fleet, parts, nav, kit, policy);
+    ready == 1 { nav.transition("deplete"); : false; }
+    ready != 0 { : false; }
+    v = fleet[vehicle_index(fleet, nav.vehicle_id())];
+    battery = parts[component_index(parts, kit.battery_id())];
+    tank = parts[component_index(parts, kit.tank_id())];
+    cost = v.step_cost();
+    bc = policy.battery_j();
+    fc = policy.fuel_g();
+    !v.consume(cost) { : false; }
+    !battery.take_resource(bc) { v.recharge(cost); : false; }
+    !tank.take_resource(fc) { battery.put_resource(bc); v.recharge(cost); : false; }
+    !nav.commit_move(target) {
+        tank.put_resource(fc); battery.put_resource(bc); v.recharge(cost);
+        : false;
+    }
+    : true;
+}
+control_vehicle(fleet = [SPACE_VEHICLE() ; *], nav = NAVIGATION(), action = "") {
+    !active_owner(fleet, nav.vehicle_id()) || (action != "stop" && action != "damage" && action != "repair") { : false; }
+    : nav.transition(action);
+}
+recover_vehicle(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], nav = NAVIGATION(), kit = FLIGHT_KIT(), policy = NAV_STRATEGY()) {
+    nav.mode() != "depleted" || flight_readiness(fleet, parts, nav, kit, policy) != 0 { : false; }
+    : nav.transition("recover");
+}
+
+// Scan center distance, same system, active bodies only. Costs 1 auxiliary joule.
+// Return false without mutating the output list or battery on invalid requests.
+scan_bodies(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], nav = NAVIGATION(), kit = FLIGHT_KIT(), bodies = [CELESTIAL_BODY() ; *], detections = [0 ; *]) {
+    !nav.valid() || !active_owner(fleet, nav.vehicle_id()) || nav.mode() == "damaged" || nav.mode() == "depleted" || #detections != 0 { : false; }
+    si = component_index(parts, kit.sensor_id());
+    bi = component_index(parts, kit.battery_id());
+    si < 0 || bi < 0 { : false; }
+    sensor = parts[si];
+    battery = parts[bi];
+    !usable_part(sensor, nav.vehicle_id(), "sensor") || !usable_part(battery, nav.vehicle_id(), "battery") || battery.resource_amount() < 1 { : false; }
+    range_km = .(sensor.sensor_range()) / 1000.0;
+    origin = nav.position();
+    !battery.take_resource(1) { : false; }
+    bodies : b {
+        b.is_active() && b.system_id() == nav.system_id() {
+            distance = origin.distance_km(b.position());
+            distance >= 0.0 && distance <= range_km { detections[] = b.entity_id(); }
+        }
+    }
+    : true;
+}
+
+// Concrete detached telemetry snapshot, not a serialized parent record.
+TELEMETRY = @[available: BOOL; vehicle: INT(20); system: INT(20); ticks: INT(20); mode: STRING(16); x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40); speed_km_s: FLOAT(40); energy_j: INT(20); battery_j: INT(20); fuel_g: INT(20)];
+vehicle_telemetry(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], nav = NAVIGATION(), kit = FLIGHT_KIT()) {
+    vi = vehicle_index(fleet, nav.vehicle_id());
+    bi = component_index(parts, kit.battery_id());
+    fi = component_index(parts, kit.tank_id());
+    vi < 0 || bi < 0 || fi < 0 || !nav.valid() { : TELEMETRY(); }
+    v = fleet[vi];
+    battery = parts[bi];
+    tank = parts[fi];
+    !v.is_active() || !v.valid_resources() || !usable_part(battery, nav.vehicle_id(), "battery") || !usable_part(tank, nav.vehicle_id(), "fuel_tank") { : TELEMETRY(); }
+    p = nav.position();
+    : TELEMETRY(true, nav.vehicle_id(), nav.system_id(), nav.ticks(), nav.mode(), p.x_km(), p.y_km(), p.z_km(), nav.speed_km_s(), v.energy(), battery.resource_amount(), tank.resource_amount());
+}

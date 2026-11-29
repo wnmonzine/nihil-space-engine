@@ -1,0 +1,17 @@
+@ "../support/vehicle_fixture.nihil";
+{
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *];
+    fixture(fleet, parts, navs);
+    vehicle_check(!transfer_resource(fleet, parts, 11, 14, 0), "zero");
+    vehicle_check(!transfer_resource(fleet, parts, 11, 12, 1), "incompatible units");
+    vehicle_check(!transfer_resource(fleet, parts, 11, 11, 1), "same");
+    vehicle_check(!transfer_resource(fleet, parts, 14, 11, 1), "full target");
+    vehicle_check(!transfer_resource(fleet, parts, 11, 14, 21), "too much");
+    vehicle_check(transfer_resource(fleet, parts, 11, 14, 5), "battery transfer");
+    vehicle_check(parts[1].resource_amount() == 15 && parts[4].resource_amount() == 15, "conserve battery");
+    vehicle_check(transfer_resource(fleet, parts, 12, 15, 3), "fuel transfer");
+    vehicle_check(parts[2].resource_amount() == 17 && parts[5].resource_amount() == 13, "conserve fuel");
+    vehicle_check(remove_component(fleet, parts, 14, 2), "retire battery");
+    vehicle_check(!transfer_resource(fleet, parts, 11, 14, 1) && parts[1].resource_amount() == 15, "retired");
+    >> "transfers ok\n";
+}

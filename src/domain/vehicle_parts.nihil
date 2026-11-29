@@ -1,0 +1,40 @@
+@ "registry.nihil";
+
+// Native virtual access through COMPONENT, without downcasts or type switches.
+COMPONENT.resource_amount(c = COMPONENT()) { : -1; }
+COMPONENT.resource_capacity(c = COMPONENT()) { : -1; }
+COMPONENT.take_resource(c = COMPONENT(), quantity = 0) { : false; }
+COMPONENT.put_resource(c = COMPONENT(), quantity = 0) { : false; }
+COMPONENT.thrust_limit(c = COMPONENT()) { : 0; }
+COMPONENT.sensor_range(c = COMPONENT()) { : 0; }
+RESOURCE_COMPONENT.resource_amount(c = RESOURCE_COMPONENT()) { : c.amount(); }
+RESOURCE_COMPONENT.resource_capacity(c = RESOURCE_COMPONENT()) { : c.capacity(); }
+RESOURCE_COMPONENT.take_resource(c = RESOURCE_COMPONENT(), quantity = 0) { : c.withdraw(quantity); }
+RESOURCE_COMPONENT.put_resource(c = RESOURCE_COMPONENT(), quantity = 0) { : c.deposit(quantity); }
+ENGINE.thrust_limit(e = ENGINE()) { : e.thrust_newtons(); }
+SENSOR.sensor_range(s = SENSOR()) { : s.range_meters(); }
+
+usable_part(c = COMPONENT(), owner = 0, expected_kind = "") {
+    : owner > 0 && c.owner_id() == owner && !c.is_retired() && c.valid_spec() && c.kind() == expected_kind;
+}
+
+// Same-unit transfer; validate both endpoints before changing either.
+transfer_resource(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], source_id = 0, target_id = 0, quantity = 0) {
+    si = component_index(parts, source_id);
+    ti = component_index(parts, target_id);
+    si < 0 || ti < 0 || si == ti || quantity <= 0 { : false; }
+    source = parts[si];
+    target = parts[ti];
+    kind_name = source.kind();
+    kind_name != "battery" && kind_name != "fuel_tank" { : false; }
+    !active_owner(fleet, source.owner_id()) || !active_owner(fleet, target.owner_id()) { : false; }
+    !usable_part(source, source.owner_id(), kind_name) || !usable_part(target, target.owner_id(), kind_name) { : false; }
+    quantity > source.resource_amount() || quantity > target.resource_capacity() - target.resource_amount() { : false; }
+    // Built-in resource models have no side effects between preflight and commit.
+    !source.take_resource(quantity) { : false; }
+    !target.put_resource(quantity) {
+        source.put_resource(quantity);
+        : false;
+    }
+    : true;
+}

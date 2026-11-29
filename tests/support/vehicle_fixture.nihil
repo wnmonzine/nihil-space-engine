@@ -1,0 +1,16 @@
+@ "../../src/domain/vehicle_system.nihil";
+
+vehicle_check(ok = false, message = "") {
+    !ok { !>> message + "\n"; :: 1; }
+}
+fixture(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *]) {
+    vehicle_check(create_ship(fleet, 1, "Explorer", 100, 100, 3), "ship");
+    vehicle_check(create_rover(fleet, 2, "Pathfinder", 30, 30, 6), "rover");
+    vehicle_check(create_engine(fleet, parts, 10, 1, 30), "engine");
+    vehicle_check(create_battery(fleet, parts, 11, 1, 20, 20), "battery");
+    vehicle_check(create_tank(fleet, parts, 12, 1, 20, 20), "tank");
+    vehicle_check(create_sensor(fleet, parts, 13, 1, 5000), "sensor");
+    vehicle_check(create_battery(fleet, parts, 14, 2, 30, 10), "other battery");
+    vehicle_check(create_tank(fleet, parts, 15, 2, 30, 10), "other tank");
+    vehicle_check(create_navigation(fleet, navs, 1, 1, POSITION3()), "nav");
+}

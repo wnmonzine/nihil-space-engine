@@ -1,0 +1,19 @@
+@ "../support/vehicle_fixture.nihil";
+{
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *];
+    fixture(fleet, parts, navs);
+    nav = navs[0]; kit = FLIGHT_KIT(10, 11, 12, 13);
+    bodies = [CELESTIAL_BODY() ; *];
+    bodies[] = MOON(101, "Near", true, 1, 100, 1.0, 1.0, 1.0, 100.0, 1.0, 1.0, 3.0, 4.0, 0.0);
+    bodies[] = MOON(102, "Far", true, 1, 100, 1.0, 1.0, 1.0, 100.0, 1.0, 1.0, 6.0, 0.0, 0.0);
+    bodies[] = MOON(103, "Foreign", true, 2, 100, 1.0, 1.0, 1.0, 100.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+    bodies[] = MOON(104, "Retired", false, 1, 100, 1.0, 1.0, 1.0, 100.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+    hits = [0 ; *];
+    vehicle_check(scan_bodies(fleet, parts, nav, kit, bodies, hits), "scan");
+    vehicle_check(#hits == 1 && hits[0] == 101 && parts[1].resource_amount() == 19, "range and battery");
+    vehicle_check(!scan_bodies(fleet, parts, nav, kit, bodies, hits) && parts[1].resource_amount() == 19, "nonempty output");
+    empty_hits = [0 ; *];
+    vehicle_check(remove_component(fleet, parts, 13, 1), "retire sensor");
+    vehicle_check(!scan_bodies(fleet, parts, nav, kit, bodies, empty_hits) && #empty_hits == 0 && parts[1].resource_amount() == 19, "no sensor");
+    >> "sensors ok\n";
+}

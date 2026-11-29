@@ -1,0 +1,2 @@
+@ "../../src/domain/vehicle_strategy.nihil";
+{ s = NAV_STRATEGY(); >> s.strategy_name(); }

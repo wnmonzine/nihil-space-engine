@@ -1,0 +1,22 @@
+@ "../support/vehicle_fixture.nihil";
+{
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *];
+    fixture(fleet, parts, navs);
+    nav = navs[0]; kit = FLIGHT_KIT(10, 11, 12, 13);
+    vehicle_check(!control_vehicle(fleet, nav, "repair"), "idle repair rejected");
+    vehicle_check(control_vehicle(fleet, nav, "damage"), "damage");
+    vehicle_check(!move_vehicle(fleet, parts, nav, kit, ECO_NAV(), POSITION3(1.0, 0.0, 0.0)), "damaged move");
+    vehicle_check(control_vehicle(fleet, nav, "repair"), "repair");
+    vehicle_check(parts[2].take_resource(20), "empty tank");
+    vehicle_check(!move_vehicle(fleet, parts, nav, kit, ECO_NAV(), POSITION3(1.0, 0.0, 0.0)), "deplete");
+    vehicle_check(nav.mode() == "depleted" && nav.ticks() == 0 && fleet[0].energy() == 100 && parts[1].resource_amount() == 20, "atomic failure");
+    vehicle_check(!recover_vehicle(fleet, parts, nav, kit, ECO_NAV()), "no recovery");
+    vehicle_check(transfer_resource(fleet, parts, 15, 12, 5), "refuel");
+    vehicle_check(recover_vehicle(fleet, parts, nav, kit, ECO_NAV()), "recovery");
+    vehicle_check(move_vehicle(fleet, parts, nav, kit, ECO_NAV(), POSITION3(1.0, 0.0, 0.0)), "move");
+    vehicle_check(control_vehicle(fleet, nav, "stop"), "stop");
+    vehicle_check(nav.mode() == "idle" && nav.speed_km_s() == 0.0 && nav.ticks() == 1, "stopped");
+    vehicle_check(remove_vehicle(fleet, parts, 1), "retire");
+    vehicle_check(!control_vehicle(fleet, nav, "damage") && !move_vehicle(fleet, parts, nav, kit, ECO_NAV(), POSITION3(2.0, 0.0, 0.0)), "retired");
+    >> "states ok\n";
+}

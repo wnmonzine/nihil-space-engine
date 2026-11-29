@@ -1,0 +1,18 @@
+@ "../support/vehicle_fixture.nihil";
+{
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *];
+    fixture(fleet, parts, navs);
+    vehicle_check(!create_ship(fleet, 3, "Bad", 100, 101, 1), "energy bounds");
+    vehicle_check(!create_ship(fleet, 3, "Bad", 100, 100, 0), "crew");
+    vehicle_check(!create_rover(fleet, 3, "Bad", 30, 30, 3), "wheels");
+    vehicle_check(!create_ship(fleet, 1, "Duplicate", 100, 100, 1), "duplicate");
+    vehicle_check(!create_engine(fleet, parts, 20, 99, 20), "owner");
+    vehicle_check(!create_engine(fleet, parts, 20, 1, 0), "thrust");
+    vehicle_check(!create_battery(fleet, parts, 20, 1, 10, 11), "capacity");
+    vehicle_check(!create_navigation(fleet, navs, 1, 1, POSITION3()), "duplicate nav");
+    vehicle_check(!create_navigation(fleet, navs, 2, 1, POSITION3(1.0e13, 0.0, 0.0)), "bounds");
+    vehicle_check(#fleet == 2 && #parts == 6 && #navs == 1, "unchanged");
+    vehicle_check(create_navigation(fleet, navs, 2, 1, POSITION3()), "rover nav");
+    vehicle_check(!vehicle_telemetry(fleet, parts, navs[1], FLIGHT_KIT(10, 11, 12, 13)).available, "wrong ownership");
+    >> "factories ok\n";
+}
