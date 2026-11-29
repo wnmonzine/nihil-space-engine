@@ -1,4 +1,4 @@
-# Orbital engine — v2.2.0 candidate
+# Orbital engine — v2.2.0 (included in v2.3.0)
 
 The visual orbital clock is independent of the operational fixed tick. This additive read-only projection keeps the existing /api/world response, native CLI, mission rules, vehicle telemetry and checkpoint schema unchanged. POST /api/orbital-world accepts protocol:1, scenario, tick and integer orbit_seconds from 0 to 3155760000 (100 Julian years); returns the normal reference world and an orbital object containing native heliocentric states, spin and axial angles in radians, and 65 native relative path samples per orbit. All orbital propagation and path sampling occur in Nihil; JavaScript controls playback and renders schematic display transformations only.
 
@@ -12,4 +12,4 @@ Rounded semimajor axes and orbital periods are the existing solar catalog values
 
 ## Validation
 
-Pending CI. One positive native math probe (trigonometry, residual, periapsis/apoapsis, full period, inclination and time bounds); raw HTTP positive/negative checks for native motion, deterministic responses, independent telemetry/mission clock and legacy compatibility; native DevTools browser checks of orbital inspector, play/pause/advance/reset and a real screenshot. Existing native CLI, HTTP, browser, focus and benchmark checks retained. No new runtime dependencies. No release until maintainer approval.
+[PR #20](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46282802387) passed 1,142 functional checks including 98 browser checks. Superseding scientific mode is documented in SCIENTIFIC-SOLAR-SYSTEM.md. One positive native math probe (trigonometry, residual, periapsis/apoapsis, full period, inclination and time bounds); raw HTTP positive/negative checks for native motion, deterministic responses, independent telemetry/mission clock and legacy compatibility; native DevTools browser checks of orbital inspector, play/pause/advance/reset and a real screenshot. Existing native CLI, HTTP, browser, focus and benchmark checks retained. No new runtime dependencies. The reference and schematic modes remain supported alongside scientific mode.
