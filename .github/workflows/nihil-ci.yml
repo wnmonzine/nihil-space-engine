@@ -94,3 +94,18 @@ jobs:
           path: build/screenshots/*.png
           if-no-files-found: error
           retention-days: 30
+      - name: Compare native scientific vectors against NASA JPL Horizons
+        if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
+        shell: bash
+        run: |
+          mkdir -p build/horizons
+          "$NIHILC" tests/horizons.nihil build/test-horizons
+          build/test-horizons
+      - name: Upload original Horizons responses
+        if: always() && matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: horizons-reference-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/horizons/*.txt
+          if-no-files-found: error
+          retention-days: 30

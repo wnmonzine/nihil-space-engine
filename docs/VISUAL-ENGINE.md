@@ -35,3 +35,7 @@ Scene names use transparent HTML screen-space annotations (12 CSS px), not fixed
 ## Orbital preview (v2.2.0 candidate)
 
 See [Orbital engine](ORBITAL-ENGINE.md) for the separate native Kepler projection, independent clock, display transforms and limits. Reference mode retains the static fixture and all operational semantics. Pending CI.
+
+## Scientific mode
+
+See [Scientific Solar System](SCIENTIFIC-SOLAR-SYSTEM.md) for date selection, TDB time scale, real/graphic scale, barycenter and lunar limitations. Pending CI.

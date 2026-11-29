@@ -1,0 +1,51 @@
+@ "orbits.nihil";
+
+// NASA/JPL approximate planetary positions, Table 1 (1800–2050), J2000 ecliptic.
+// a in au; e dimensionless; angular elements in degrees; rates per Julian century.
+SCI_AU_KM = 149597870.7;
+SCI_MIN_SECONDS = -6311390400;
+SCI_MAX_SECONDS = 1609415999;
+SCI_RATES = @[a: FLOAT(40); e: FLOAT(40); i: FLOAT(40); l: FLOAT(40); peri: FLOAT(40); node: FLOAT(40); da: FLOAT(40); de: FLOAT(40); di: FLOAT(40); dl: FLOAT(40); dperi: FLOAT(40); dnode: FLOAT(40)];
+SCI_ELEMENTS = @[a_km: FLOAT(40); eccentricity: FLOAT(40); inclination_deg: FLOAT(40); node_deg: FLOAT(40); argument_deg: FLOAT(40); mean_deg: FLOAT(40)];
+sci_rates(id = 0) {
+    id == 101 { : SCI_RATES(0.38709927, 0.20563593, 7.00497902, 252.25032350, 77.45779628, 48.33076593, 0.00000037, 0.00001906, -0.00594749, 149472.67411175, 0.16047689, -0.12534081); }
+    id == 102 { : SCI_RATES(0.72333566, 0.00677672, 3.39467605, 181.97909950, 131.60246718, 76.67984255, 0.00000390, -0.00004107, -0.00078890, 58517.81538729, 0.00268329, -0.27769418); }
+    id == 103 { : SCI_RATES(1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0.00000000, 0.00000562, -0.00004392, -0.01294668, 35999.37244981, 0.32327364, 0.00000000); }
+    id == 104 { : SCI_RATES(1.52371034, 0.09339410, 1.84969142, -4.55343205, -23.94362959, 49.55953891, 0.00001847, 0.00007882, -0.00813131, 19140.30268499, 0.44441088, -0.29257343); }
+    id == 105 { : SCI_RATES(5.20288700, 0.04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909, -0.00011607, -0.00013253, -0.00183714, 3034.74612775, 0.21252668, 0.20469106); }
+    id == 106 { : SCI_RATES(9.53667594, 0.05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448, -0.00125060, -0.00050991, 0.00193609, 1222.49362201, -0.41897216, -0.28867794); }
+    id == 107 { : SCI_RATES(19.18916464, 0.04725744, 0.77263783, 313.23810451, 170.95427630, 74.01692503, -0.00196176, -0.00004397, -0.00242939, 428.48202785, 0.40805281, 0.04240589); }
+    id == 108 { : SCI_RATES(30.06992276, 0.00859048, 1.77004347, -55.12002969, 44.96476227, 131.78422574, 0.00026291, 0.00005105, 0.00035372, 218.45945325, -0.32241464, -0.00508664); }
+    : SCI_RATES();
+}
+sci_valid(seconds = 0) { : seconds >= SCI_MIN_SECONDS && seconds <= SCI_MAX_SECONDS; }
+sci_elements(id = 0, seconds = 0) {
+    r = sci_rates(id);
+    t = .seconds / 3155760000.0;
+    peri = r.peri + r.dperi * t;
+    node = r.node + r.dnode * t;
+    : SCI_ELEMENTS((r.a + r.da * t) * SCI_AU_KM, r.e + r.de * t, r.i + r.di * t, node, peri - node, r.l + r.dl * t - peri);
+}
+// Rotate orbital-plane coordinates by argument of perihelion, inclination,
+// ascending node, in that order. The output is heliocentric J2000 ecliptic km.
+sci_relative(el = SCI_ELEMENTS(), anomaly = 0.0) {
+    x = el.a_km * (orbit_cos(anomaly) - el.eccentricity);
+    y = el.a_km * sqrt(1.0 - el.eccentricity * el.eccentricity) * orbit_sin(anomaly);
+    w = el.argument_deg * ORBIT_PI / 180.0;
+    i = el.inclination_deg * ORBIT_PI / 180.0;
+    n = el.node_deg * ORBIT_PI / 180.0;
+    u = x * orbit_cos(w) - y * orbit_sin(w);
+    v = x * orbit_sin(w) + y * orbit_cos(w);
+    : POSITION3(u * orbit_cos(n) - v * orbit_cos(i) * orbit_sin(n), u * orbit_sin(n) + v * orbit_cos(i) * orbit_cos(n), v * orbit_sin(i));
+}
+sci_position(id = 0, seconds = 0) {
+    el = sci_elements(id, seconds);
+    : sci_relative(el, orbit_eccentric(el.mean_deg * ORBIT_PI / 180.0, el.eccentricity));
+}
+// Centred derivative includes secular element rates. The difference interval is
+// 120 seconds; evaluations just outside the UI bounds are only derivative samples.
+sci_velocity(id = 0, seconds = 0) {
+    p = sci_position(id, seconds - 60);
+    q = sci_position(id, seconds + 60);
+    : POSITION3((q.x_km() - p.x_km()) / 120.0, (q.y_km() - p.y_km()) / 120.0, (q.z_km() - p.z_km()) / 120.0);
+}

@@ -47,3 +47,7 @@ Native src/visual_server.nihil serves local static assets and read-only world JS
 ## Orbital projection (v2.2.0 candidate)
 
 src/domain/orbits.nihil implements bounded Kepler propagation and rotation; src/application/orbital_service.nihil projects a separate immutable orbital state and relative path vertices from the reference world. No mutation of simulation, mission or checkpoint state. The native visual server exposes an additive endpoint; browser renders the returned geometry. Pending CI with Nihil 4.20.0.
+
+## Scientific projection (v2.3.0 candidate)
+
+The additive scientific endpoint uses native scientific_orbits.nihil and scientific_service.nihil; independent TDB clock, no mutation of operational state. See [Scientific Solar System](SCIENTIFIC-SOLAR-SYSTEM.md). Pending CI.

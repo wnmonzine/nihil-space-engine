@@ -50,7 +50,8 @@ POSITIVE = [
     "tests/positive/architecture_memento.nihil", "architecture_memento",
     "tests/positive/cli_service.nihil", "cli_service",
     "tests/positive/cli_request.nihil", "cli_request",
-    "tests/positive/orbital_math.nihil", "orbital_math"
+    "tests/positive/orbital_math.nihil", "orbital_math",
+    "tests/positive/scientific_math.nihil", "scientific_math"
 ];
 // name, then the words one of which the diagnostic must contain (any case)
 NEGATIVE = [
