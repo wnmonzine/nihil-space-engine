@@ -172,6 +172,78 @@ playback_selects() {
     expect("scenario stays Aster", "document.querySelector('#scenario').value === 'aster'", 100);
 }
 
+realistic_browser() {
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open realistic renderer", "");
+    expect("realistic page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    local = H_ROOT + "/web/textures/moon.jpg";
+    local.is_file() {
+        expect("local image pack decoded", "Number(document.querySelector('#texture-status').dataset.loaded)>=14 && document.querySelector('#texture-status').dataset.failed==='0'", 90000);
+    } || {
+        expect("offline procedural fallback", text_has("#texture-status", "Procedural fallback"), 20000);
+    }
+    click("#science-j2000");
+    expect("realistic scientific mode", text_is("#scientific-status", "JPL / TDB"));
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
+    br_frames();
+    local.is_file() { expect("Earth observation map", "document.querySelector('#texture-status').dataset.source==='Solar System Scope'"); }
+    expect("focus geometry LOD", "document.querySelector('#texture-status').dataset.lod==='2'");
+    shot("realistic-earth");
+    br_eval("window.__meshBuilds=document.querySelector('#texture-status').dataset.builds");
+    click("#orbit-step");
+    expect("native time advances with persistent meshes", "document.querySelector('#orbit-time').dataset.seconds==='86400'");
+    br_frames();
+    expect("no geometry rebuild on orbital tick", "document.querySelector('#texture-status').dataset.builds===window.__meshBuilds");
+    choose("#render-quality", "low");
+    expect("low geometry LOD", "document.querySelector('#texture-status').dataset.lod==='0'");
+    choose("#render-quality", "auto");
+    ["Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Moon"] : name {
+        br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='" + name + "')?.click()");
+        expect("focus " + name, text_is("#selected-name", name));
+        source = "Solar System Scope";
+        name == "Moon" { source = "NASA SVS"; }
+        local.is_file() { expect("observation map " + name, "document.querySelector('#texture-status').dataset.source==='" + source + "'"); }
+        shot("realistic-" + name);
+    }
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Venus')?.click();document.querySelector('#venus-radar').click()");
+    local.is_file() { expect("JPL USGS radar map", "document.querySelector('#texture-status').dataset.source==='JPL/USGS radar' && document.querySelector('#texture-status').dataset.loaded==='15'"); }
+    shot("realistic-venus-radar");
+    br_eval("document.querySelector('#venus-radar').click();[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
+    high = H_ROOT + "/web/textures/earth-hi.jpg";
+    high.is_file() {
+        choose("#render-quality", "ultra");
+        expect("ultra Earth map decoded", "document.querySelector('#texture-status').dataset.high==='earth-hi.jpg' && document.querySelector('#texture-status').dataset.source==='ultra'", 90000);
+        shot("realistic-earth-ultra");
+        choose("#render-quality", "auto");
+        expect("ultra released", "document.querySelector('#texture-status').dataset.high===''");
+    }
+    expect("renderer warmed", "Number(document.querySelector('#texture-status').dataset.frameSamples)>=30", 30000);
+    br_eval("window.__before={...document.querySelector('#texture-status').dataset}");
+    choose("#orbit-rate", "3600");
+    click("#orbit-play");
+    started = br_eval("Number(document.querySelector('#orbit-time').dataset.seconds)");
+    expect("stress playback advances", "Number(document.querySelector('#orbit-time').dataset.seconds)>=" + started + "+20*900", 60000);
+    click("#orbit-play");
+    br_frames();
+    expect("persistent body instance count", "document.querySelector('#texture-status').dataset.builds===window.__before.builds");
+    expect("bounded GPU resource counts", "(()=>{const d=document.querySelector('#texture-status').dataset;return Number(d.gpuTextures)<=Number(window.__before.gpuTextures)+1 && Number(d.gpuGeometries)<=Number(window.__before.gpuGeometries)+2})()");
+    expect("bounded estimated map memory", "Number(document.querySelector('#texture-status').dataset.textureBytes)<=256*1024*1024");
+    expect("shader and WebGL status", "document.querySelector('#texture-status').dataset.shaderErrors==='0' && document.querySelector('#texture-status').dataset.glError==='0'");
+    metrics = br_eval("JSON.stringify({...document.querySelector('#texture-status').dataset})");
+    >> "RENDER_METRICS " + metrics + "\n";
+    @>> (SHOTS + "/render-metrics.json"), metrics;
+    expect("GPU diagnostics available", "document.querySelector('#render-diagnostics').dataset.gpu.length>0");
+    expect("valid dynamic resolution", "Number(document.querySelector('#render-diagnostics').dataset.ratio)>=0.5 && Number(document.querySelector('#render-diagnostics').dataset.ratio)<=2");
+    expect("triangle diagnostics available", "Number(document.querySelector('#render-diagnostics').dataset.triangles)>0");
+    ... 1200;
+    br_eval("window.__idleDraws=Number(document.querySelector('#render-diagnostics').dataset.draws)");
+    ... 1500;
+    expect("stationary scene renders on demand", "Number(document.querySelector('#render-diagnostics').dataset.draws)-window.__idleDraws<=2");
+    choose("#render-budget", "fixed");
+    expect("fixed resolution resets budget", "document.querySelector('#render-diagnostics').dataset.budget==='0'");
+    shot("realistic-performance");
+    expect("realistic WebGL remains available", "document.querySelector('#render-error').hidden");
+}
+
 shot(name = "") {
     br_frames();
     path = SHOTS + "/" + name + ".png";
@@ -227,6 +299,7 @@ main() {
     orbital_browser();
     scientific_browser();
     playback_selects();
+    realistic_browser();
 
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }

@@ -21,3 +21,6 @@ nihil-world.json
 /web/node_modules/
 /web/test-results/
 /web/playwright-report/
+
+# Locally installed, separately licensed texture pack
+/web/textures/

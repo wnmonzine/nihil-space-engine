@@ -41,3 +41,7 @@ See [Orbital engine](ORBITAL-ENGINE.md) for the separate native Kepler projectio
 See [Scientific Solar System](SCIENTIFIC-SOLAR-SYSTEM.md) for date selection, TDB time scale, real/graphic scale, barycenter and lunar limitations. [Verified CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225645).
 
 [PR #21 functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225645): 1,264 checks (74 native probes, 50 CLI and 62 HTTP checks per platform/mode across six jobs; 62 browser checks each on Linux x86_64 and macOS arm64; 24 Horizons checks, including 16 position/velocity comparisons and eight epoch counts). [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225654): 32 harness checks and 72 configurations across Linux x86_64 and macOS arm64. [Post-merge main CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46290771493) passed. These results apply to scientific integration commit `1f3ba1973c4c15e6c2d10be7af45b56239a0944f` and its tested PR head; the release version bump is subject to a fresh CI run.
+
+## Realistic rendering preview
+
+See [Realistic Rendering](REALISTIC-RENDERING.md) for offline asset setup, caching, geometry LOD, visual approximations and credits. Pending CI.

@@ -107,6 +107,21 @@ local_only_and_routes() {
     h_check(STATUS == 200 && BODY.find("REVISION = '170'") != _, "vendored three.js", $STATUS);
     request("GET", "/vendor/OrbitControls.js");
     h_check(STATUS == 200, "vendored OrbitControls", $STATUS);
+    request("GET", "/realistic.js");
+    h_check(STATUS == 200 && BODY.find("refreshBodies") != _, "realistic renderer module", $STATUS);
+    request("GET", "/texture-credits");
+    h_check(STATUS == 200 && BODY.find("CC BY 4.0") != _, "texture attribution", $STATUS);
+    request("GET", "/textures/manifest.json");
+    h_check(STATUS == 200 && BODY.json("files") != _, "local texture manifest", $STATUS);
+    request("GET", "/textures/unknown.jpg");
+    h_check(STATUS == 404, "unlisted texture rejected", $STATUS);
+    request("GET", "/textures/../app.js");
+    h_check(STATUS == 404, "texture traversal rejected", $STATUS);
+    local = H_ROOT + "/web/textures/moon.jpg";
+    local.is_file() {
+        request("GET", "/textures/moon.jpg");
+        h_check(STATUS == 200 && BODY == (@local), "binary Moon texture exact bytes", $STATUS);
+    }
     request("GET", "/vendor/three.core.js");
     h_check(STATUS == 404, "no three.core.js", $STATUS);
 }

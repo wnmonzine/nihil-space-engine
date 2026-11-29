@@ -5,7 +5,7 @@ VS_PORT = 0;
 VS_PROC = -1;
 
 // true when /health answers from this very process (another local server could hold a port)
-vs_start(binary = "") {
+vs_start(binary = "", root = "web") {
     id = ((@? "/proc/sys/kernel/random/uuid") || "0").replace("-", "");
     seed = 0;
     i = 0;
@@ -13,7 +13,7 @@ vs_start(binary = "") {
     attempt = 0;
     * attempt < 20 {
         VS_PORT = 20000 + (seed + attempt * 7919) % 30000;
-        p? = [binary, "--port", $VS_PORT].start(H_TEMP + "/server.log", H_TEMP + "/server.err", H_ROOT);
+        p? = [binary, "--port", $VS_PORT, "--root", root].start(H_TEMP + "/server.log", H_TEMP + "/server.err", H_ROOT);
         VS_PROC = p || -1;
         waited = 0;
         * waited < 10000 && VS_PROC.done() == _ {
