@@ -4,22 +4,30 @@
 @ "support/visual_server.nihil";
 @ "support/browser.nihil";
 
-sample(server = "", root = "web", mode = "baseline") {
+sample(server = "", root = "web", mode = "baseline", profile = false) {
     !vs_start(server, root) { h_fail("start " + mode, "server"); : "null"; }
     problem = br_start(1600, 1000);
     problem != "" { h_fail("Chrome " + mode, problem); vs_stop(); : "null"; }
-    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "navigate " + mode, "");
+    query = "/"; profile { query = "/?profile=1"; }
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + query), "navigate " + mode, "");
     h_check(br_wait("document.querySelector('#connection')?.textContent==='NATIVE HTTP · ONLINE' && Number(document.querySelector('#texture-status')?.dataset.loaded)>=14", 90000), "warm textures " + mode, BR_EVAL_ERROR);
     br_eval("document.querySelector('#science-j2000').click()");
     h_check(br_wait("document.querySelector('#scientific-status').textContent==='JPL / TDB' && document.querySelector('#orbit-time').dataset.seconds==='0'"), "J2000 " + mode, "");
     br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth').click();const b=document.querySelector('#render-budget');if(b){b.value='" + mode + "';b.dispatchEvent(new Event('change'));}document.querySelector('#orbit-rate').value='3600';document.querySelector('#orbit-play').click()");
     h_check(br_wait("Number(document.querySelector('#orbit-time').dataset.seconds)>=2700", 30000), "warm playback " + mode, "");
+    h_check(br_cmd("Performance.enable") != "", "enable CDP profiling " + mode, "");
+    br_eval("window.__nihilProfile?.reset()");
+    before = br_cmd("Performance.getMetrics");
     // Independent RAF timing; all pages use the same 6-second duration and inputs.
-    br_eval("window.__paired=null;(()=>{let start=0,previous=0,frames=[];function frame(t){if(!start)start=t;if(previous)frames.push(t-previous);previous=t;if(t-start<6000){requestAnimationFrame(frame);return;}const d=document.querySelector('#render-diagnostics')?.dataset??{};const s=document.querySelector('#texture-status').dataset;const c=document.querySelector('#viewport canvas');const ms=frames.reduce((a,b)=>a+b,0)/frames.length;window.__paired={fps:1000/ms,mean_ms:ms,samples:frames.length,canvas:[c.width,c.height],draw_fps:d.drawFps??null,ratio:d.ratio??window.devicePixelRatio,triangles:d.triangles??null,texture_bytes:Number(s.textureBytes),gpu_textures:Number(s.gpuTextures),gpu_geometries:Number(s.gpuGeometries),draw_calls:Number(s.drawCalls),seconds:Number(document.querySelector('#orbit-time').dataset.seconds),shader_errors:Number(s.shaderErrors),gl_error:Number(s.glError),gpu:d.gpu??null};}requestAnimationFrame(frame);})();");
+    br_eval("window.__paired=null;(()=>{let start=0,previous=0,frames=[];function frame(t){if(!start)start=t;if(previous)frames.push(t-previous);previous=t;if(t-start<6000){requestAnimationFrame(frame);return;}const d=document.querySelector('#render-diagnostics')?.dataset??{};const s=document.querySelector('#texture-status').dataset;const c=document.querySelector('#viewport canvas');const ms=frames.reduce((a,b)=>a+b,0)/frames.length;window.__paired={fps:1000/ms,mean_ms:ms,samples:frames.length,p95_ms:[...frames].sort((a,b)=>a-b)[Math.ceil(frames.length*.95)-1],p99_ms:[...frames].sort((a,b)=>a-b)[Math.ceil(frames.length*.99)-1],canvas:[c.width,c.height],draw_fps:d.drawFps??null,ratio:d.ratio??window.devicePixelRatio,triangles:d.triangles??null,texture_bytes:Number(s.textureBytes),gpu_textures:Number(s.gpuTextures),gpu_geometries:Number(s.gpuGeometries),draw_calls:Number(s.drawCalls),seconds:Number(document.querySelector('#orbit-time').dataset.seconds),shader_errors:Number(s.shaderErrors),gl_error:Number(s.glError),gpu:d.gpu??null};}requestAnimationFrame(frame);})();");
     h_check(br_wait("window.__paired!==null", 30000), "measure " + mode, "");
+    after = br_cmd("Performance.getMetrics");
+    // Capture optional profiling separately from the uninstrumented comparison.
+    br_eval("window.__paired.profile=window.__nihilProfile?.read()??null;window.__paired.cdpBefore=" + before + ";window.__paired.cdpAfter=" + after);
     result = br_eval("JSON.stringify(window.__paired)");
     h_check(br_eval("window.__paired?.fps>0 && window.__paired?.samples>5 && window.__paired?.shader_errors===0 && window.__paired?.gl_error===0") == "true", "valid measurement " + mode, result);
     br_eval("document.querySelector('#orbit-play').click()");
+    h_check(br_wait("document.querySelector('#texture-status').dataset.glError==='0'", 2000), "WebGL status " + mode, BR_EVAL_ERROR);
     h_check(#BR_ERRORS == 0, "no page exceptions " + mode, "");
     br_stop();vs_stop();
     : result;
@@ -30,9 +38,17 @@ main() {
     problem = h_compile("src/visual_server.nihil", server);
     problem != "" { h_fail("compile", problem); h_end(); }
     baseline = sample(server, "build/render-baseline", "baseline");
+    prior_fixed = sample(server, "build/render-pr26", "fixed");
     fixed = sample(server, "web", "fixed");
     adaptive = sample(server, "web", "adaptive");
-    report = "{\"baseline\":" + (baseline.json_text() || "null") + ",\"fixed\":" + (fixed.json_text() || "null") + ",\"adaptive\":" + (adaptive.json_text() || "null") + "}";
+    prior_adaptive = sample(server, "build/render-pr26", "adaptive");
+    fixed_repeat = sample(server, "web", "fixed");
+    prior_fixed_repeat = sample(server, "build/render-pr26", "fixed");
+    prior_adaptive_repeat = sample(server, "build/render-pr26", "adaptive");
+    adaptive_repeat = sample(server, "web", "adaptive");
+    fixed_profile = sample(server, "web", "fixed", true);
+    adaptive_profile = sample(server, "web", "adaptive", true);
+    report = "{\"baseline\":" + (baseline.json_text() || "null") + ",\"fixed\":" + (fixed.json_text() || "null") + ",\"adaptive\":" + (adaptive.json_text() || "null") + ",\"pr26_fixed\":" + (prior_fixed.json_text() || "null") + ",\"pr26_adaptive\":" + (prior_adaptive.json_text() || "null") + ",\"fixed_repeat\":" + (fixed_repeat.json_text() || "null") + ",\"pr26_fixed_repeat\":" + (prior_fixed_repeat.json_text() || "null") + ",\"adaptive_repeat\":" + (adaptive_repeat.json_text() || "null") + ",\"pr26_adaptive_repeat\":" + (prior_adaptive_repeat.json_text() || "null") + ",\"fixed_profile\":" + (fixed_profile.json_text() || "null") + ",\"adaptive_profile\":" + (adaptive_profile.json_text() || "null") + "}";
     >> "PAIRED_RENDER " + report + "\n";
     @>> (H_ROOT + "/build/render-comparison.json"), report;
     h_end();

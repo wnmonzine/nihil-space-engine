@@ -57,3 +57,7 @@ The additive scientific endpoint uses native scientific_orbits.nihil and scienti
 web/realistic.js manages shared rendering resources, LOD and presentation shaders; app.js updates stable object roots from native data. The native server serves only explicitly allowed local image assets. No orbital or mission calculation changes. See REALISTIC-RENDERING.md.
 
 web/render-budget.js manages resolution, frame cadence and renderer identification. Stable scene roots interpolate only between received states; authoritative native coordinates remain unchanged. Render-on-demand invalidates on camera, asset and world changes. The optional asset installer is a setup script, not a runtime service. See VALIDATION-2.4.0.md.
+
+## Static public demo boundary
+
+The demo builder exports native visual HTTP responses at build time; the browser selects precomputed records and combines independent operational and orbital projections. No duplicate physics implementation or public native server is introduced. See PUBLIC-DEMO.md.

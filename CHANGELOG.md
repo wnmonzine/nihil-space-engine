@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased public demo
+- Refine mission control layout, navigation, grouped rendering settings and responsive controls; add a bounded native-snapshot public demo build, browser validation and explicit GitHub Pages deployment workflow. Pending CI and publication.
+
 ## Unreleased motion corrections
 - Cache the verified texture pack in CI by platform and manifest hash, seed misses from the validated PR #25 artifact when available, and verify all pins before saving (pending CI).
 - Preserve complete directed axial rotations using native spin periods, animate graphic vehicle displacement from operational telemetry, open Solar at current date and add wall-clock real-time playback. Pending CI.

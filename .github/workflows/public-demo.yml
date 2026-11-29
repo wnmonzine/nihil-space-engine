@@ -1,0 +1,73 @@
+name: Publish public demo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build pinned Nihil
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y nasm binutils make
+          revision="$(cat toolchain/nihil-revision.txt)"
+          upstream="$RUNNER_TEMP/nihil"
+          git init "$upstream"
+          git -C "$upstream" remote add origin https://github.com/nihillang/nihil.git
+          git -C "$upstream" fetch --depth=1 origin "$revision"
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          test "$(git -C "$upstream" rev-parse HEAD)" = "$revision"
+          make -C "$upstream" build/nihilc1
+          echo "NIHILC=$upstream/nihilc1.sh" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        id: texture-cache
+        with:
+          path: web/textures/
+          key: planetary-textures-v1-Linux-${{ hashFiles('toolchain/texture-pack.sha256') }}
+      - name: Seed verified pack if cache is missing
+        if: steps.texture-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p web/textures
+          gh run download 46305448562 --repo "$GITHUB_REPOSITORY" --name offline-textures-46305448562-1 --dir web/textures || true
+      - name: Install and verify textures
+        run: |
+          bash toolchain/install-textures.sh --ultra
+          (cd web/textures && shasum -a 256 -c ../../toolchain/texture-pack.sha256)
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.texture-cache.outputs.cache-hit != 'true'
+        with:
+          path: web/textures/
+          key: ${{ steps.texture-cache.outputs.cache-primary-key }}
+      - name: Build static site and test in Chrome
+        run: |
+          bash toolchain/build-demo.sh
+          "$NIHILC" tests/public_demo.nihil build/test-public-demo
+          build/test-public-demo
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: build/public-demo
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+        id: deployment

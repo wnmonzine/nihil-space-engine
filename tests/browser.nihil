@@ -69,7 +69,7 @@ wheel(delta = -500) {
 }
 
 focus_labels() {
-    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "reopen the page", "");
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/?strict-webgl=1"), "reopen the page", "");
     expect("online again", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     click("#orbit-reset");
     expect("reference focus fixture", text_is("#orbit-time", "Reference"));
@@ -103,7 +103,7 @@ focus_labels() {
 }
 
 orbital_browser() {
-    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open orbital controls", "");
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/?strict-webgl=1"), "open orbital controls", "");
     expect("orbital page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     click("#orbit-reset");
     expect("reference mode selectable", text_is("#orbit-time", "Reference"));
@@ -126,7 +126,7 @@ orbital_browser() {
 }
 
 scientific_browser() {
-    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open scientific controls", "");
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/?strict-webgl=1"), "open scientific controls", "");
     expect("scientific page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     click("#science-j2000");
     expect("scientific mode enabled", text_is("#scientific-status", "JPL / TDB") + " && document.querySelector('#orbit-time').dataset.seconds==='0'");
@@ -154,7 +154,7 @@ scientific_browser() {
 // Selects keep working while orbital playback refreshes the page several times a second: the
 // body-pair selector keeps its element and choice, and a scenario chosen mid-playback is applied.
 playback_selects() {
-    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open for playback selects", "");
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/?strict-webgl=1"), "open for playback selects", "");
     expect("playback page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     click("#science-j2000");
     expect("scientific for playback", text_is("#scientific-status", "JPL / TDB") + " && document.querySelector('#orbit-time').dataset.seconds==='0'");
@@ -176,7 +176,7 @@ playback_selects() {
 }
 
 realistic_browser() {
-    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open realistic renderer", "");
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/?strict-webgl=1"), "open realistic renderer", "");
     expect("realistic page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     local = H_ROOT + "/web/textures/moon.jpg";
     local.is_file() {
@@ -248,7 +248,7 @@ realistic_browser() {
 }
 
 motion_and_live() {
-    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open current date", "");
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/?strict-webgl=1"), "open current date", "");
     expect("current default scientific date", "document.querySelector('#scientific-status').textContent==='JPL / TDB' && Math.abs(Number(document.querySelector('#orbit-time').dataset.seconds)-Math.floor((Date.now()+69184-Date.UTC(2000,0,1,12))/1000))<30", 20000);
     click("#science-live");
     expect("real time enabled", "document.querySelector('#science-live').getAttribute('aria-pressed')==='true'");
@@ -303,7 +303,7 @@ main() {
     problem = br_start(1600, 1000);
     problem != "" { h_fail("start Chrome", problem); vs_stop(); h_end(); }
     SHOTS.make_dir();
-    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open the page", "");
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/?strict-webgl=1"), "open the page", "");
 
     expect("native HTTP online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     click("#orbit-reset");
@@ -347,6 +347,18 @@ main() {
     playback_selects();
     realistic_browser();
     motion_and_live();
+    h_check(br_eval("import('./render-budget.js').then(({RenderBudget})=>{const slow=new RenderBudget(),idle=new RenderBudget();for(let t=100;t<=5000;t+=300)slow.sample(t,true,true);for(let t=100;t<=5000;t+=50)idle.sample(t,t===100,true);const lowered=slow.level>0;slow.sample(5300,true,false);return lowered&&idle.level===0&&slow.level===0})") == "true", "adaptive budget handles sustained low FPS without degrading idle scenes", BR_EVAL_ERROR);
+
+
+    // Exercise the production fence path, not just strict per-draw checks.
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open normal WebGL monitor", "");
+    expect("normal monitor first check", "Number(document.querySelector('#texture-status').dataset.glChecks)>0", 30000);
+    br_eval("const c=document.querySelector('#viewport canvas');const gl=c.getContext('webgl2');gl.enable(0xdead);document.querySelector('#overview').click()");
+    expect("normal monitor latches injected INVALID_ENUM", "document.querySelector('#texture-status').dataset.glError==='1280'", 15000);
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/?strict-webgl=1"), "reopen strict monitor", "");
+    expect("strict monitor first check", "Number(document.querySelector('#texture-status').dataset.glChecks)>0", 30000);
+    br_eval("const c=document.querySelector('#viewport canvas');const gl=c.getContext('webgl2');gl.enable(0xdead);document.querySelector('#overview').click()");
+    expect("strict monitor latches injected INVALID_ENUM", "document.querySelector('#texture-status').dataset.glError==='1280'", 15000);
 
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }
