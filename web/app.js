@@ -34,6 +34,7 @@ async function request(scenario,tick){
 function createScene(){
  const host=$('viewport');const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x050a13);renderer.outputColorSpace=THREE.SRGBColorSpace;host.prepend(renderer.domElement);
+ const labelLayer=html('div',undefined,'scene-label-layer');labelLayer.setAttribute('aria-hidden','true');host.append(labelLayer);
  const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(48,1,.1,1500);camera.position.set(110,105,150);
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=2;controls.maxDistance=500;
  scene.add(new THREE.AmbientLight(0xadc4ec,1.25));const light=new THREE.PointLight(0xffe1ab,1800,600,1.3);scene.add(light);
@@ -42,14 +43,80 @@ function createScene(){
  const group=new THREE.Group();scene.add(group);
  const observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();});observer.observe(host);
  const ray=new THREE.Raycaster();let down=null;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const hit=ray.intersectObjects(group.children,true).find(h=>{let o=h.object;while(o&&o!==group){if(o.userData.key)return true;o=o.parent;}return false;});if(hit){let o=hit.object;while(o&&!o.userData.key)o=o.parent;if(o)select(o.userData.key,true);}});
- renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
- return {renderer,scene,camera,controls,group};
+ renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);if(view)updateLabels();});
+ return {renderer,scene,camera,controls,group,labelLayer,labels:new Map(),focused:false};
 }
 function scaled(v){const len=v.length();return len?v.multiplyScalar(13*Math.log1p(len/100000)/len):v;}
 function visualRadius(b){return b.kind==='star'?5.8:Math.max(.75,Math.min(3.6,Math.pow(b.radius_km/6371,.45)*1.35));}
-function label(text){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');ctx.font='bold 24px system-ui';ctx.textAlign='center';ctx.fillStyle='#07101b';ctx.fillRect(0,8,256,48);ctx.fillStyle='#e2edf8';ctx.fillText(text,128,39,242);const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(7,1.75,1);return sprite;}
+// Labels live in CSS pixels, never in the 3D scene. Project conservative
+// geometry bounds so text can be placed outside silhouettes or hidden.
+function registerLabel(root,name){
+ const key=root.userData.key,element=html('span',name,'scene-label');
+ element.dataset.objectKey=key;
+ const sphere=new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
+ view.labelLayer.append(element);
+ view.labels.set(key,{element,sphere});
+}
+function projectedBounds(sphere,w,h){
+ const camera=view.camera;
+ const p=sphere.center.clone().applyMatrix4(camera.matrixWorldInverse);
+ const r=sphere.radius,depth=-p.z;
+ if(depth+r<=camera.near||depth-r>=camera.far)return null;
+ // A camera inside or very close to a bounding sphere may see geometry
+ // across the entire viewport. Suppress text rather than cover that object.
+ if(depth-r<=camera.near)return {left:0,top:0,right:w,bottom:h};
+ let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+ for(const x of [-r,r])for(const y of [-r,r])for(const z of [-r,r]){
+  const q=new THREE.Vector3(p.x+x,p.y+y,p.z+z).applyMatrix4(camera.projectionMatrix);
+  const sx=(q.x+1)*w/2,sy=(1-q.y)*h/2;
+  left=Math.min(left,sx);right=Math.max(right,sx);
+  top=Math.min(top,sy);bottom=Math.max(bottom,sy);
+ }
+ if(right<0||left>w||bottom<0||top>h)return null;
+ return {left,top,right,bottom};
+}
+function intersects(a,b,gap=3){
+ return a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;
+}
+function updateLabels(){
+ const layer=view.labelLayer,w=layer.clientWidth,h=layer.clientHeight;
+ if(!w||!h)return;
+ view.camera.updateMatrixWorld();
+ const projected=new Map(),occupied=[];
+ for(const [key,item] of view.labels){
+  const b=projectedBounds(item.sphere,w,h);
+  if(b){projected.set(key,b);occupied.push(b);}
+ }
+ const layerRect=layer.getBoundingClientRect();
+ for(const el of $('viewport').querySelectorAll('.overlay,.camera,.legend,#render-error:not([hidden])')){
+  const b=el.getBoundingClientRect();
+  occupied.push({left:b.left-layerRect.left,right:b.right-layerRect.left,top:b.top-layerRect.top,bottom:b.bottom-layerRect.top});
+ }
+ // Give the selected object priority. Focus hides unrelated annotations.
+ const keys=[...view.labels.keys()].sort((a,b)=>Number(b===selected)-Number(a===selected));
+ for(const key of keys){
+  const {element}=view.labels.get(key),b=projected.get(key);
+  element.style.visibility='hidden';element.classList.remove('placed');
+  element.classList.toggle('selected',key===selected);
+  if(!b||(view.focused&&key!==selected))continue;
+  const width=element.offsetWidth,height=element.offsetHeight,gap=9;
+  const cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;
+  const candidates=[
+   [cx-width/2,b.top-height-gap],
+   [cx-width/2,b.bottom+gap],
+   [b.right+gap,cy-height/2],
+   [b.left-width-gap,cy-height/2]
+  ];
+  for(const [left,top] of candidates){
+   const rect={left,top,right:left+width,bottom:top+height};
+   if(left<4||top<4||rect.right>w-4||rect.bottom>h-4||occupied.some(other=>intersects(rect,other)))continue;
+   element.style.left=left+'px';element.style.top=top+'px';element.style.visibility='visible';element.classList.add('placed');
+   occupied.push(rect);break;
+  }
+ }
+}
 function planetTexture(b){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const c=canvas.getContext('2d');const base=new THREE.Color(colors[b.name]||0x91a2b0);c.fillStyle=base.getStyle();c.fillRect(0,0,256,128);let seed=b.id;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};if(b.family==='gas_giant'||b.family==='ice_giant'){for(let y=0;y<128;y+=4){c.fillStyle=rand()>.5?'#ffffff':'#473c32';c.globalAlpha=.04+rand()*.18;c.fillRect(0,y,256,4);}}else{for(let i=0;i<240;i++){c.fillStyle=(b.name==='Earth'||b.name==='Nysa')?'#5d9164':rand()>.5?'#ffffff':'#302c2a';c.globalAlpha=.08+rand()*.24;c.beginPath();c.ellipse(rand()*256,rand()*128,2+rand()*13,1+rand()*6,rand()*6.28,0,Math.PI*2);c.fill();}}c.globalAlpha=1;const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;return t;}
-function disposeGroup(){view.group.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material])){m.map?.dispose();m.dispose();}}});view.group.clear();objects.clear();}
+function disposeGroup(){view.group.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material])){m.map?.dispose();m.dispose();}}});view.group.clear();objects.clear();view.labels.clear();view.labelLayer.replaceChildren();}
 function updateScene(){
  const previous=objects.get(selected)?.position.clone();disposeGroup();
  const positions=new Map(), bodyMap=new Map(data.bodies.map(b=>[b.id,b]));
@@ -58,17 +125,17 @@ function updateScene(){
   const material=b.kind==='star'?new THREE.MeshBasicMaterial({map:planetTexture(b)}):new THREE.MeshStandardMaterial({map:planetTexture(b),roughness:.95});
   root.add(new THREE.Mesh(new THREE.SphereGeometry(radius,48,32),material));
   if(b.name==='Saturn'){const ring=new THREE.Mesh(new THREE.RingGeometry(radius*1.35,radius*2.05,64),new THREE.MeshBasicMaterial({color:0xc6b89b,side:THREE.DoubleSide,transparent:true,opacity:.65}));ring.rotation.x=-Math.PI/2+.2;root.add(ring);}
-  const title=label(b.name);title.position.y=radius+1.5;root.add(title);view.group.add(root);objects.set(root.userData.key,root);
+  view.group.add(root);objects.set(root.userData.key,root);registerLabel(root,b.name);
   if(b.kind==='planet'&&p.length()>0){const pts=Array.from({length:129},(_,i)=>{const a=i/128*Math.PI*2;return new THREE.Vector3(Math.cos(a)*p.length(),0,Math.sin(a)*p.length());});view.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x29425e,transparent:true,opacity:.55})));}
  }
  for(const v of data.vehicles){const t=data.telemetry.find(t=>t.vehicle===v.id);if(!t)continue;const root=new THREE.Group();root.userData.key='v'+v.id;const actual=vec(t);const nearest=data.bodies.reduce((a,b)=>!a||vec(b).distanceTo(actual)<vec(a).distanceTo(actual)?b:a,null);let p=scaled(actual.clone());if(nearest&&positions.has(nearest.id)){const offset=actual.clone().sub(vec(nearest));p=positions.get(nearest.id).clone().add(new THREE.Vector3(0,visualRadius(nearest)+2.2,0));if(offset.length())p.add(offset.normalize().multiplyScalar(.7));}root.position.copy(p);
  const mat=new THREE.MeshStandardMaterial({color:0xc5e1ef,metalness:.35,roughness:.4});if(v.kind==='rover'){root.add(new THREE.Mesh(new THREE.BoxGeometry(1.3,.55,.95),mat));const cab=new THREE.Mesh(new THREE.BoxGeometry(.48,.45,.65),new THREE.MeshStandardMaterial({color:0x5ea9bb}));cab.position.y=.48;root.add(cab);for(const x of [-.42,.42])for(const z of [-.55,.55]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.2,16),new THREE.MeshStandardMaterial({color:0x4c5865}));wheel.rotation.x=Math.PI/2;wheel.position.set(x,-.3,z);root.add(wheel);}}else{const ship=new THREE.Mesh(new THREE.ConeGeometry(.5,1.8,6),mat);ship.rotation.z=-Math.PI/2;root.add(ship);const wing=new THREE.Mesh(new THREE.BoxGeometry(.65,.12,1.8),new THREE.MeshStandardMaterial({color:0x338eaa}));root.add(wing);}
- const title=label(v.name);title.position.y=1.5;root.add(title);view.group.add(root);objects.set(root.userData.key,root);
+ view.group.add(root);objects.set(root.userData.key,root);registerLabel(root,v.name);
  }
  if(previous&&objects.has(selected)){const delta=objects.get(selected).position.clone().sub(previous);view.controls.target.add(delta);view.camera.position.add(delta);}
 }
-function overview(){if(!view)return;view.controls.target.set(65,0,0);view.camera.position.set(125,120,170);view.controls.update();}
-function focus(){if(!view||!objects.has(selected))return;const o=objects.get(selected);view.controls.target.copy(o.position);view.camera.position.copy(o.position).add(new THREE.Vector3(9,7,12));view.controls.update();}
+function overview(){if(!view)return;view.focused=false;view.controls.target.set(65,0,0);view.camera.position.set(125,120,170);view.controls.update();}
+function focus(){if(!view||!objects.has(selected))return;view.focused=true;const o=objects.get(selected);view.controls.target.copy(o.position);view.camera.position.copy(o.position).add(new THREE.Vector3(9,7,12));view.controls.update();}
 function select(key,move=false){selected=key;renderPanels();if(move)focus();}
 function itemList(id,items,prefix){const host=$(id);host.replaceChildren();for(const item of items){const key=prefix+item.id;const b=html('button',undefined,key===selected?'active':'');b.type='button';b.setAttribute('aria-pressed',String(key===selected));const dot=html('span',undefined,'object-dot');dot.style.setProperty('--dot',prefix==='v'?'#65d8d5':'#'+(colors[item.name]||0x91a2b0).toString(16).padStart(6,'0'));b.append(dot,html('span',item.name));b.addEventListener('click',()=>select(key,true));host.append(b);}}
 function metric(host,key,value){const row=html('div',undefined,'metric');row.append(html('span',key),html('strong',value));host.append(row);}

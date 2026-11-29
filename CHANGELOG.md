@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.2.0 — visual engine candidate (unreleased)
+- Fix focus labels: transparent constant-size screen-space annotations, collision avoidance and focused-object priority; add browser regression and Earth/Mars captures (pending CI).
 - Add native local HTTP server, typed world projection and Three.js mission control for Solar and Aster.
 - Add camera controls, tick playback, native telemetry, mission and event panels; preserve CLI and benchmarks.
 - Add native HTTP integration to all six existing platform/mode jobs and browser smoke test on Linux x86_64. Pending CI. WebSocket not documented by pinned upstream; HTTP only.
