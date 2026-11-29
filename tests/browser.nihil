@@ -147,6 +147,31 @@ scientific_browser() {
     click("#orbit-reset");
     expect("scientific reset", text_is("#scientific-status", "Off"));
 }
+
+// Selects keep working while orbital playback refreshes the page several times a second: the
+// body-pair selector keeps its element and choice, and a scenario chosen mid-playback is applied.
+playback_selects() {
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open for playback selects", "");
+    expect("playback page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    click("#science-j2000");
+    expect("scientific for playback", text_is("#scientific-status", "JPL / TDB"));
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
+    expect("distance selector shown", "!!document.querySelector('#distance-target')");
+    br_eval("(() => { const s = document.querySelector('#distance-target'); s.value = [...s.options].find(o => o.text === 'Mars').value; s.dispatchEvent(new Event('change', {bubbles: true})); window.__distance = s; })()");
+    choose("#orbit-rate", "3600");
+    click("#orbit-play");
+    start = br_eval("Number(document.querySelector('#orbit-time').dataset.seconds)");
+    expect("scientific playback advances", "Number(document.querySelector('#orbit-time').dataset.seconds) >= " + start + " + 3 * 900");
+    expect("distance selector survives refreshes", "document.querySelector('#distance-target') === window.__distance && window.__distance.selectedOptions[0].text === 'Mars'");
+    expect("selects enabled during playback", "!document.querySelector('#scenario').disabled && !document.querySelector('#display-scale').disabled");
+    choose("#scenario", "aster");
+    expect("scenario switched during playback", text_is("#view-title", "Aster System · fictional") + " && document.querySelector('#scenario').value === 'aster'");
+    expect("Aster catalog after the switch", count_is("#catalog button", 3));
+    expect("orbit playback stopped by the switch", text_has("#orbit-play", "Orbit play"));
+    ... 1500;
+    expect("scenario stays Aster", "document.querySelector('#scenario').value === 'aster'", 100);
+}
+
 shot(name = "") {
     br_frames();
     path = SHOTS + "/" + name + ".png";
@@ -201,6 +226,7 @@ main() {
     focus_labels();
     orbital_browser();
     scientific_browser();
+    playback_selects();
 
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }
