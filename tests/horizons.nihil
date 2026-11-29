@@ -26,9 +26,9 @@ main() {
         name = $(id - 100);
         // JPL barycenters 1–8, Sun center 10, geometric J2000 ecliptic, TDB, km/s.
         url = "https://ssd.jpl.nasa.gov/api/horizons.api";
-        cmd = ["curl", "--fail", "--silent", "--show-error", "--retry", "2", "--max-time", "45", "--get", url, "--data-urlencode", "format=text", "--data-urlencode", "COMMAND='" + name + "'", "--data-urlencode", "CENTER='500@10'", "--data-urlencode", "EPHEM_TYPE='VECTORS'", "--data-urlencode", "TLIST='2451545.0' '2460000.5'", "--data-urlencode", "TLIST_TYPE='JD'", "--data-urlencode", "TIME_TYPE='TDB'", "--data-urlencode", "REF_PLANE='ECLIPTIC'", "--data-urlencode", "REF_SYSTEM='ICRF'", "--data-urlencode", "OUT_UNITS='KM-S'", "--data-urlencode", "VEC_CORR='NONE'", "--data-urlencode", "VEC_TABLE='2'", "--data-urlencode", "CSV_FORMAT='YES'", "--data-urlencode", "OBJ_DATA='NO'"];
+        cmd = ["curl", "--fail", "--silent", "--show-error", "--retry", "2", "--max-time", "45", "--get", url, "--data-urlencode", "format=text", "--data-urlencode", "COMMAND='" + name + "'", "--data-urlencode", "CENTER='500@10'", "--data-urlencode", "EPHEM_TYPE='VECTORS'", "--data-urlencode", "TLIST='2451545.0 2460000.5'", "--data-urlencode", "TLIST_TYPE='JD'", "--data-urlencode", "TIME_TYPE='TDB'", "--data-urlencode", "REF_PLANE='ECLIPTIC'", "--data-urlencode", "REF_SYSTEM='ICRF'", "--data-urlencode", "OUT_UNITS='KM-S'", "--data-urlencode", "VEC_CORR='NONE'", "--data-urlencode", "VEC_TABLE='2'", "--data-urlencode", "CSV_FORMAT='YES'", "--data-urlencode", "OBJ_DATA='NO'"];
         code = h_run(cmd, H_ROOT, "", 150000);
-        (dir + "/target-" + name + ".txt") @>> H_OUT;
+        @>> (dir + "/target-" + name + ".txt"), H_OUT;
         code != 0 { h_fail("Horizons target " + name, H_ERR); } || {
             active = false; count = 0;
             H_OUT.split("\n") : line {
