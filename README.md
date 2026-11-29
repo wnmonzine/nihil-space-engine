@@ -2,17 +2,18 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Version:** v2.3.0 — Scientific Solar System. Native Nihil CLI, visual server, tests and benchmarks; Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.20.0. See [release notes](docs/RELEASE-NOTES-2.3.0.md).
+**Version:** v2.4.0 — Realistic Rendering Engine (release preparation; tag not published). Native Nihil CLI, visual server, tests and benchmarks; Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.20.0. See [release notes](docs/RELEASE-NOTES-2.4.0.md).
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
-See [test instructions](tests/README.md) for the pinned compiler and validation suite. [PR #21 functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225645): 1,264 checks (74 native probes, 50 CLI and 62 HTTP checks per platform/mode across six jobs; 62 browser checks each on Linux x86_64 and macOS arm64; 24 Horizons checks, including 16 position/velocity comparisons and eight epoch counts). [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225654): 32 harness checks and 72 configurations across Linux x86_64 and macOS arm64. [Post-merge main CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46290771493) passed. These results apply to scientific integration commit `1f3ba1973c4c15e6c2d10be7af45b56239a0944f` and its tested PR head; the release version bump is subject to a fresh CI run.
+See [test instructions](tests/README.md) and [validation report](docs/VALIDATION-2.4.0.md). The integrated feature head `a7ea876671772c200f13e0638de6365071d165f4` passed [PR functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304313614), [push CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304309147) and [native benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304313533); merged as `78a7878220647bde8302410d25c337dd49d229db` in PR #24. The PR functional run passed 1,470 checks: 444 native probes (74 × 6), 300 CLI (50 × 6), 404 HTTP (67 × 4 + 68 × 2 with the texture pack), 256 browser (128 × 2), 42 paired browser benchmark checks (21 × 2), and 24 Horizons checks. Native benchmarks passed 32 harness checks and 72 configurations across Linux x86_64 and macOS arm64. Compiler: Nihil 4.20.0, revision `eba21d5e3a80df3fa4ee778c87cb43039e17204f`. These are pre-version-bump results; [feature post-merge CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304688124) and fresh release-preparation CI must pass before publication.
 
 The project uses five modeling principles: abstraction, encapsulation, inheritance, polymorphism and composition. It favors Nihil's native models, methods, typed collections and indexed records over simulated class systems.
 
 ## Visual mission control
 
 ```bash
+bash toolchain/install-textures.sh            # optional one-time online setup
 nihil run src/visual_server.nihil            # --port N to change 8760
 ```
 
@@ -100,6 +101,6 @@ This is an independent community project, not an official Nihil distribution.
 
 [Functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403): 160/160 checks. [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672411): 3/3 harness tests, 36/36 configurations, 216 measured samples. See [release notes draft](docs/RELEASE-NOTES-1.0.0.md). Historical v1.0.0 validation; see [published releases](https://github.com/wnmonzine/nihil-space-engine/releases).
 
-## Realistic rendering preview (v2.4.0 candidate)
+## Realistic rendering (v2.4.0)
 
-See [Realistic Rendering](docs/REALISTIC-RENDERING.md) and [texture attribution](docs/TEXTURE-CREDITS.md). Install the optional local texture pack once with `bash toolchain/install-textures.sh`; the renderer works offline thereafter. Pending CI.
+See [Realistic Rendering](docs/REALISTIC-RENDERING.md) and [texture attribution](docs/TEXTURE-CREDITS.md). Install the optional local texture pack once with `bash toolchain/install-textures.sh`; the renderer works offline thereafter. Add `--ultra` for optional high-resolution maps. The renderer can also run without the pack using procedural fallback. See the validation report for measured FPS and limitations.

@@ -1,4 +1,4 @@
-# User guide — v2.3.0
+# User guide — v2.4.0
 
 ## Requirements
 
@@ -44,6 +44,10 @@ run TICK sets an absolute horizon; step N advances by N positive ticks. reset or
 Successful run/save/load/telemetry commands print a JSON summary: protocol, ok, error, scenario, tick, vehicles, bodies, missions, events, snapshots. Telemetry writes schema_version 1, scenario, world_tick and a vehicles array of native TELEMETRY records. Position km, speed km/s, energy/battery joules, fuel grams; ticks in each vehicle record count successful movements, not elapsed world time. JSON is consumed by the separate native visual server. The shell prints JSON summaries too, with help/banner text. Noninteractive status 0 success, 1 operational error, 2 argument error, 130 interrupt. Errors use stderr. Do not use untrusted checkpoint files or binaries: parsing bounds, no authentication and no sandbox remain as documented in PERSISTENCE-ENGINE.md.
 
 See COMPATIBILITY.md for stability boundaries and DEVELOPER-GUIDE.md for development instructions.
+
+## Realistic rendering
+
+Install the optional pinned local maps once: `bash toolchain/install-textures.sh` (add `--ultra` for optional 4K/8K). After setup the browser makes local requests only. Select Auto or Ultra detail, Adaptive (60 FPS target) or Fixed frame budget, and open GPU / performance for diagnostics. Ultra uses full resolution and a focused high-resolution map when available. Venus radar is false color. Without textures the renderer explicitly uses procedural fallback. See REALISTIC-RENDERING.md and TEXTURE-CREDITS.md.
 
 ## Scientific visual mode
 

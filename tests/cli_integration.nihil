@@ -39,7 +39,7 @@ expect_code(name = "", args = [""], code = 0) {
 discovery() {
     fresh();
     cli(["--version"]);
-    h_check(h_trim_end(H_OUT) == "2.3.0", "version", H_OUT);
+    h_check(h_trim_end(H_OUT) == "2.4.0", "version", H_OUT);
     cli(["--help"]);
     h_check(H_OUT.find("interactive") != _, "help lists commands", H_OUT);
     cli(["scenarios"]);
