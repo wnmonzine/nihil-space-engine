@@ -2,13 +2,17 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Status:** v0.6.0 advanced architecture complete (pre-alpha; tested custom worlds and replay).
+**Status:** v0.7.0 performance benchmarks in development (pre-alpha; pending benchmark CI).
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
 See [test instructions](tests/README.md) for the pinned compiler and validation suite. [Recorded CI results](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46259678087): 140/140 checks passed (70 default, 70 O0).
 
 The project uses five modeling principles: abstraction, encapsulation, inheritance, polymorphism and composition. It favors Nihil's native models, methods, typed collections and indexed records over simulated class systems.
+
+## Run performance benchmarks
+
+`python3 benchmarks/run.py --compiler-root /path/to/nihil` — see [methodology and report schema](docs/PERFORMANCE.md).
 
 ## Run the custom scenario
 

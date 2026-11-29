@@ -1,0 +1,61 @@
+// Narrow concrete schema, independent of the checkpoint's wide payload.
+BENCH_ROW = @[#id: INT(20); amount: INT(20); active: BOOL];
+bench_rows(n = 0) {
+    rows = [BENCH_ROW() ; *]; i = 0;
+    n { i = i + 1; rows[] = BENCH_ROW(i, i, i % 2 == 0); }
+    : rows.array();
+}
+bench_queries(n = 0) {
+    rows = bench_rows(n);
+    selected = rows.where(active).sort(-amount);
+    : selected.sum(amount) + selected[0].amount + rows.count(active);
+}
+bench_table_write(n = 0) {
+    rows = bench_rows(n);
+    @>> "bench.dat", rows;
+    : #rows;
+}
+bench_table_roundtrip(n = 0) {
+    rows = bench_rows(n);
+    @>> "bench.dat", rows;
+    loaded = BENCH_ROW @ "bench.dat";
+    #loaded != n { :: 1; }
+    : loaded.sum(amount);
+}
+bench_json(n = 0) {
+    rows = bench_rows(n);
+    raw = rows.to_json();
+    loaded = BENCH_ROW.from_json_items(raw);
+    #loaded != n { :: 1; }
+    : loaded.sum(amount);
+}
+bench_index_setup(n = 0) {
+    count = bench_table_write(n);
+    first = BENCH_ROW @{1} "bench.dat";
+    first.id != 1 { :: 1; }
+    : count;
+}
+// 128 deterministic successful lookups; input table is prepared outside timing.
+// The same key stream is used by the linear baseline and indexed variants.
+bench_linear(n = 0) {
+    rows = BENCH_ROW @ "bench.dat";
+    #rows != n { :: 1; }
+    i = 0; total = 0;
+    128 {
+        key = (i * 17) % n + 1;
+        rows : row { row.id == key { total = total + row.amount; } }
+        i = i + 1;
+    }
+    : total;
+}
+bench_index(n = 0) {
+    i = 0; total = 0;
+    128 {
+        key = (i * 17) % n + 1;
+        row = BENCH_ROW @{key} "bench.dat";
+        row.id != key { :: 1; }
+        total = total + row.amount;
+        i = i + 1;
+    }
+    : total;
+}

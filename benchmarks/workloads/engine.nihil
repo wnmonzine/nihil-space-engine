@@ -1,0 +1,22 @@
+@ "../../src/application/persistence.nihil";
+
+bench_simulation(n = 0) {
+    queue = [SIM_COMMAND() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    !scenario_queue(SIM_CLOCK(), queue) || !run_scenario(queue, n, log, snapshots) { :: 1; }
+    : #log + #snapshots + snapshots[#snapshots - 1].completed_missions();
+}
+bench_replay(n = 0) {
+    queue = [SIM_COMMAND() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    other_log = [SIM_EVENT() ; *]; other_snapshots = [WORLD_SNAPSHOT() ; *];
+    !scenario_queue(SIM_CLOCK(), queue) || !run_scenario(queue, n, log, snapshots) || !run_scenario(queue, n, other_log, other_snapshots) { :: 1; }
+    !same_replay(snapshots, other_snapshots, log, other_log) { :: 1; }
+    : #log + #snapshots + snapshots[#snapshots - 1].completed_missions();
+}
+bench_checkpoint(n = 0) {
+    queue = [SIM_COMMAND() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    !scenario_queue(SIM_CLOCK(), queue) || !run_scenario(queue, n, log, snapshots) { :: 1; }
+    !save_checkpoint(TABLE_REPOSITORY(), "checkpoint.dat", queue, n, log, snapshots) { :: 1; }
+    q = [SIM_COMMAND() ; *]; l = [SIM_EVENT() ; *]; s = [WORLD_SNAPSHOT() ; *];
+    !load_checkpoint(TABLE_REPOSITORY(), "checkpoint.dat", q, l, s) || #q != #queue || !same_replay(snapshots, s, log, l) { :: 1; }
+    : #l + #s + s[#s - 1].completed_missions();
+}

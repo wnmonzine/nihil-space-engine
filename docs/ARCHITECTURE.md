@@ -31,3 +31,7 @@ SAVE_REPOSITORY with native table and JSON adapters stores versioned scenario ch
 ## Extension layer
 
 src/architecture contains staged builders, injected family factories, command specifications, fleet composite, navigation decorator and custom replay. It depends on existing domain and simulation services without changing scenario-v1 persistence. See [Advanced architecture](ADVANCED-ARCHITECTURE.md).
+
+## Benchmark layer
+
+Native workloads in benchmarks/workloads depend on existing domain and infrastructure. The external Python harness compiles and measures each process on Linux, verifies checksums and writes a versioned JSON report. No changes to production paths; see [Performance](PERFORMANCE.md).
