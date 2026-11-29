@@ -1,0 +1,60 @@
+@ "../domain/registry.nihil";
+
+// Composite in flat form: parent IDs and typed nodes instead of nested models.
+FLEET_NODE = @[_id: INT(20); _parent: INT(20)];
+FLEET_NODE.node_id(n = FLEET_NODE()) { : n._id; }
+FLEET_NODE.parent_id(n = FLEET_NODE()) { : n._parent; }
+FLEET_NODE.is_group(n = FLEET_NODE()) { ... : false; }
+FLEET_NODE.actor_id(n = FLEET_NODE()) { ... : 0; }
+FLEET_NODE.own_energy(n = FLEET_NODE(), fleet = [SPACE_VEHICLE() ; *]) { ... : 0; }
+FLEET_GROUP = @[FLEET_NODE];
+FLEET_GROUP.is_group(n = FLEET_GROUP()) { : true; }
+FLEET_GROUP.actor_id(n = FLEET_GROUP()) { : 0; }
+FLEET_GROUP.own_energy(n = FLEET_GROUP(), fleet = [SPACE_VEHICLE() ; *]) { : 0; }
+FLEET_LEAF = @[FLEET_NODE; _actor: INT(20)];
+FLEET_LEAF.is_group(n = FLEET_LEAF()) { : false; }
+FLEET_LEAF.actor_id(n = FLEET_LEAF()) { : n._actor; }
+FLEET_LEAF.own_energy(n = FLEET_LEAF(), fleet = [SPACE_VEHICLE() ; *]) {
+    i = vehicle_index(fleet, n._actor);
+    i < 0 { : 0; }
+    !fleet[i].is_active() { : 0; }
+    : fleet[i].energy();
+}
+node_slot(nodes = [FLEET_NODE() ; *], id = 0) {
+    nodes : n, i { n.node_id() == id { : i; } }
+    : -1;
+}
+add_fleet_node(nodes = [FLEET_NODE() ; *], fleet = [SPACE_VEHICLE() ; *], n = FLEET_NODE()) {
+    #nodes >= 1024 || n.node_id() <= 0 || node_slot(nodes, n.node_id()) >= 0 || n.parent_id() < 0 { : false; }
+    n.parent_id() == 0 {
+        #nodes != 0 || !n.is_group() { : false; }
+    } || {
+        p = node_slot(nodes, n.parent_id());
+        p < 0 { : false; }
+        !nodes[p].is_group() { : false; }
+    }
+    !n.is_group() {
+        !active_owner(fleet, n.actor_id()) { : false; }
+        nodes : old { !old.is_group() && old.actor_id() == n.actor_id() { : false; } }
+    }
+    nodes[] = n;
+    : true;
+}
+within_group(nodes = [FLEET_NODE() ; *], node = FLEET_NODE(), ancestor = 0) {
+    current = node.node_id();
+    remaining = #nodes;
+    * current > 0 && remaining > 0 {
+        current == ancestor { : true; }
+        i = node_slot(nodes, current);
+        i < 0 { : false; }
+        current = nodes[i].parent_id();
+        remaining = remaining - 1;
+    }
+    : false;
+}
+fleet_energy(nodes = [FLEET_NODE() ; *], fleet = [SPACE_VEHICLE() ; *], root = 0) {
+    node_slot(nodes, root) < 0 { : -1; }
+    total = 0;
+    nodes : n { within_group(nodes, n, root) { total = total + n.own_energy(fleet); } }
+    : total;
+}

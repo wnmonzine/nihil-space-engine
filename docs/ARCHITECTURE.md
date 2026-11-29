@@ -1,6 +1,6 @@
 # Architecture
 
-Status: v0.1.0 verified; v0.2.0 universe verified; v0.3.0 vehicle system verified; v0.4.0 simulation engine verified; v0.5.0 persistence engine verified by CI. See [Object model](OBJECT-MODEL.md). The first engine is a deterministic CLI, not a physics-accurate simulator.
+Status: v0.1.0 verified; v0.2.0 universe verified; v0.3.0 vehicle system verified; v0.4.0 simulation engine verified; v0.5.0 persistence engine verified; v0.6.0 advanced architecture pending CI. See [Object model](OBJECT-MODEL.md). The first engine is a deterministic CLI, not a physics-accurate simulator.
 
 ## Layers
 - Domain: models and invariants; no terminal or file I/O in resource methods.
@@ -27,3 +27,7 @@ SIM_CLOCK and an ordered typed Command LIST coordinate the domain; a synchronous
 ## Infrastructure
 
 SAVE_REPOSITORY with native table and JSON adapters stores versioned scenario checkpoints; application persistence validates complete deterministic replay and restores fresh world collections. See [Persistence engine](PERSISTENCE-ENGINE.md).
+
+## Extension layer
+
+src/architecture contains staged builders, injected family factories, command specifications, fleet composite, navigation decorator and custom replay. It depends on existing domain and simulation services without changing scenario-v1 persistence. See [Advanced architecture](ADVANCED-ARCHITECTURE.md).

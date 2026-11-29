@@ -1,6 +1,6 @@
 # Design patterns
 
-Prefer a working domain over pattern count. Candidate patterns: Factory (validated model creation), Strategy (navigation policy through a concrete abstract-model hierarchy), State (vehicle mode and legal transitions), Command (explicit simulation actions), Repository (concrete indexed tables), Facade (CLI/application boundary), Observer (explicit event queue), Adapter (terminal and persistence). Builder, Composite and Decorator are deferred until use cases demonstrate value. Avoid global Singleton unless justified. Dependency injection may use typed method arguments; do not assume interfaces or generics. SOLID is a design goal: one responsibility per model/service, extension by compatible models, behavioral substitutability, narrow contracts and dependency direction toward domain abstractions. Record tradeoffs and tests for each adopted pattern.
+Prefer a working domain over pattern count. Candidate patterns: Factory (validated model creation), Strategy (navigation policy through a concrete abstract-model hierarchy), State (vehicle mode and legal transitions), Command (explicit simulation actions), Repository (concrete indexed tables), Facade (CLI/application boundary), Observer (explicit event queue), Adapter (terminal and persistence). Builder, Composite and Decorator are explored in v0.6.0 for concrete custom-world and navigation use cases. Avoid global Singleton unless justified. Dependency injection may use typed method arguments; do not assume interfaces or generics. SOLID is a design goal: one responsibility per model/service, extension by compatible models, behavioral substitutability, narrow contracts and dependency direction toward domain abstractions. Record tradeoffs and tests for each adopted pattern.
 
 ## v0.3.0 implementation (verified by CI)
 
@@ -17,3 +17,7 @@ Command: SIM_COMMAND with four concrete actions; Observer: SIM_OBSERVER with cou
 Repository: SAVE_REPOSITORY contract; Adapter: TABLE_REPOSITORY and JSON_REPOSITORY provide native storage mechanisms behind it. Concrete DTOs preserve command payloads and schema versioning. See [Persistence engine](PERSISTENCE-ENGINE.md).
 
 [Validation evidence](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46258393723): 59 probes passed in each compiler mode.
+
+## v0.6.0 implementation (pending CI)
+
+Builder, Abstract Factory, Template Method, flat Composite, key-based Decorator, Specification, validation Chain of Responsibility, Null Object, replay Memento and explicit Dependency Injection are implemented for custom scenarios. See [Advanced architecture](ADVANCED-ARCHITECTURE.md) for SOLID review, constraints and test mapping.

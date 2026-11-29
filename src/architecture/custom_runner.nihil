@@ -1,0 +1,53 @@
+@ "world_builder.nihil";
+@ "specifications.nihil";
+@ "extensions.nihil";
+
+// Dependency injection: scenario, factories, admission specifications and
+// observers are explicit inputs. Fresh lists are constructed for every run.
+run_custom_world(builder = WORLD_BUILDER(), recipes = [BODY_RECIPE() ; *], vehicles = [VEHICLE_RECIPE() ; *], objectives = [MISSION_RECIPE() ; *], factories = [KIT_FACTORY() ; *], rules = [COMMAND_SPEC() ; *], observers = [SIM_OBSERVER() ; *], input = [SIM_COMMAND() ; *], horizon = 0, log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    horizon < 0 || horizon > 1000 || #input > 2000 || #log != 0 || #snapshots != 0 { : false; }
+    clock = SIM_CLOCK(); fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *];
+    !builder.build(recipes, vehicles, objectives, factories, fleet, parts, navs, bindings, bodies, missions) { : false; }
+    queue = [SIM_COMMAND() ; *];
+    input : c { submit_command(rules, clock, queue, fleet, c) != "" { : false; } }
+    staged_log = [SIM_EVENT() ; *]; staged_snapshots = [WORLD_SNAPSHOT() ; *];
+    !simulation_start(clock, fleet, parts, navs, bodies, missions, staged_snapshots) { : false; }
+    * clock.tick() < horizon {
+        !simulation_tick(clock, queue, fleet, parts, navs, bindings, bodies, missions, staged_log, observers, staged_snapshots) { : false; }
+    }
+    staged_log : e { log[] = e; } staged_snapshots : s { snapshots[] = s; }
+    : true;
+}
+
+// Memento of the observable history. Restore by re-running the same custom
+// scenario and command input to this horizon, not by copying parent records.
+RUN_MEMENTO = @[_horizon: INT(20); _events: INT(20); _signature: STRING(65535)];
+RUN_MEMENTO.horizon(m = RUN_MEMENTO()) { : m._horizon; }
+RUN_MEMENTO.event_count(m = RUN_MEMENTO()) { : m._events; }
+RUN_MEMENTO.signature(m = RUN_MEMENTO()) { : m._signature; }
+history_signature(log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    value = "";
+    snapshots : s {
+        sig = s.signature();
+        value = value + "s:" + $#sig + ":" + sig;
+    }
+    log : e {
+        sig = e.signature();
+        value = value + "e:" + $#sig + ":" + sig;
+    }
+    : value;
+}
+capture_memento(log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    #snapshots == 0 { : RUN_MEMENTO(-1, 0, ""); }
+    sig = history_signature(log, snapshots);
+    #sig == 0 || #sig > 65535 { : RUN_MEMENTO(-1, 0, ""); }
+    : RUN_MEMENTO(snapshots[#snapshots - 1].tick(), #log, sig);
+}
+restore_memento(m = RUN_MEMENTO(), builder = WORLD_BUILDER(), recipes = [BODY_RECIPE() ; *], vehicles = [VEHICLE_RECIPE() ; *], objectives = [MISSION_RECIPE() ; *], factories = [KIT_FACTORY() ; *], rules = [COMMAND_SPEC() ; *], observers = [SIM_OBSERVER() ; *], input = [SIM_COMMAND() ; *], log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    m.horizon() < 0 || m.signature() == "" || #log != 0 || #snapshots != 0 { : false; }
+    l = [SIM_EVENT() ; *]; s = [WORLD_SNAPSHOT() ; *];
+    !run_custom_world(builder, recipes, vehicles, objectives, factories, rules, observers, input, m.horizon(), l, s) { : false; }
+    #l != m.event_count() || history_signature(l, s) != m.signature() { : false; }
+    l : e { log[] = e; } s : snap { snapshots[] = snap; }
+    : true;
+}

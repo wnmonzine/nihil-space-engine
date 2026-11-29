@@ -1,0 +1,32 @@
+@ "../domain/vehicle_system.nihil";
+@ "../simulation/events.nihil";
+
+// Decorator: explicit delegation to an existing strategy selected by ID.
+// Nihil does not support nested model fields. The wrapper stores a base key.
+as_nav_strategy(s = NAV_STRATEGY()) { : s; }
+base_navigation(name = "") {
+    name == "boost" { : as_nav_strategy(BOOST_NAV()); }
+    : as_nav_strategy(ECO_NAV());
+}
+RESERVE_NAV = @[NAV_STRATEGY; _base: STRING(16); _extra: INT(20)];
+RESERVE_NAV.valid_decorator(s = RESERVE_NAV()) { : (s._base == "eco" || s._base == "boost") && s._extra >= 0 && s._extra <= 1000000000; }
+RESERVE_NAV.strategy_name(s = RESERVE_NAV()) { : "reserve"; }
+RESERVE_NAV.max_km(s = RESERVE_NAV()) {
+    !s.valid_decorator() { : 0.0; }
+    : base_navigation(s._base).max_km();
+}
+RESERVE_NAV.battery_j(s = RESERVE_NAV()) {
+    !s.valid_decorator() { : 0; }
+    : base_navigation(s._base).battery_j() + s._extra;
+}
+RESERVE_NAV.fuel_g(s = RESERVE_NAV()) {
+    !s.valid_decorator() { : 0; }
+    : base_navigation(s._base).fuel_g();
+}
+RESERVE_NAV.min_thrust_n(s = RESERVE_NAV()) {
+    !s.valid_decorator() { : 0; }
+    : base_navigation(s._base).min_thrust_n();
+}
+// Null Object: optional observer is a valid no-op implementation.
+NULL_OBSERVER = @[SIM_OBSERVER];
+NULL_OBSERVER.on_event(o = NULL_OBSERVER(), e = SIM_EVENT(), missions = [SCAN_MISSION() ; *]) { }

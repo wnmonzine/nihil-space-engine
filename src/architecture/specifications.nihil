@@ -1,0 +1,38 @@
+@ "../simulation/engine.nihil";
+
+// Specification predicates are read-only. Rules may be combined by AND/OR.
+COMMAND_SPEC = @[_marker: INT(1)];
+COMMAND_SPEC.matches(s = COMMAND_SPEC(), cmd = SIM_COMMAND(), clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *]) { ... : false; }
+COMMAND_SPEC.reason(s = COMMAND_SPEC()) { ... : ""; }
+FUTURE_SPEC = @[COMMAND_SPEC];
+FUTURE_SPEC.matches(s = FUTURE_SPEC(), cmd = SIM_COMMAND(), clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *]) { : cmd.valid_command() && cmd.due_tick() > clock.tick(); }
+FUTURE_SPEC.reason(s = FUTURE_SPEC()) { : "invalid_or_past"; }
+ACTIVE_ACTOR_SPEC = @[COMMAND_SPEC];
+ACTIVE_ACTOR_SPEC.matches(s = ACTIVE_ACTOR_SPEC(), cmd = SIM_COMMAND(), clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *]) { : active_owner(fleet, cmd.actor_id()); }
+ACTIVE_ACTOR_SPEC.reason(s = ACTIVE_ACTOR_SPEC()) { : "inactive_actor"; }
+KIND_SPEC = @[COMMAND_SPEC; _kind: STRING(16)];
+KIND_SPEC.matches(s = KIND_SPEC(), cmd = SIM_COMMAND(), clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *]) { : cmd.command_kind() == s._kind; }
+KIND_SPEC.reason(s = KIND_SPEC()) { : "kind_not_allowed"; }
+
+// Chain of Responsibility (validation pipeline): first rejection short-circuits.
+// Explicit typed LIST injection keeps ordering deterministic.
+first_rejection(rules = [COMMAND_SPEC() ; *], cmd = SIM_COMMAND(), clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *]) {
+    rules : rule {
+        !rule.matches(cmd, clock, fleet) {
+            reason = rule.reason();
+            reason == "" { : "rejected"; }
+            : reason;
+        }
+    }
+    : "";
+}
+any_spec(rules = [COMMAND_SPEC() ; *], cmd = SIM_COMMAND(), clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *]) {
+    rules : rule { rule.matches(cmd, clock, fleet) { : true; } }
+    : false;
+}
+submit_command(rules = [COMMAND_SPEC() ; *], clock = SIM_CLOCK(), queue = [SIM_COMMAND() ; *], fleet = [SPACE_VEHICLE() ; *], cmd = SIM_COMMAND()) {
+    reason = first_rejection(rules, cmd, clock, fleet);
+    reason != "" { : reason; }
+    !enqueue_command(clock, queue, cmd) { : "queue_rejected"; }
+    : "";
+}

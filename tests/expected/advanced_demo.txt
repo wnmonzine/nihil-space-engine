@@ -1,0 +1,6 @@
+Nihil Space Engine 0.6.0 - Advanced Architecture
+Custom bodies: 3
+Vehicles: 2
+Missions completed: 2
+Events: 5
+Memento matches: true
