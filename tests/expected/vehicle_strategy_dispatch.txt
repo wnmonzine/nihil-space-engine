@@ -1,0 +1,3 @@
+eco:2:1
+boost:6:4
+strategy ok

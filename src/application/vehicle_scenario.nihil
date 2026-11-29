@@ -1,0 +1,32 @@
+@ "../domain/vehicle_system.nihil";
+@ "solar_catalog.nihil";
+
+run_vehicle_demo() {
+    fleet = [SPACE_VEHICLE() ; *];
+    parts = [COMPONENT() ; *];
+    navs = [NAVIGATION() ; *];
+    bodies = [CELESTIAL_BODY() ; *];
+    slots = {0: 0 ; 16};
+    sys = solar_system();
+    !seed_solar_catalog(sys, bodies, slots) { :: 1; }
+    !create_ship(fleet, 1, "Explorer", 100, 100, 3) || !create_engine(fleet, parts, 10, 1, 30) || !create_battery(fleet, parts, 11, 1, 20, 20) || !create_tank(fleet, parts, 12, 1, 20, 20) || !create_sensor(fleet, parts, 13, 1, 10000) { :: 1; }
+    !create_navigation(fleet, navs, 1, 1, POSITION3(149600000.0, 0.0, 0.0)) { :: 1; }
+    nav = navs[0];
+    kit = FLIGHT_KIT(10, 11, 12, 13);
+    !move_vehicle(fleet, parts, nav, kit, ECO_NAV(), POSITION3(149600001.0, 0.0, 0.0)) { :: 1; }
+    !move_vehicle(fleet, parts, nav, kit, BOOST_NAV(), POSITION3(149600005.0, 0.0, 0.0)) { :: 1; }
+    detections = [0 ; *];
+    !scan_bodies(fleet, parts, nav, kit, bodies, detections) { :: 1; }
+    t = vehicle_telemetry(fleet, parts, nav, kit);
+    !t.available { :: 1; }
+    >> "Nihil Space Engine 0.3.0 - Vehicle System\n";
+    >> "Mode: " + t.mode + "\n";
+    >> "Ticks: " + $t.ticks + "\n";
+    >> "X (km): " + $t.x_km + "\n";
+    >> "Speed (km/s): " + $t.speed_km_s + "\n";
+    >> "Vehicle energy (J): " + $t.energy_j + "\n";
+    >> "Battery (J): " + $t.battery_j + "\n";
+    >> "Fuel (g): " + $t.fuel_g + "\n";
+    >> "Detected bodies: " + $#detections + "\n";
+    detections : id { >> bodies[catalog_slot(bodies, slots, id)].entity_name() + "\n"; }
+}

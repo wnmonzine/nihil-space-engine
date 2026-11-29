@@ -1,0 +1,37 @@
+// State objects own legal transitions. Empty result means rejected transition.
+OP_STATE = @[_marker: INT(1)];
+OP_STATE.next_mode(s = OP_STATE(), action = "") { ... : ""; }
+IDLE_STATE = @[OP_STATE];
+IDLE_STATE.next_mode(s = IDLE_STATE(), action = "") {
+    action == "move" { : "moving"; }
+    action == "deplete" { : "depleted"; }
+    action == "damage" { : "damaged"; }
+    : "";
+}
+MOVING_STATE = @[OP_STATE];
+MOVING_STATE.next_mode(s = MOVING_STATE(), action = "") {
+    action == "move" { : "moving"; }
+    action == "stop" { : "idle"; }
+    action == "deplete" { : "depleted"; }
+    action == "damage" { : "damaged"; }
+    : "";
+}
+DAMAGED_STATE = @[OP_STATE];
+DAMAGED_STATE.next_mode(s = DAMAGED_STATE(), action = "") {
+    action == "repair" { : "idle"; }
+    : "";
+}
+DEPLETED_STATE = @[OP_STATE];
+DEPLETED_STATE.next_mode(s = DEPLETED_STATE(), action = "") {
+    action == "recover" { : "idle"; }
+    action == "damage" { : "damaged"; }
+    : "";
+}
+dispatch_state(s = OP_STATE(), action = "") { : s.next_mode(action); }
+next_vehicle_mode(mode = "", action = "") {
+    mode == "idle" { : dispatch_state(IDLE_STATE(), action); }
+    mode == "moving" { : dispatch_state(MOVING_STATE(), action); }
+    mode == "damaged" { : dispatch_state(DAMAGED_STATE(), action); }
+    mode == "depleted" { : dispatch_state(DEPLETED_STATE(), action); }
+    : "";
+}

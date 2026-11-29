@@ -1,0 +1,41 @@
+@ "position.nihil";
+@ "vehicle_state.nihil";
+
+// Position and speed in km and km/s. Each successful move is one second.
+NAVIGATION = @[_vehicle: INT(20); _system: INT(20); _x: FLOAT(40); _y: FLOAT(40); _z: FLOAT(40); _speed: FLOAT(40); _ticks: INT(20); _mode: STRING(16)];
+NAVIGATION.vehicle_id(n = NAVIGATION()) { : n._vehicle; }
+NAVIGATION.system_id(n = NAVIGATION()) { : n._system; }
+NAVIGATION.position(n = NAVIGATION()) { : POSITION3(n._x, n._y, n._z); }
+NAVIGATION.speed_km_s(n = NAVIGATION()) { : n._speed; }
+NAVIGATION.ticks(n = NAVIGATION()) { : n._ticks; }
+NAVIGATION.mode(n = NAVIGATION()) { : n._mode; }
+NAVIGATION.valid(n = NAVIGATION()) {
+    p = n.position();
+    : n._vehicle > 0 && n._system > 0 && p.valid() && n._speed >= 0.0 && n._speed <= 10.0 && n._ticks >= 0 && (n._mode == "idle" || n._mode == "moving" || n._mode == "damaged" || n._mode == "depleted") && (n._mode == "moving" || n._speed == 0.0);
+}
+NAVIGATION.transition(n = NAVIGATION(), action = "") {
+    action == "move" || !n.valid() { : false; }
+    next = next_vehicle_mode(n._mode, action);
+    next == "" { : false; }
+    n._mode = next;
+    n._speed = 0.0;
+    : true;
+}
+NAVIGATION.commit_move(n = NAVIGATION(), target = POSITION3()) {
+    !n.valid() || !target.valid() || n._ticks >= 9223372036854775807 || next_vehicle_mode(n._mode, "move") == "" { : false; }
+    origin = n.position();
+    distance = origin.distance_km(target);
+    distance <= 0.0 || distance > 10.0 { : false; }
+    n._x = target.x_km();
+    n._y = target.y_km();
+    n._z = target.z_km();
+    n._speed = distance;
+    n._ticks = n._ticks + 1;
+    n._mode = "moving";
+    : true;
+}
+FLIGHT_KIT = @[_engine: INT(20); _battery: INT(20); _tank: INT(20); _sensor: INT(20)];
+FLIGHT_KIT.engine_id(k = FLIGHT_KIT()) { : k._engine; }
+FLIGHT_KIT.battery_id(k = FLIGHT_KIT()) { : k._battery; }
+FLIGHT_KIT.tank_id(k = FLIGHT_KIT()) { : k._tank; }
+FLIGHT_KIT.sensor_id(k = FLIGHT_KIT()) { : k._sensor; }

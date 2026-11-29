@@ -1,0 +1,10 @@
+Nihil Space Engine 0.3.0 - Vehicle System
+Mode: moving
+Ticks: 2
+X (km): 149600005.0
+Speed (km/s): 4.0
+Vehicle energy (J): 80
+Battery (J): 11
+Fuel (g): 15
+Detected bodies: 1
+Earth

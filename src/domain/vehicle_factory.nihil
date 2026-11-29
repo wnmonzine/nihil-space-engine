@@ -1,0 +1,31 @@
+@ "vehicle_parts.nihil";
+@ "navigation.nihil";
+
+// Factories register only validated concrete models. Existing low-level
+// constructors remain available for the original domain and regression suite.
+create_ship(fleet = [SPACE_VEHICLE() ; *], id = 0, name = "", capacity = 0, energy = 0, crew = 0) {
+    crew <= 0 || crew > 10000 { : false; }
+    : register_vehicle(fleet, SHIP(id, name, true, capacity, energy, crew));
+}
+create_rover(fleet = [SPACE_VEHICLE() ; *], id = 0, name = "", capacity = 0, energy = 0, wheels = 0) {
+    wheels < 2 || wheels > 32 || wheels % 2 != 0 { : false; }
+    : register_vehicle(fleet, ROVER(id, name, true, capacity, energy, wheels));
+}
+create_battery(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], id = 0, owner = 0, capacity = 0, amount = 0) {
+    : register_component(fleet, parts, BATTERY(id, 0, false, capacity, amount), owner);
+}
+create_tank(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], id = 0, owner = 0, capacity = 0, amount = 0) {
+    : register_component(fleet, parts, FUEL_TANK(id, 0, false, capacity, amount), owner);
+}
+create_engine(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], id = 0, owner = 0, thrust = 0) {
+    : register_component(fleet, parts, ENGINE(id, 0, false, thrust), owner);
+}
+create_sensor(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], id = 0, owner = 0, range_m = 0) {
+    : register_component(fleet, parts, SENSOR(id, 0, false, range_m), owner);
+}
+create_navigation(fleet = [SPACE_VEHICLE() ; *], navs = [NAVIGATION() ; *], owner = 0, system = 0, p = POSITION3()) {
+    !active_owner(fleet, owner) || system <= 0 || !p.valid() { : false; }
+    navs : n { n.vehicle_id() == owner { : false; } }
+    navs[] = NAVIGATION(owner, system, p.x_km(), p.y_km(), p.z_km(), 0.0, 0, "idle");
+    : true;
+}

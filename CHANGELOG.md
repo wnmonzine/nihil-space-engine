@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — unreleased
+- Add coordinated propulsion, 3D movement, sensor scans, telemetry and same-unit resource transfers.
+- Implement native Strategy and State hierarchies and validated factories.
+- Preserve previous tests; add seven positive and three negative probes. CI pending.
+
 ## 0.2.0 — space universe milestone
 - Add celestial hierarchy, single-star system catalog, 3D FLOAT positions and distances.
 - Seed Sun, eight planets and Moon from NASA/JPL reference data; schematic positions only.

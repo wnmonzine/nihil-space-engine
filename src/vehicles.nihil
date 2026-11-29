@@ -1,0 +1,3 @@
+@ "application/vehicle_scenario.nihil";
+
+run_vehicle_demo();

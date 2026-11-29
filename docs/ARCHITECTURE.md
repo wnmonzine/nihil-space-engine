@@ -1,6 +1,6 @@
 # Architecture
 
-Status: v0.1.0 verified; v0.2.0 universe implementation verified by CI. See [Object model](OBJECT-MODEL.md). The first engine is a deterministic CLI, not a physics-accurate simulator.
+Status: v0.1.0 verified; v0.2.0 universe verified; v0.3.0 vehicle system pending CI. See [Object model](OBJECT-MODEL.md). The first engine is a deterministic CLI, not a physics-accurate simulator.
 
 ## Layers
 - Domain: models and invariants; no terminal or file I/O in resource methods.
@@ -15,3 +15,7 @@ Use integer IDs and explicit units (ticks, joules, grams, meters); use FLOAT for
 
 ## Planned source layout
 src/domain, src/simulation, src/application, src/infrastructure, tests, examples, benchmarks. Create modules when implemented, not as empty placeholders.
+
+## Vehicle subsystem
+
+NAVIGATION and FLIGHT_KIT compose registered vehicles with live component IDs; vehicle_system coordinates atomic preflight/commit of built-in resources, scans and telemetry. NAV_STRATEGY and OP_STATE are native abstract models; factories register validated concrete instances. See [Vehicle system](VEHICLE-SYSTEM.md).

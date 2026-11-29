@@ -1,0 +1,19 @@
+// Strategy: costs per accepted one-second movement, not physical equations.
+NAV_STRATEGY = @[_marker: INT(1)];
+NAV_STRATEGY.strategy_name(s = NAV_STRATEGY()) { ... : ""; }
+NAV_STRATEGY.max_km(s = NAV_STRATEGY()) { ... : 0.0; }
+NAV_STRATEGY.battery_j(s = NAV_STRATEGY()) { ... : 0; }
+NAV_STRATEGY.fuel_g(s = NAV_STRATEGY()) { ... : 0; }
+NAV_STRATEGY.min_thrust_n(s = NAV_STRATEGY()) { ... : 0; }
+ECO_NAV = @[NAV_STRATEGY];
+ECO_NAV.strategy_name(s = ECO_NAV()) { : "eco"; }
+ECO_NAV.max_km(s = ECO_NAV()) { : 2.0; }
+ECO_NAV.battery_j(s = ECO_NAV()) { : 2; }
+ECO_NAV.fuel_g(s = ECO_NAV()) { : 1; }
+ECO_NAV.min_thrust_n(s = ECO_NAV()) { : 5; }
+BOOST_NAV = @[NAV_STRATEGY];
+BOOST_NAV.strategy_name(s = BOOST_NAV()) { : "boost"; }
+BOOST_NAV.max_km(s = BOOST_NAV()) { : 10.0; }
+BOOST_NAV.battery_j(s = BOOST_NAV()) { : 6; }
+BOOST_NAV.fuel_g(s = BOOST_NAV()) { : 4; }
+BOOST_NAV.min_thrust_n(s = BOOST_NAV()) { : 20; }

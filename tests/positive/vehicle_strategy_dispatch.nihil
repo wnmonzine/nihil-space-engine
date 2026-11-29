@@ -1,0 +1,16 @@
+@ "../support/vehicle_fixture.nihil";
+{
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *];
+    fixture(fleet, parts, navs);
+    policies = [NAV_STRATEGY() ; *];
+    policies[] = ECO_NAV(); policies[] = BOOST_NAV();
+    policies : p { >> p.strategy_name() + ":" + $p.battery_j() + ":" + $p.fuel_g() + "\n"; }
+    vehicle_check(create_engine(fleet, parts, 20, 2, 5), "small engine");
+    vehicle_check(create_navigation(fleet, navs, 2, 1, POSITION3()), "rover nav");
+    nav = navs[1]; kit = FLIGHT_KIT(20, 14, 15, 0);
+    vehicle_check(!move_vehicle(fleet, parts, nav, kit, policies[1], POSITION3(1.0, 0.0, 0.0)), "boost thrust insufficient");
+    vehicle_check(nav.mode() == "idle" && nav.ticks() == 0 && fleet[1].energy() == 30, "no mutation");
+    vehicle_check(move_vehicle(fleet, parts, nav, kit, policies[0], POSITION3(1.0, 0.0, 0.0)), "eco rover");
+    vehicle_check(fleet[1].energy() == 27 && parts[4].resource_amount() == 8 && parts[5].resource_amount() == 9, "rover costs");
+    >> "strategy ok\n";
+}
