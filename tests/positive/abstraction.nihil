@@ -1,0 +1,10 @@
+DEVICE = @[id: INT(6)];
+DEVICE.power(d = DEVICE()) { ... : 0; }
+DEVICE.describe(d = DEVICE()) { : d.power(); }
+SENSOR = @[DEVICE; watts: INT(6)];
+SENSOR.power(s = SENSOR()) { : s.watts; }
+read_power(d = DEVICE()) { : d.describe(); }
+{
+    sensor = SENSOR(1, 7);
+    >> read_power(sensor); >> "\n";
+}

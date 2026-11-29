@@ -1,3 +1,10 @@
-# Validation plan
+# OOP validation (v0.0.2)
 
-Record compiler version, OS, architecture and commit. Run `nihil run examples/oop_smoke.nihil` and compare exact stdout to `expected/oop_smoke.txt`. Add separate negative probes for private field access, abstract instantiation, incompatible override signature and forbidden parent assignment; require nonzero compiler exit and relevant diagnostic. Verify invalid resource consumption leaves state unchanged. Add lifecycle tests for owner/component deletion and transfer before claiming composition coverage. No tests have been executed in this initial foundation.
+The suite compiles 6 positive probes (including the original smoke example) and 8 isolated negative probes. Positive binaries must exit zero, emit exact expected stdout and no stderr. Negative probes must fail compilation with relevant stderr and produce no executable. Each test runs in a temporary directory, with a 90-second per-process timeout. A diagnostic mismatch is a failure, not an automatic pass.
+
+Linux x86_64 setup: clone https://github.com/nihillang/nihil, check out the exact commit in toolchain/nihil-revision.txt, install nasm, binutils and make, run make build/nihilc1, then set NIHILC to the absolute path of upstream nihilc1.sh. Run from this repository:
+
+    NIHILC=/absolute/path/nihil/nihilc1.sh python3 tests/run.py
+    NIHIL_O0=1 NIHILC=/absolute/path/nihil/nihilc1.sh python3 tests/run.py
+
+The GitHub workflow performs these steps in two jobs, logging the source revision and compiler binary SHA-256. Python is orchestration only; all domain probes are native Nihil. The composition probe verifies key-based ownership transfer and detach, not component deletion or full aggregate lifecycle. No real execution was available at authoring time; consult Actions results before marking any probe verified.

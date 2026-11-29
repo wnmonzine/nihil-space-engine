@@ -1,0 +1,4 @@
+VEHICLE = @[id: INT(6); _energy: INT(10)];
+SHIP = @[VEHICLE; crew: INT(4)];
+SHIP.energy(s = SHIP()) { : s._energy; }
+{ s = SHIP(1, 10, 2); >> s.energy(); }

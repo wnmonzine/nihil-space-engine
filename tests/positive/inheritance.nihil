@@ -1,0 +1,11 @@
+ENTITY = @[id: INT(6); _energy: INT(10)];
+ENTITY.energy(e = ENTITY()) { : e._energy; }
+VEHICLE = @[ENTITY; name: STRING(20)];
+SHIP = @[VEHICLE; crew: INT(4)];
+{
+    ship = SHIP(2, 20, "Explorer", 3);
+    >> ship.id; >> "\n";
+    >> ship.name + "\n";
+    >> ship.crew; >> "\n";
+    >> ship.energy(); >> "\n";
+}

@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Compile each probe separately; run only positive probes."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPILER = os.environ.get("NIHILC", "nihilc1.sh")
+POSITIVE = {
+    "examples/oop_smoke.nihil": "oop_smoke",
+    "tests/positive/abstraction.nihil": "abstraction",
+    "tests/positive/encapsulation.nihil": "encapsulation",
+    "tests/positive/inheritance.nihil": "inheritance",
+    "tests/positive/polymorphism.nihil": "polymorphism",
+    "tests/positive/composition.nihil": "composition",
+}
+# Require relevant semantic diagnostics, not merely a failing compiler process.
+NEGATIVE = {
+    "private_read": r"private",
+    "private_write": r"private",
+    "child_private": r"private",
+    "abstract_instance": r"abstract",
+    "abstract_child": r"abstract",
+    "override_parameter": r"replac|overrid|parameter|signature",
+    "override_return": r"replac|overrid|return|signature",
+    "parent_assignment": r"type|assign|model",
+}
+
+def invoke(args, cwd):
+    return subprocess.run(args, cwd=cwd, capture_output=True, timeout=90)
+
+def main():
+    failures = []
+    with tempfile.TemporaryDirectory(prefix="nihil-oop-") as directory:
+        work = Path(directory)
+        print("Compiler:", COMPILER, "NIHIL_O0:", os.getenv("NIHIL_O0", "0"), flush=True)
+        for path, name in POSITIVE.items():
+            try:
+                binary = work / name
+                result = invoke([COMPILER, str(ROOT / path), str(binary)], work)
+                if result.returncode or not binary.is_file():
+                    raise AssertionError(f"compile failed ({result.returncode}): {result.stderr!r}")
+                result = invoke([str(binary)], work)
+                expected = (ROOT / "tests" / "expected" / f"{name}.txt").read_bytes()
+                if result.returncode or result.stdout != expected or result.stderr:
+                    raise AssertionError(f"exit={result.returncode}; expected={expected!r}; stdout={result.stdout!r}; stderr={result.stderr!r}")
+                print(f"PASS positive/{name}", flush=True)
+            except (OSError, subprocess.TimeoutExpired, AssertionError) as error:
+                failures.append(f"positive/{name}: {error}")
+        for name, pattern in NEGATIVE.items():
+            try:
+                binary = work / ("negative_" + name)
+                source = ROOT / "tests" / "negative" / f"{name}.nihil"
+                result = invoke([COMPILER, str(source), str(binary)], work)
+                diagnostic = result.stderr.decode(errors="replace")
+                if not (0 < result.returncode < 126) or binary.exists() or not re.search(pattern, diagnostic, re.I):
+                    raise AssertionError(f"unexpected rejection: exit={result.returncode}; stderr={diagnostic!r}")
+                print(f"PASS negative/{name}: {diagnostic.strip()}", flush=True)
+            except (OSError, subprocess.TimeoutExpired, AssertionError) as error:
+                failures.append(f"negative/{name}: {error}")
+    for failure in failures:
+        print("FAIL", failure, file=sys.stderr)
+    count = len(POSITIVE) + len(NEGATIVE)
+    print(f"{count - len(failures)}/{count} probes passed")
+    return bool(failures)
+
+if __name__ == "__main__":
+    sys.exit(main())

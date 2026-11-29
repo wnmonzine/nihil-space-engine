@@ -1,0 +1,5 @@
+VEHICLE = @[id: INT(6)];
+VEHICLE.step(v = VEHICLE(), n = 0) { : n; }
+SHIP = @[VEHICLE; crew: INT(4)];
+SHIP.step(s = SHIP(), n = "") { : 0; }
+{ s = SHIP(1, 2); >> s.step("x"); }

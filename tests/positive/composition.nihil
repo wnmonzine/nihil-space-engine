@@ -1,0 +1,27 @@
+VEHICLE = @[id: INT(6)];
+BATTERY = @[id: INT(6); _owner: INT(6); _energy: INT(10)];
+BATTERY.owner(b = BATTERY()) { : b._owner; }
+BATTERY.energy(b = BATTERY()) { : b._energy; }
+BATTERY.transfer(b = BATTERY(), from = VEHICLE(), target = VEHICLE()) {
+    b._owner == from.id && target.id > 0 {
+        b._owner = target.id;
+    }
+}
+BATTERY.detach(b = BATTERY(), from = VEHICLE()) {
+    b._owner == from.id { b._owner = 0; }
+}
+{
+    ship = VEHICLE(1);
+    rover = VEHICLE(2);
+    battery = BATTERY(10, ship.id, 50);
+    >> battery.owner(); >> "\n";
+    battery.transfer(rover, ship);
+    >> battery.owner(); >> "\n";
+    battery.transfer(ship, rover);
+    >> battery.owner(); >> "\n";
+    >> battery.energy(); >> "\n";
+    battery.detach(ship);
+    >> battery.owner(); >> "\n";
+    battery.detach(rover);
+    >> battery.owner(); >> "\n";
+}

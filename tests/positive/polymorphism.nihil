@@ -1,0 +1,23 @@
+VEHICLE = @[id: INT(6)];
+VEHICLE.kind(v = VEHICLE()) { : "vehicle"; }
+VEHICLE.label(v = VEHICLE()) { : v.kind(); }
+SHIP = @[VEHICLE; crew: INT(4)];
+SHIP.kind(s = SHIP()) { : "ship"; }
+ROVER = @[VEHICLE; wheels: INT(4)];
+ROVER.kind(r = ROVER()) { : "rover"; }
+CARGO = @[SHIP; mass: INT(6)];
+label(v = VEHICLE()) { : v.label(); }
+{
+    ship = SHIP(1, 2);
+    rover = ROVER(2, 6);
+    cargo = CARGO(3, 0, 40);
+    fleet = [VEHICLE() ; *];
+    fleet[] = ship;
+    fleet[] = rover;
+    fleet[] = cargo;
+    fleet : v { >> v.label() + "\n"; }
+    >> label(rover) + "\n";
+    slots = [VEHICLE() ; 1];
+    slots[0] = cargo;
+    >> slots[0].kind() + "\n";
+}
