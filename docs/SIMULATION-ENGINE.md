@@ -1,6 +1,6 @@
 # Simulation engine — v0.4.0
 
-Status: implemented; pending CI. Run `nihil run src/simulation.nihil` with the pinned compatible compiler.
+Status: implemented and merged; [CI verified 102/102 checks](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46219062350). Run `nihil run src/simulation.nihil` with the pinned compatible compiler.
 
 ## Fixed tick and deterministic order
 

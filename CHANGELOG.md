@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.4.0 — unreleased
+## 0.4.0 — simulation engine milestone
 - Add fixed-step simulation clock, scheduled command queue, event dispatch and history, scan missions and detached world snapshots.
 - Implement Command, Observer and Facade; deterministic scenario replay.
-- Preserve 41 probes and add six positive and four negative probes. CI pending.
+- Preserve 41 probes and add six positive and four negative probes. All 102 checks passed in [CI run 46219062350](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46219062350); merged PR #5. No release/tag published.
 
 ## 0.3.0 — vehicle system milestone
 - Add coordinated propulsion, 3D movement, sensor scans, telemetry and same-unit resource transfers.
