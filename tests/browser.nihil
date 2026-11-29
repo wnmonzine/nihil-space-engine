@@ -231,6 +231,16 @@ realistic_browser() {
     metrics = br_eval("JSON.stringify({...document.querySelector('#texture-status').dataset})");
     >> "RENDER_METRICS " + metrics + "\n";
     @>> (SHOTS + "/render-metrics.json"), metrics;
+    expect("GPU diagnostics available", "document.querySelector('#render-diagnostics').dataset.gpu.length>0");
+    expect("valid dynamic resolution", "Number(document.querySelector('#render-diagnostics').dataset.ratio)>=0.5 && Number(document.querySelector('#render-diagnostics').dataset.ratio)<=2");
+    expect("triangle diagnostics available", "Number(document.querySelector('#render-diagnostics').dataset.triangles)>0");
+    ... 1200;
+    br_eval("window.__idleDraws=Number(document.querySelector('#render-diagnostics').dataset.draws)");
+    ... 1500;
+    expect("stationary scene renders on demand", "Number(document.querySelector('#render-diagnostics').dataset.draws)-window.__idleDraws<=2");
+    choose("#render-budget", "fixed");
+    expect("fixed resolution resets budget", "document.querySelector('#render-diagnostics').dataset.budget==='0'");
+    shot("realistic-performance");
     expect("realistic WebGL remains available", "document.querySelector('#render-error').hidden");
 }
 

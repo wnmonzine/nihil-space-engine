@@ -90,6 +90,20 @@ jobs:
           mkdir -p build
           "$NIHILC" tests/browser.nihil build/test-browser
           build/test-browser
+      - name: Paired rendering comparison against previous revision
+        if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline=6c882c917585aa6cf66d9addaf19353f4a048482
+          git fetch --depth=1 origin "$baseline"
+          mkdir -p build/render-baseline
+          cp -R web/. build/render-baseline/
+          for file in app.js realistic.js index.html style.css; do
+            git show "$baseline:web/$file" > "build/render-baseline/$file"
+          done
+          "$NIHILC" tests/render_performance.nihil build/test-render-performance
+          build/test-render-performance
       - name: Upload browser screenshots
         if: always() && matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -98,6 +112,7 @@ jobs:
           path: |
             build/screenshots/*.png
             build/screenshots/render-metrics.json
+            build/render-comparison.json
           if-no-files-found: error
           retention-days: 30
       - name: Upload offline texture pack with attribution

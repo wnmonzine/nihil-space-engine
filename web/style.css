@@ -11,3 +11,5 @@
 #astro-date{max-width:220px}#science-note{letter-spacing:0;line-height:1.5}#distance-target{max-width:100%}
 
 .texture-toggle{display:flex;align-items:center;gap:6px;font-size:11px}.texture-credit{display:block;line-height:1.45;color:#9aacbd;font-size:10px}.texture-credit a{color:#80c8da}#texture-status{margin:4px 0 8px}
+
+.render-diagnostics{font-size:10px;line-height:1.45;color:#9aacbd;margin:4px 0 8px;overflow-wrap:anywhere}.render-diagnostics summary{cursor:pointer;color:#80c8da}
