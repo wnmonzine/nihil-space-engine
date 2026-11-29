@@ -1,0 +1,47 @@
+name: Publish authorized v1.0.0
+on:
+  push:
+    branches: [release/v1.0.0-publish]
+    paths: [.github/workflows/publish-v1.0.0.yml]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-v1-0-0
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'wnmonzine/nihil-space-engine' && github.ref == 'refs/heads/release/v1.0.0-publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: wnmonzine/nihil-space-engine
+      TARGET: e4797917fb1046193c35a58fb003127dbd2e0a28
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e4797917fb1046193c35a58fb003127dbd2e0a28
+          persist-credentials: false
+      - name: Verify approved commit and CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          test "$(gh api "repos/$GH_REPO/branches/main" --jq .commit.sha)" = "$TARGET"
+          test "$(gh api "repos/$GH_REPO/actions/runs/46262158788" --jq '.head_sha + ":" + .status + ":" + .conclusion')" = "$TARGET:completed:success"
+          test "$(gh api "repos/$GH_REPO/actions/runs/46261672411" --jq '.status + ":" + .conclusion')" = "completed:success"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v1.0.0" --jq length)" = "0"
+          test "$(gh api "repos/$GH_REPO/releases" --jq length)" = "0"
+      - name: Publish stable release for the approved commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -e '1s/draft release notes/First Stable Release/' \
+              -e '/^Publication pending explicit maintainer approval\./d' \
+              -e 's/The first validated candidate/The first stable release/' \
+              -e 's/Public compatibility policy takes effect upon approved publication\./The public compatibility policy applies to this release./' \
+              docs/RELEASE-NOTES-1.0.0.md > "$RUNNER_TEMP/release-notes.md"
+          gh release create v1.0.0 --target "$TARGET" --title "Nihil Space Engine v1.0.0 — First Stable Release" --notes-file "$RUNNER_TEMP/release-notes.md" --latest
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v1.0.0" --jq .object.sha)" = "$TARGET"
+          gh release view v1.0.0 --json url,tagName,isDraft,isPrerelease
