@@ -14,3 +14,5 @@ Install pinned Nihil 4.20.0 and textures, then run `bash toolchain/build-demo.sh
 4. Verify the deployment URL and browser behavior. Expected URL: https://wnmonzine.github.io/nihil-space-engine/ (not confirmed live until deployment succeeds).
 
 Publication is manually triggered; no automatic deployment from PRs. Re-run on main to refresh the build epoch. The GitHub Pages setting and workflow dispatch require repository permissions; never use a personal token in source code. The local server's loopback-only security policy remains unchanged.
+
+Responsive smoke tests emulate desktop 1600×1000, tablet 768×1024, mobile 390×844 and compact mobile 320×700 using Chrome CDP, plus expanded rendering settings. Full-page and viewport PNGs are uploaded with browser screenshots. Tests check horizontal bounds and visible controls; this is not a substitute for inspecting the actual screenshots or physical-device testing. Demo playback stops at the last published day.

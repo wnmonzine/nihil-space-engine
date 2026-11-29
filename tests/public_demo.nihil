@@ -5,6 +5,26 @@
 check_demo(name = "", expression = "") {
     h_check(br_wait(expression, 20000), name, BR_EVAL_ERROR);
 }
+responsive_capture(name = "", width = 1600, height = 1000, mobile = false) {
+    flag = "false"; mobile { flag = "true"; }
+    params = "{\"width\":" + $width + ",\"height\":" + $height + ",\"deviceScaleFactor\":1,\"mobile\":" + flag + "}";
+    h_check(br_cmd("Emulation.setDeviceMetricsOverride", params) != "", name + " viewport emulation", "");
+    br_frames();
+    check_demo(name + " viewport width", "innerWidth===" + $width);
+    check_demo(name + " no horizontal overflow", "document.documentElement.scrollWidth<=innerWidth+1");
+    check_demo(name + " canvas inside page", "(()=>{const r=document.querySelector('#viewport').getBoundingClientRect();return r.width>=280 && r.height>=350 && r.left>=0 && r.right<=innerWidth+1})()");
+    check_demo(name + " controls fit", "['#science-now','#overview','#orbit-step','#scenario','#step','#display-scale'].every(s=>{const r=document.querySelector(s).getBoundingClientRect();return r.width>0 && r.height>0 && r.left>=0 && r.right<=innerWidth+1})");
+    br_eval("window.scrollTo(0,0)");
+    br_frames();
+    path = H_ROOT + "/build/screenshots/demo-" + name + ".png";
+    h_check(br_screenshot(path) && (path.size() || 0)>10000, name + " full page screenshot", path);
+    // A viewport-only screenshot also shows the actual above-the-fold composition.
+    result = br_cmd("Page.captureScreenshot", "{\"format\":\"png\",\"captureBeyondViewport\":false}");
+    encoded = (result.json("data") || "\"\"").json_text() || "";
+    path2 = H_ROOT + "/build/screenshots/demo-" + name + "-viewport.png";
+    @>> path2, br_base64_decode(encoded);
+    h_check((path2.size() || 0)>10000, name + " viewport screenshot", path2);
+}
 main() {
     h_begin("Public snapshot demo");
     server = H_TEMP + "/visual-server";
@@ -19,6 +39,17 @@ main() {
     check_demo("current build epoch", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch");
     check_demo("native catalog and vehicles", "document.querySelectorAll('#catalog button').length===10 && document.querySelectorAll('#fleet button').length===2");
     check_demo("local maps decoded", "Number(document.querySelector('#texture-status').dataset.loaded)>=14");
+    (H_ROOT + "/build/screenshots").make_dir();
+    responsive_capture("desktop", 1600, 1000, false);
+    responsive_capture("tablet", 768, 1024, true);
+    responsive_capture("mobile", 390, 844, true);
+    responsive_capture("compact-mobile", 320, 700, true);
+    br_eval("document.querySelector('.settings').open=true;document.querySelector('.render-diagnostics').open=true");
+    check_demo("mobile expanded settings fit", "document.documentElement.scrollWidth<=innerWidth+1");
+    responsive_capture("mobile-settings", 390, 844, true);
+    br_eval("document.querySelector('.settings').open=false");
+    br_cmd("Emulation.setDeviceMetricsOverride", "{\"width\":1600,\"height\":1000,\"deviceScaleFactor\":1,\"mobile\":false}");
+    br_frames();
     br_eval("document.querySelector('#step').click()");
     check_demo("native operational step", "document.querySelector('#tick').textContent==='0001'");
     br_eval("document.querySelector('#orbit-step').click()");
@@ -27,6 +58,8 @@ main() {
     check_demo("J2000 and no unsampled time", "document.querySelector('#orbit-time').dataset.seconds==='0' && document.querySelector('#orbit-step').disabled");
     br_eval("document.querySelector('#science-now').click()");
     check_demo("return to build date", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch");
+    br_eval("document.querySelector('#orbit-play').click()");
+    check_demo("daily playback stops at last published sample", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch+7*86400 && document.querySelector('#orbit-play').textContent.includes('Orbit play') && document.querySelector('#orbit-step').disabled");
     br_eval("const s=document.querySelector('#scenario');s.value='aster';s.dispatchEvent(new Event('change'))");
     check_demo("fictional scenario", "document.querySelectorAll('#catalog button').length===3");
     h_check(#BR_ERRORS == 0, "no browser exceptions", "");

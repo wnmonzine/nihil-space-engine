@@ -53,6 +53,7 @@ sed 's|<script type="module" src="./app.js">|<script src="./demo-data.js"></scri
 cp web/style.css web/app.js web/realistic.js web/render-budget.js "$out/"
 cp web/vendor/three/three.module.js web/vendor/three/OrbitControls.js "$out/vendor/"
 cp -R web/vendor/three "$out/vendor/"
+# Avoid serving stale files from previous builds; the manifest below is authoritative.
 cp web/texture-credits.txt "$out/texture-credits"
 cp LICENSE "$out/LICENSE"
 # Public pack must pass the exact pinned manifest; no unverified images published.

@@ -27,11 +27,11 @@ function html(tag,text,cls){const el=document.createElement(tag);if(text!==undef
 function error(message){$('error').textContent=message;$('error').hidden=!message;}
 function setPlaying(on){playing=on;clearTimeout(timer);$('play').textContent=on?'❚❚ Pause':'▶ Play';if(on)schedule();}
 function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(async()=>{if(!data||data.summary.tick>=TICK_MAX){setPlaying(false);return;}if(!busy)await request(data.summary.scenario,data.summary.tick+1);if(playing)schedule();},Number($('speed').value));}
-function setOrbitPlaying(on){orbitGeneration++;orbitPlaying=on;if(!on){liveClock=false;if(view)advanceInterpolation(Infinity);}clearTimeout(orbitTimer);$('orbit-play').textContent=on?'❚❚ Orbit pause':'▶ Orbit play';$('science-live').textContent=liveClock?'❚❚ Live pause':'▶ Real time';$('science-live').setAttribute('aria-pressed',String(liveClock));controls();if(on)scheduleOrbit();}
+function setOrbitPlaying(on){orbitGeneration++;orbitPlaying=on;if(!on){liveClock=false;if(view)advanceInterpolation(Infinity);}clearTimeout(orbitTimer);$('orbit-play').textContent=on?'❚❚ Orbit pause':'▶ Orbit play';$('science-live').textContent=demo?'Live · local only':liveClock?'❚❚ Live pause':'▶ Real time';$('science-live').setAttribute('aria-pressed',String(liveClock));controls();if(on)scheduleOrbit();}
 function scheduleOrbit(){clearTimeout(orbitTimer);const generation=++orbitGeneration;if(!orbitPlaying)return;const rate=Number($('orbit-rate').value),interval=demo||liveClock||rate===1?1000:250;orbitTimer=setTimeout(async()=>{if(generation!==orbitGeneration||!orbitPlaying)return;if(!busy&&data){if(!canAdvance()){setOrbitPlaying(false);return;}const next=liveClock?nowSeconds():Math.min(orbitLimit(),(orbitSeconds??0)+rate*interval/1000);if(liveClock&&!nowValid()){setOrbitPlaying(false);error('Current date is outside the JPL model interval.');return;}if(next!==(orbitSeconds??0))await request(data.summary.scenario,data.summary.tick,next,scientific,'playback');else if(!liveClock&&next===orbitLimit()){setOrbitPlaying(false);return;}}if(orbitPlaying&&generation===orbitGeneration)scheduleOrbit();},interval);}
-function controls(){for(const id of ['orbit-step','orbit-reset'])$(id).disabled=busy||!data;$('orbit-play').disabled=!data||orbitSeconds===orbitLimit()||(!orbitPlaying&&!canAdvance());$('orbit-step').disabled=busy||!data||!canAdvance();for(const id of ['science-apply','science-j2000','science-now'])$(id).disabled=busy||data?.summary.scenario!=='solar';$('science-live').disabled=data?.summary.scenario!=='solar'||(busy&&!liveClock);
+function controls(){for(const id of ['orbit-step','orbit-reset'])$(id).disabled=busy||!data;$('orbit-play').disabled=!data||(!orbitPlaying&&(orbitSeconds===orbitLimit()||!canAdvance()));$('orbit-step').disabled=busy||!data||!canAdvance();for(const id of ['science-apply','science-j2000','science-now'])$(id).disabled=busy||data?.summary.scenario!=='solar';$('science-live').disabled=data?.summary.scenario!=='solar'||(busy&&!liveClock);
  // Form fields stay enabled during the 1–4 Hz playback requests: disabling one closes its open picker.
- $('astro-date').disabled=!!demo||data?.summary.scenario!=='solar';if(demo){$('science-apply').disabled=true;$('science-live').disabled=true;$('orbit-rate').disabled=true;}$('display-scale').disabled=!scientific;for(const id of ['step','reset','jump','horizon'])$(id).disabled=busy;$('step').disabled=busy||!data||data.summary.tick>=TICK_MAX;$('play').disabled=!data||data.summary.tick>=TICK_MAX;}
+ $('astro-date').disabled=!!demo||data?.summary.scenario!=='solar';if(demo){$('science-apply').disabled=true;$('science-live').disabled=true;$('orbit-rate').disabled=true;$('orbit-rate').title='Daily precomputed samples';}$('display-scale').disabled=!scientific;for(const id of ['step','reset','jump','horizon'])$(id).disabled=busy;$('step').disabled=busy||!data||data.summary.tick>=TICK_MAX;$('play').disabled=!data||data.summary.tick>=TICK_MAX;}
 async function request(scenario,tick,seconds=orbitSeconds,science=scientific&&seconds!==null,animate=false){
  if(busy)return false;
  busy=true;controls();error('');
@@ -62,6 +62,7 @@ async function request(scenario,tick,seconds=orbitSeconds,science=scientific&&se
   if(view){updateScene(smooth,oldSeconds,seconds);if(changed||modeChanged){if(view.focused&&objects.has(selected))focus();else overview();}}
   renderPanels();
   if(tick>=TICK_MAX)setPlaying(false);
+  if(demo&&orbitPlaying&&!canAdvance())setOrbitPlaying(false);
   return true;
  }catch(e){setPlaying(false);setOrbitPlaying(false);$('connection').textContent='REQUEST FAILED';$('connection').classList.add('offline');error(String(e.message||e));if(data&&pendingScenario===null)$('scenario').value=data.summary.scenario;return false;}
  finally{busy=false;controls();}
@@ -294,7 +295,7 @@ try{view=createScene();}catch(e){$('render-error').hidden=false;$('render-error'
 if(demo){
  $('edition').textContent='PUBLIC DEMO';$('demo-banner').hidden=false;
  $('demo-description').textContent='Native Nihil build snapshots · '+new Date(J2000_MS+demo.epoch*1000).toISOString().slice(0,10)+' TDB + 7 days · operational ticks 0–4. No live server.';
- $('science-now').textContent='Build date';$('science-live').title='Real-time and arbitrary dates require the native server';$('science-apply').title=$('science-live').title;
+ $('science-now').textContent='Build date';$('science-live').textContent='Live · local only';$('science-live').title='Real-time and arbitrary dates require the native server';$('science-apply').title=$('science-live').title;
  $('science-note').textContent='Published daily native samples only. J2000 and reference are separate snapshots; use Build date to resume daily playback. Live time and arbitrary dates require the local native engine. Graphic vehicle markers are magnified.';
  $('orbit-rate').value='86400';$('horizon').max='4';$('footer-mode').textContent='GITHUB PAGES / NATIVE BUILD SNAPSHOTS';
 }
