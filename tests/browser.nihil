@@ -1,0 +1,96 @@
+// The visual mission control in a real headless Chrome, driven over the DevTools protocol from Nihil
+// (tests/support/browser.nihil): scene, catalog, inspector, step/jump/reset, scenario switch,
+// playback, no page exceptions, and three full-page screenshots in build/screenshots/.
+// From the repository root: nihil run tests/browser.nihil      (CHROME=path picks the browser)
+@ "support/harness.nihil";
+@ "support/visual_server.nihil";
+@ "support/browser.nihil";
+
+SHOTS = "build/screenshots";
+
+text_is(selector = "", expected = "") {
+    : "document.querySelector(" + selector.json_quote() + ")?.textContent.trim() === " + expected.json_quote();
+}
+text_has(selector = "", part = "") {
+    : "(document.querySelector(" + selector.json_quote() + ")?.textContent || '').includes(" + part.json_quote() + ")";
+}
+count_is(selector = "", n = 0) {
+    : "document.querySelectorAll(" + selector.json_quote() + ").length === " + $n;
+}
+click(selector = "") {
+    : br_eval("(() => { const e = document.querySelector(" + selector.json_quote() + "); if (!e) return false; e.click(); return true; })()") == "true";
+}
+choose(selector = "", value = "") {
+    : br_eval("(() => { const e = document.querySelector(" + selector.json_quote() + "); if (!e) return false; e.value = " + value.json_quote() +
+              "; e.dispatchEvent(new Event('change', {bubbles: true})); return true; })()") == "true";
+}
+
+// waits for a condition and records the check
+expect(name = "", js = "", ms = 10000) {
+    ok = br_wait(js, ms);
+    why = "not true within " + $ms + " ms: " + js;
+    BR_EVAL_ERROR != "" { why = why + " (" + BR_EVAL_ERROR + ")"; }
+    h_check(ok, name, why);
+}
+
+shot(name = "") {
+    br_frames();
+    path = SHOTS + "/" + name + ".png";
+    h_check(br_screenshot(path) && (path.size() || 0) > 10000, "screenshot " + name, "not written");
+}
+
+main() {
+    h_begin("Browser");
+    server = H_TEMP + "/visual-server";
+    problem = h_compile("src/visual_server.nihil", server);
+    problem != "" { h_fail("compile src/visual_server.nihil", problem); h_end(); }
+    !vs_start(server) { h_fail("start server", (@? (H_TEMP + "/server.err")) || ""); h_end(); }
+    problem = br_start(1600, 1000);
+    problem != "" { h_fail("start Chrome", problem); vs_stop(); h_end(); }
+    SHOTS.make_dir();
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open the page", "");
+
+    expect("native HTTP online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    expect("ten celestial bodies", count_is("#catalog button", 10));
+    expect("WebGL canvas visible", "(() => { const c = document.querySelector('#viewport canvas'); return !!c && c.offsetWidth > 0 && c.offsetHeight > 0; })()");
+    expect("no rendering error", "document.querySelector('#render-error').hidden");
+
+    h_check(br_eval("(() => { const b = [...document.querySelectorAll('#fleet button')].find(b => b.textContent.includes('Explorer')); if (!b) return false; b.click(); return true; })()") == "true", "select Explorer", "");
+    expect("inspector shows Explorer", text_is("#selected-name", "Explorer"));
+    expect("full energy at tick 0", text_has("#detail", "100 / 100 J"));
+    click("#overview");
+    click("#focus");
+    click("#step");
+    expect("step to tick 1", text_is("#tick", "0001"));
+    expect("energy after one tick", text_has("#detail", "90 / 100 J"));
+    br_eval("(() => { const h = document.querySelector('#horizon'); h.value = '4'; h.dispatchEvent(new Event('input', {bubbles: true})); })()");
+    click("#jump");
+    expect("jump to tick 4", text_is("#tick", "0004"));
+    expect("eight events", count_is("#events tr", 8));
+    expect("two missions complete", count_is("#missions .complete", 2));
+    click("#overview");
+    shot("solar-mission-control");
+    click("#focus");
+    shot("solar-vehicle-inspector");
+
+    click("#reset");
+    expect("reset to tick 0", text_is("#tick", "0000"));
+    choose("#scenario", "aster");
+    expect("Aster has three bodies", count_is("#catalog button", 3));
+    choose("#speed", "250");
+    click("#play");
+    expect("playback completes the Aster missions", count_is("#missions .complete", 2), 30000);
+    click("#play");
+    expect("paused", text_has("#play", "Play"));
+    click("#overview");
+    shot("aster-mission-control");
+
+    errors = "";
+    BR_ERRORS : e { errors = errors + e + "; "; }
+    h_check(#BR_ERRORS == 0, "no page exceptions", errors);
+    br_stop();
+    vs_stop();
+    h_end();
+}
+
+{ main(); }

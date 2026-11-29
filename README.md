@@ -16,7 +16,7 @@ The project uses five modeling principles: abstraction, encapsulation, inheritan
 nihil run src/visual_server.nihil            # --port N to change 8760
 ```
 
-Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python or Node.js at runtime. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation.
+Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python, Node.js or npm. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation.
 
 ## Command line
 
@@ -38,6 +38,7 @@ nihil src/space_engine.nihil space-engine          # build the CLI once (or: nih
 nihil run tests/run.nihil                 # 72 native probes (NIHIL_O0=1: without optimizations)
 nihil run tests/cli_integration.nihil     # the CLI, black-box
 nihil run tests/visual_http.nihil         # the visual HTTP server
+nihil run tests/browser.nihil             # the page in headless Chrome, over the DevTools protocol
 nihil run benchmarks/run.nihil --quick    # see docs/PERFORMANCE.md
 ```
 

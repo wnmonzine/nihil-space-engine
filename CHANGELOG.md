@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.0 — no npm (unreleased)
+- The browser test is Nihil: tests/browser.nihil drives a headless Chrome over the DevTools protocol, with a WebSocket client in tests/support/browser.nihil (zero-key masked text frames, Runtime.evaluate, Page.captureScreenshot with base64 decoding, Runtime.exceptionThrown for page errors). Same 21 checks and three screenshots as the Playwright test, now on Linux x86_64 and macOS arm64 (Chrome has no Linux arm64 build).
+- Remove web/package.json, web/playwright.config.js and web/tests/: no Node.js or npm left. The visual server's free-port start is shared by the HTTP and browser tests (tests/support/visual_server.nihil).
 ## 2.0.0 — native Nihil only
 - Remove Python: the CLI is the native program src/space_engine.nihil (arguments through argv(), Nihil 4.20). Same commands, options, summary output, telemetry and checkpoint files and exit codes as v1.2.0 (checked byte for byte); invocation changes from `python3 space_engine.py` to `./space-engine` (built with `nihil src/space_engine.nihil space-engine`) or `nihil run src/space_engine.nihil`, hence the major version. `--compiler-root` and `--engine` are gone. The CLI calls cli_world in-process; the worker program src/cli.nihil and its request.json protocol are removed.
 - Tests in Nihil: tests/run.nihil (72 probes), tests/cli_integration.nihil (50 black-box checks, the interactive shell included), tests/visual_http.nihil (37 checks over raw HTTP on a port of its own), with tests/support/harness.nihil (compiler resolution, processes with a timeout, temporary directories). toolchain/nihil_compiler.py is gone.

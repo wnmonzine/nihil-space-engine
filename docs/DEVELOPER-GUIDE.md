@@ -9,6 +9,7 @@ The solar service reuses scenario_queue, load_checkpoint, rebuild_world and save
     nihil run tests/run.nihil
     nihil run tests/cli_integration.nihil
     nihil run tests/visual_http.nihil
+    nihil run tests/browser.nihil                 # needs Google Chrome (CHROME=path)
     NIHIL_O0=1 nihil run tests/run.nihil          # and the others, without optimizations
     nihil run benchmarks/test_harness.nihil
     nihil run benchmarks/run.nihil --quick

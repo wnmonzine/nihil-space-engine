@@ -1,0 +1,231 @@
+// A headless Chrome driven through the DevTools protocol (CDP) over a WebSocket, in Nihil: enough
+// for a browser test without Node.js. Include after harness.nihil. Names start with br_ / BR_.
+//   br_start() … br_navigate(url) … br_eval(js) / br_wait(js, ms) / br_screenshot(path) … br_stop()
+// Chrome: $CHROME, else Google Chrome on macOS, else google-chrome / chromium on PATH (Linux).
+
+BR_CHROME = -1;            // the browser process
+BR_PROFILE = "";           // its throwaway profile directory
+BR_CONN = -1;              // the WebSocket to the page
+BR_BUF = "";               // bytes received and not yet parsed
+BR_ID = 0;                 // the last command's id
+BR_ERRORS = ["" ; *];      // uncaught page exceptions (Runtime.exceptionThrown)
+BR_EVAL_ERROR = "";        // the exception of the last br_eval, or ""
+
+br_chrome_path() {
+    explicit = env("CHROME", "");
+    explicit != "" { : explicit; }
+    mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    mac.is_file() { : mac; }
+    : h_output(["sh", "-c", "command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser"]);
+}
+
+// ---- WebSocket (RFC 6455), client side: text frames, masked with a zero key ----
+
+br_send(text = "") {
+    n = #text;
+    head = [0x81, 0x80 | n];
+    n >= 126 && n < 65536 { head = [0x81, 0x80 | 126, n >> 8, n & 255]; }
+    n >= 65536 { head = [0x81, 0x80 | 127, 0, 0, 0, 0, (n >> 24) & 255, (n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+    : BR_CONN.send($head + $[0, 0, 0, 0] + text);
+}
+
+br_fill(n = 0) {
+    * #BR_BUF < n {
+        piece? = BR_CONN.read();
+        piece == _ { : false; }
+        BR_BUF = BR_BUF + (piece || "");
+    }
+    : true;
+}
+
+// the next whole message ("" when the browser went away); continuation frames are joined
+br_receive() {
+    message = "";
+    * true {
+        !br_fill(2) { : ""; }
+        b0 = BR_BUF[0];
+        len = BR_BUF[1] & 127;
+        at = 2;
+        len == 126 { !br_fill(4) { : ""; } len = BR_BUF[2] * 256 + BR_BUF[3]; at = 4; }
+        len == 127 {
+            !br_fill(10) { : ""; }
+            len = 0;
+            i = 2;
+            * i < 10 { len = len * 256 + BR_BUF[i]; i = i + 1; }
+            at = 10;
+        }
+        !br_fill(at + len) { : ""; }
+        message = message + BR_BUF.slice(at, at + len);
+        BR_BUF = BR_BUF.slice(at + len);
+        b0 & 0x80 != 0 { : message; }
+    }
+}
+
+// ---- DevTools protocol ----
+
+// an event that arrived while waiting for a reply
+br_event(m = "") {
+    (m.json("method") || "") == "\"Runtime.exceptionThrown\"" {
+        details = (m.json("params") || "").json("exceptionDetails") || "";
+        text = ((details.json("exception") || "").json("description") || details.json("text") || "\"?\"").json_text() || "?";
+        BR_ERRORS[] = text;
+    }
+}
+
+// sends a command, returns its "result" object ("" on an error reply or a closed connection)
+br_cmd(method = "", params = "{}") {
+    BR_ID = BR_ID + 1;
+    !br_send("{\"id\":" + $BR_ID + ",\"method\":" + method.json_quote() + ",\"params\":" + params + "}") { : ""; }
+    * true {
+        m = br_receive();
+        m == "" { : ""; }
+        (m.json("id") || "") == $BR_ID {
+            m.json("error") != _ { !>> "CDP " + method + ": " + (m.json("error") || "") + "\n"; : ""; }
+            : m.json("result") || "";
+        }
+        br_event(m);
+    }
+}
+
+// GET on the DevTools HTTP endpoint: the body, read by Content-Length (the server keeps the connection)
+br_http_get(port = 0, path = "") {
+    c? = "127.0.0.1".connect(port);
+    c == _ { : ""; }
+    conn = c || -1;
+    conn.send("GET " + path + " HTTP/1.1\r\nHost: 127.0.0.1:" + $port + "\r\n\r\n");
+    got = "";
+    * got.find("\r\n\r\n") == _ {
+        piece? = conn.read();
+        piece == _ { conn.close(); : ""; }
+        got = got + (piece || "");
+    }
+    head_end = (got.find("\r\n\r\n") || 0) + 4;
+    size = (got.http_header("Content-Length") || "0").int() || 0;
+    * #got < head_end + size {
+        piece? = conn.read();
+        piece == _ { conn.close(); : ""; }
+        got = got + (piece || "");
+    }
+    conn.close();
+    : got.slice(head_end, head_end + size);
+}
+
+// starts Chrome headless on about:blank and attaches to its page; "" or what went wrong
+br_start(width = 1600, height = 1000) {
+    chrome = br_chrome_path();
+    chrome == "" { : "Chrome not found (install Google Chrome or set CHROME)"; }
+    BR_PROFILE = h_temp_dir("nihil-space-chrome-");
+    cmd = [chrome, "--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + BR_PROFILE, "--no-first-run",
+           "--no-default-browser-check", "--disable-extensions", "--window-size=" + $width + "," + $height,
+           "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"];
+    h_output(["uname", "-s"]) == "Linux" {
+        linux = ["" ; #cmd + 1];
+        i = 0;
+        * i < #cmd { linux[i] = cmd[i]; i = i + 1; }
+        linux[#cmd] = "--no-sandbox";            // CI containers and runners without user namespaces
+        cmd = linux;
+    }
+    p? = cmd.start(BR_PROFILE + "/chrome.out", BR_PROFILE + "/chrome.err", "");
+    p == _ { : "cannot start " + chrome; }
+    BR_CHROME = p || -1;
+    port_file = BR_PROFILE + "/DevToolsActivePort";
+    waited = 0;
+    * waited < 30000 && ((@? port_file) || "").find("\n") == _ {
+        BR_CHROME.done() != _ { : "Chrome exited: " + ((@? (BR_PROFILE + "/chrome.err")) || ""); }
+        ... 50;
+        waited = waited + 50;
+    }
+    port = (((@? port_file) || "").split("\n")[0]).int() || 0;
+    port == 0 { : "Chrome did not open its DevTools port"; }
+    page = "";
+    br_http_get(port, "/json/list").json_items() : t {
+        (t.json("type") || "") == "\"page\"" && page == "" { page = (t.json("webSocketDebuggerUrl") || "\"\"").json_text() || ""; }
+    }
+    at? = page.find("/devtools/");
+    at == _ { : "no page target in Chrome"; }
+    c? = "127.0.0.1".connect(port);
+    c == _ { : "cannot connect to DevTools"; }
+    BR_CONN = c || -1;
+    BR_CONN.send("GET " + page.slice(at || 0) + " HTTP/1.1\r\nHost: 127.0.0.1:" + $port +
+                 "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: bmloaWwtc3BhY2UtZW5naW5l\r\nSec-WebSocket-Version: 13\r\n\r\n");
+    * BR_BUF.find("\r\n\r\n") == _ {
+        piece? = BR_CONN.read();
+        piece == _ { : "DevTools closed the WebSocket handshake"; }
+        BR_BUF = BR_BUF + (piece || "");
+    }
+    !BR_BUF.starts_with("HTTP/1.1 101") { : "WebSocket refused: " + BR_BUF.slice(0, BR_BUF.find("\r\n") || 0); }
+    BR_BUF = BR_BUF.slice((BR_BUF.find("\r\n\r\n") || 0) + 4);
+    br_cmd("Runtime.enable") == "" { : "Runtime.enable failed"; }
+    br_cmd("Page.enable") == "" { : "Page.enable failed"; }
+    br_cmd("Emulation.setDeviceMetricsOverride", "{\"width\":" + $width + ",\"height\":" + $height + ",\"deviceScaleFactor\":1,\"mobile\":false}");
+    : "";
+}
+
+br_stop() {
+    BR_CONN >= 0 { BR_CONN.close(); BR_CONN = -1; }
+    BR_CHROME >= 0 { BR_CHROME.kill(); BR_CHROME.wait(); BR_CHROME = -1; }
+    BR_PROFILE != "" { h_remove_tree(BR_PROFILE); BR_PROFILE = ""; }
+}
+
+br_navigate(url = "") { : br_cmd("Page.navigate", "{\"url\":" + url.json_quote() + "}") != ""; }
+
+// evaluates js in the page (promises awaited): its value as JSON text ("" if it threw: BR_EVAL_ERROR)
+br_eval(js = "") {
+    BR_EVAL_ERROR = "";
+    r = br_cmd("Runtime.evaluate", "{\"expression\":" + js.json_quote() + ",\"awaitPromise\":true,\"returnByValue\":true}");
+    r == "" { BR_EVAL_ERROR = "no reply"; : ""; }
+    r.json("exceptionDetails") != _ { BR_EVAL_ERROR = ((r.json("exceptionDetails") || "").json("text") || "\"?\"").json_text() || "?"; : ""; }
+    : (r.json("result") || "").json("value") || "null";
+}
+
+// waits until js is true, at most ms; whether it became true
+br_wait(js = "", ms = 10000) {
+    waited = 0;
+    * waited <= ms {
+        br_eval("!!(" + js + ")") == "true" { : true; }
+        ... 50;
+        waited = waited + 50;
+    }
+    : false;
+}
+
+// two animation frames, so the WebGL canvas shows the last change
+br_frames() { br_eval("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); }
+
+BR_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+br_base64_decode(s = "") {
+    value = [0 ; 256];
+    i = 0;
+    * i < 64 { value[BR_B64[i]] = i + 1; i = i + 1; }
+    out = [0 ; #s * 3 / 4 + 3];
+    k = 0;
+    acc = 0;
+    bits = 0;
+    i = 0;
+    * i < #s {
+        v = value[s[i]];
+        v > 0 {
+            acc = ((acc << 6) | (v - 1)) & 0xFFFFFF;
+            bits = bits + 6;
+            bits >= 8 { bits = bits - 8; out[k] = (acc >> bits) & 255; k = k + 1; }
+        }
+        i = i + 1;
+    }
+    bytes = [0 ; k];
+    i = 0;
+    * i < k { bytes[i] = out[i]; i = i + 1; }
+    : $bytes;
+}
+
+// a PNG of the whole page (not only the viewport) at path; whether it was written
+br_screenshot(path = "") {
+    w = br_eval("document.documentElement.scrollWidth").int() || 0;
+    h = br_eval("document.documentElement.scrollHeight").int() || 0;
+    r = br_cmd("Page.captureScreenshot", "{\"format\":\"png\",\"captureBeyondViewport\":true,\"clip\":{\"x\":0,\"y\":0,\"width\":" +
+               $w + ",\"height\":" + $h + ",\"scale\":1}}");
+    data = (r.json("data") || "\"\"").json_text() || "";
+    data == "" { : false; }
+    @>> path, br_base64_decode(data);
+    : true;
+}

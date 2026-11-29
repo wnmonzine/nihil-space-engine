@@ -2,10 +2,10 @@
 // its own; raw HTTP requests over TCP, so the tests set Host, Origin and Upgrade themselves.
 // From the repository root: nihil run tests/visual_http.nihil
 @ "support/harness.nihil";
+@ "support/visual_server.nihil";
 
 SERVER = "";
 PORT = 0;
-PROC = -1;
 STATUS = 0;
 BODY = "";
 
@@ -32,28 +32,6 @@ world(scenario = "solar", tick = 4, protocol = 1) {
     request("POST", "/api/world", "{\"protocol\":" + $protocol + ",\"scenario\":\"" + scenario + "\",\"tick\":" + $tick + "}",
             "Content-Type: application/json\r\n");
     : STATUS;
-}
-
-// starts the server on PORT; true when /health answers from this very process
-start() {
-    id = ((@? "/proc/sys/kernel/random/uuid") || "0").replace("-", "");
-    seed = 0;
-    i = 0;
-    * i < 6 && i < #id { seed = seed * 16 + ("0123456789abcdef".find(id.slice(i, i + 1)) || 0); i = i + 1; }
-    attempt = 0;
-    * attempt < 20 {
-        PORT = 20000 + (seed + attempt * 7919) % 30000;
-        p? = [SERVER, "--port", $PORT].start(H_TEMP + "/server.log", H_TEMP + "/server.err", H_ROOT);
-        PROC = p || -1;
-        waited = 0;
-        * waited < 10000 && PROC.done() == _ {
-            request("GET", "/health") && STATUS == 200 && (BODY.json("service") || "") == "\"nihil-space-engine-visual\"" && PROC.done() == _ { : true; }
-            ... 50; waited = waited + 50;
-        }
-        PROC.done() == _ { PROC.kill(); PROC.wait(); }
-        attempt = attempt + 1;                  // the port was taken: another one
-    }
-    : false;
 }
 
 solar() {
@@ -155,15 +133,15 @@ main() {
     SERVER = H_TEMP + "/visual-server";
     problem = h_compile("src/visual_server.nihil", SERVER);
     problem != "" { h_fail("compile src/visual_server.nihil", problem); h_end(); }
-    !start() { h_fail("start", "the server did not answer: " + ((@? (H_TEMP + "/server.err")) || "")); h_end(); }
+    !vs_start(SERVER) { h_fail("start", "the server did not answer: " + ((@? (H_TEMP + "/server.err")) || "")); h_end(); }
+    PORT = VS_PORT;
     >> "server on port " + $PORT + "\n";
     solar();
     aster_and_reset();
     invalid_requests();
     local_only_and_routes();
     options();
-    PROC.kill();
-    PROC.wait();
+    vs_stop();
     h_end();
 }
 
