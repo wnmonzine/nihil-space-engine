@@ -347,6 +347,8 @@ main() {
     playback_selects();
     realistic_browser();
     motion_and_live();
+    h_check(br_eval("import('./render-budget.js').then(({RenderBudget})=>{const slow=new RenderBudget(),idle=new RenderBudget();for(let t=100;t<=5000;t+=300)slow.sample(t,true,true);for(let t=100;t<=5000;t+=50)idle.sample(t,t===100,true);const lowered=slow.level>0;slow.sample(5300,true,false);return lowered&&idle.level===0&&slow.level===0})") == "true", "adaptive budget handles sustained low FPS without degrading idle scenes", BR_EVAL_ERROR);
+
 
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }

@@ -45,6 +45,7 @@ main() {
     responsive_capture("mobile", 390, 844, true);
     responsive_capture("compact-mobile", 320, 700, true);
     br_eval("document.querySelector('.settings').open=true;document.querySelector('.render-diagnostics').open=true");
+    check_demo("mobile quick navigation links fit", "Array.from(document.querySelectorAll('.quick-navigation a')).every(a=>{const r=a.getBoundingClientRect();return r.width>0 && r.height>=44 && r.left>=0 && r.right<=innerWidth+1 && !!document.querySelector(a.hash)})");
     check_demo("mobile expanded settings fit", "document.documentElement.scrollWidth<=innerWidth+1");
     responsive_capture("mobile-settings", 390, 844, true);
     br_eval("document.querySelector('.settings').open=false");

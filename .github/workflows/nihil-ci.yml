@@ -138,6 +138,13 @@ jobs:
           for file in app.js realistic.js index.html style.css; do
             git show "$baseline:web/$file" > "build/render-baseline/$file"
           done
+          prior=d2eb230f7036a9bf2525ff2697cec4bd4e253576
+          git fetch --depth=1 origin "$prior"
+          mkdir -p build/render-pr26
+          cp -R web/. build/render-pr26/
+          for file in app.js realistic.js index.html style.css render-budget.js; do
+            git show "$prior:web/$file" > "build/render-pr26/$file"
+          done
           "$NIHILC" tests/render_performance.nihil build/test-render-performance
           build/test-render-performance
       - name: Build and verify public snapshot demo

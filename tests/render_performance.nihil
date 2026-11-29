@@ -32,7 +32,9 @@ main() {
     baseline = sample(server, "build/render-baseline", "baseline");
     fixed = sample(server, "web", "fixed");
     adaptive = sample(server, "web", "adaptive");
-    report = "{\"baseline\":" + (baseline.json_text() || "null") + ",\"fixed\":" + (fixed.json_text() || "null") + ",\"adaptive\":" + (adaptive.json_text() || "null") + "}";
+    prior_fixed = sample(server, "build/render-pr26", "fixed");
+    prior_adaptive = sample(server, "build/render-pr26", "adaptive");
+    report = "{\"baseline\":" + (baseline.json_text() || "null") + ",\"fixed\":" + (fixed.json_text() || "null") + ",\"adaptive\":" + (adaptive.json_text() || "null") + ",\"pr26_fixed\":" + (prior_fixed.json_text() || "null") + ",\"pr26_adaptive\":" + (prior_adaptive.json_text() || "null") + "}";
     >> "PAIRED_RENDER " + report + "\n";
     @>> (H_ROOT + "/build/render-comparison.json"), report;
     h_end();
