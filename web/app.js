@@ -10,29 +10,35 @@ let data=null, selected=null, busy=false, playing=false, timer=null, view=null;
 const objects = new Map();
 const ORBIT_MAX=3155760000;
 let orbitSeconds=null, orbitPlaying=false, orbitTimer=null;
+let scientific=false, realScale=false;
+const J2000_MS=Date.UTC(2000,0,1,12), SCI_MIN=-6311390400, SCI_MAX=1609415999;
+const orbitLimit=()=>scientific?SCI_MAX:ORBIT_MAX;
 function html(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
 function error(message){$('error').textContent=message;$('error').hidden=!message;}
 function setPlaying(on){playing=on;clearTimeout(timer);$('play').textContent=on?'❚❚ Pause':'▶ Play';if(on)schedule();}
 function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(async()=>{if(!data||data.summary.tick>=1000){setPlaying(false);return;}if(!busy)await request(data.summary.scenario,data.summary.tick+1);if(playing)schedule();},Number($('speed').value));}
 function setOrbitPlaying(on){orbitPlaying=on;clearTimeout(orbitTimer);$('orbit-play').textContent=on?'❚❚ Orbit pause':'▶ Orbit play';if(on)scheduleOrbit();}
-function scheduleOrbit(){clearTimeout(orbitTimer);if(!orbitPlaying)return;const rate=Number($('orbit-rate').value),interval=rate===1?1000:250;orbitTimer=setTimeout(async()=>{if(!busy&&data){const next=Math.min(ORBIT_MAX,(orbitSeconds??0)+rate*interval/1000);if(next===(orbitSeconds??0)){setOrbitPlaying(false);return;}await request(data.summary.scenario,data.summary.tick,next);}if(orbitPlaying)scheduleOrbit();},interval);}
-function controls(){for(const id of ['orbit-step','orbit-reset'])$(id).disabled=busy||!data;$('orbit-play').disabled=!data||orbitSeconds===ORBIT_MAX;for(const id of ['scenario','step','reset','jump','horizon'])$(id).disabled=busy;$('step').disabled=busy||!data||data.summary.tick>=1000;$('play').disabled=!data||data.summary.tick>=1000;}
-async function request(scenario,tick,seconds=orbitSeconds){
+function scheduleOrbit(){clearTimeout(orbitTimer);if(!orbitPlaying)return;const rate=Number($('orbit-rate').value),interval=rate===1?1000:250;orbitTimer=setTimeout(async()=>{if(!busy&&data){const next=Math.min(orbitLimit(),(orbitSeconds??0)+rate*interval/1000);if(next===(orbitSeconds??0)){setOrbitPlaying(false);return;}await request(data.summary.scenario,data.summary.tick,next);}if(orbitPlaying)scheduleOrbit();},interval);}
+function controls(){for(const id of ['orbit-step','orbit-reset'])$(id).disabled=busy||!data;$('orbit-play').disabled=!data||orbitSeconds===orbitLimit();for(const id of ['science-apply','science-j2000','astro-date'])$(id).disabled=busy||data?.summary.scenario!=='solar';$('display-scale').disabled=busy||!scientific;for(const id of ['scenario','step','reset','jump','horizon'])$(id).disabled=busy;$('step').disabled=busy||!data||data.summary.tick>=1000;$('play').disabled=!data||data.summary.tick>=1000;}
+async function request(scenario,tick,seconds=orbitSeconds,science=scientific&&seconds!==null){
  if(busy)return false;
  busy=true;controls();error('');
  try{
   const payload={protocol:1,scenario,tick};if(seconds!==null)payload.orbit_seconds=seconds;
-  const response=await fetch(seconds===null?'/api/world':'/api/orbital-world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(20000)});
+  const response=await fetch(seconds===null?'/api/world':science?'/api/scientific-world':'/api/orbital-world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(20000)});
   const next=await response.json();
   if(!response.ok||next.schema_version!==1||next.summary?.ok!==true||next.summary.scenario!==scenario||next.summary.tick!==tick||!['bodies','vehicles','telemetry','missions','events'].every(k=>Array.isArray(next[k])))throw new Error(next.error||'Invalid native response');
   if(seconds!==null&&(next.orbital?.seconds!==seconds||!Array.isArray(next.orbital.states)||!Array.isArray(next.orbital.paths)||next.orbital.states.length!==next.bodies.length))throw new Error('Invalid orbital response');
-  const changed=data?.summary.scenario!==scenario, modeChanged=(orbitSeconds===null)!==(seconds===null);
-  data=next;orbitSeconds=seconds;if(changed)selected=null;
-  $('orbit-time').textContent=seconds===null?'Reference':'Day '+fmt(seconds/86400);
+  if(science&&next.orbital?.model!=='jpl-table1-j2000')throw new Error('Invalid scientific response');
+  const changed=data?.summary.scenario!==scenario, modeChanged=(orbitSeconds===null)!==(seconds===null)||scientific!==science;
+  data=next;orbitSeconds=seconds;scientific=science;if(!science){realScale=false;$('display-scale').value='graphic';}if(changed)selected=null;
+  $('scientific-status').textContent=science?'JPL / TDB':'Off';$('orbit-epoch').textContent=science?'J2000 · TDB':'SCHEMATIC EPOCH · NOT A DATE';
+  if(science)$('astro-date').value=new Date(J2000_MS+seconds*1000).toISOString().slice(0,19);
+  $('orbit-time').textContent=seconds===null?'Reference':science?'JD '+Number(next.orbital.jd_tdb).toFixed(5):'Day '+fmt(seconds/86400);
   $('orbit-time').dataset.seconds=seconds===null?'':String(seconds);
   $('connection').textContent='NATIVE HTTP · ONLINE';$('connection').classList.remove('offline');
   $('scenario').value=scenario;$('view-title').textContent=scenario==='solar'?'Solar System':'Aster System · fictional';$('tick').textContent=String(tick).padStart(4,'0');$('horizon').value=tick;
-  if(view){updateScene();if(changed||(modeChanged&&!view.focused))overview();}
+  if(view){updateScene();if(changed||modeChanged){if(view.focused&&objects.has(selected))focus();else overview();}}
   renderPanels();
   if(tick>=1000)setPlaying(false);
   return true;
@@ -40,7 +46,7 @@ async function request(scenario,tick,seconds=orbitSeconds){
  finally{busy=false;controls();}
 }
 function createScene(){
- const host=$('viewport');const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+ const host=$('viewport');const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,logarithmicDepthBuffer:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x050a13);renderer.outputColorSpace=THREE.SRGBColorSpace;host.prepend(renderer.domElement);
  const labelLayer=html('div',undefined,'scene-label-layer');labelLayer.setAttribute('aria-hidden','true');host.append(labelLayer);
  const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(48,1,.1,1500);camera.position.set(110,105,150);
@@ -54,8 +60,8 @@ function createScene(){
  renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);if(view)updateLabels();});
  return {renderer,scene,camera,controls,group,labelLayer,labels:new Map(),focused:false};
 }
-function scaled(v){const len=v.length();return len?v.multiplyScalar(13*Math.log1p(len/100000)/len):v;}
-function visualRadius(b){return b.kind==='star'?5.8:Math.max(.75,Math.min(3.6,Math.pow(b.radius_km/6371,.45)*1.35));}
+function scaled(v){if(realScale)return v.multiplyScalar(1/149597870.7);const len=v.length();return len?v.multiplyScalar(13*Math.log1p(len/100000)/len):v;}
+function visualRadius(b){if(realScale)return b.radius_km/149597870.7;return b.kind==='star'?5.8:Math.max(.75,Math.min(3.6,Math.pow(b.radius_km/6371,.45)*1.35));}
 // Labels live in CSS pixels, never in the 3D scene. Project conservative
 // geometry bounds so text can be placed outside silhouettes or hidden.
 function registerLabel(root,name,radius=null){
@@ -137,7 +143,7 @@ function disposeGroup(){view.group.traverse(o=>{o.geometry?.dispose();if(o.mater
 function updateScene(){
  const previous=objects.get(selected)?.position.clone();disposeGroup();
  const positions=new Map(), bodyMap=new Map(data.bodies.map(b=>[b.id,b])), orbitMap=new Map((data.orbital?.states??[]).map(b=>[b.id,b])),pathMap=new Map((data.orbital?.paths??[]).map(p=>[p.id,p.points]));
- const localMoon=(b,delta)=>delta.length()?delta.multiplyScalar((visualRadius(bodyMap.get(b.primary))+2.4)/b.orbit_km):new THREE.Vector3(0,0,3);
+ const localMoon=(b,delta)=>realScale?delta.multiplyScalar(1/149597870.7):delta.length()?delta.multiplyScalar((visualRadius(bodyMap.get(b.primary))+2.4)/b.orbit_km):new THREE.Vector3(0,0,3);
  for(const b of data.bodies){const o=orbitMap.get(b.id);let p=scaled(vec(o??b));if(b.kind==='moon'&&positions.has(b.primary)){const parent=bodyMap.get(b.primary);const delta=vec(o??b).sub(vec(orbitMap.get(parent.id)??parent));p=positions.get(b.primary).clone().add(o?localMoon(b,delta):delta.length()?delta.normalize().multiplyScalar(visualRadius(parent)+2.4):new THREE.Vector3(0,0,3));}positions.set(b.id,p);
   const radius=visualRadius(b),root=new THREE.Group();root.position.copy(p);root.userData.key='b'+b.id;
   const material=b.kind==='star'?new THREE.MeshBasicMaterial({map:planetTexture(b)}):new THREE.MeshStandardMaterial({map:planetTexture(b),roughness:.95});
@@ -147,25 +153,28 @@ function updateScene(){
   if(o&&pathMap.has(b.id)){const parent=orbitMap.get(b.primary),center=positions.get(b.primary);if(parent&&center){const pts=pathMap.get(b.id).map(q=>b.kind==='moon'?center.clone().add(localMoon(b,vec(q))):scaled(vec(q).add(vec(parent))));view.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x29425e,transparent:true,opacity:.55})));}}
   else if(b.kind==='planet'&&p.length()>0){const pts=Array.from({length:129},(_,i)=>{const a=i/128*Math.PI*2;return new THREE.Vector3(Math.cos(a)*p.length(),0,Math.sin(a)*p.length());});view.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x29425e,transparent:true,opacity:.55})));}
  }
- for(const v of data.vehicles){const t=data.telemetry.find(t=>t.vehicle===v.id);if(!t)continue;const root=new THREE.Group();root.userData.key='v'+v.id;const actual=vec(t);const nearest=data.bodies.reduce((a,b)=>!a||vec(b).distanceTo(actual)<vec(a).distanceTo(actual)?b:a,null);let p=scaled(actual.clone());if(nearest&&positions.has(nearest.id)){const offset=actual.clone().sub(vec(nearest));p=positions.get(nearest.id).clone().add(new THREE.Vector3(0,visualRadius(nearest)+2.2,0));if(offset.length())p.add(offset.normalize().multiplyScalar(.7));}root.position.copy(p);
+ for(const v of (realScale?[]:data.vehicles)){const t=data.telemetry.find(t=>t.vehicle===v.id);if(!t)continue;const root=new THREE.Group();root.userData.key='v'+v.id;const actual=vec(t);const nearest=data.bodies.reduce((a,b)=>!a||vec(b).distanceTo(actual)<vec(a).distanceTo(actual)?b:a,null);let p=scaled(actual.clone());if(nearest&&positions.has(nearest.id)){const offset=actual.clone().sub(vec(nearest));p=positions.get(nearest.id).clone().add(new THREE.Vector3(0,visualRadius(nearest)+2.2,0));if(offset.length())p.add(offset.normalize().multiplyScalar(.7));}root.position.copy(p);
  const mat=new THREE.MeshStandardMaterial({color:0xc5e1ef,metalness:.35,roughness:.4});if(v.kind==='rover'){root.add(new THREE.Mesh(new THREE.BoxGeometry(1.3,.55,.95),mat));const cab=new THREE.Mesh(new THREE.BoxGeometry(.48,.45,.65),new THREE.MeshStandardMaterial({color:0x5ea9bb}));cab.position.y=.48;root.add(cab);for(const x of [-.42,.42])for(const z of [-.55,.55]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.2,16),new THREE.MeshStandardMaterial({color:0x4c5865}));wheel.rotation.x=Math.PI/2;wheel.position.set(x,-.3,z);root.add(wheel);}}else{const ship=new THREE.Mesh(new THREE.ConeGeometry(.5,1.8,6),mat);ship.rotation.z=-Math.PI/2;root.add(ship);const wing=new THREE.Mesh(new THREE.BoxGeometry(.65,.12,1.8),new THREE.MeshStandardMaterial({color:0x338eaa}));root.add(wing);}
  view.group.add(root);objects.set(root.userData.key,root);registerLabel(root,v.name);
  }
  if(view.focused&&previous&&objects.has(selected)){const delta=objects.get(selected).position.clone().sub(previous);view.controls.target.add(delta);view.camera.position.add(delta);}
 }
-function overview(){if(!view)return;view.focused=false;if(data?.orbital){const extent=Math.max(12,...[...objects.values()].map(o=>o.position.length()+5));view.controls.target.set(0,0,0);view.camera.position.set(extent*.9,extent*1.2,extent*2.7);}else{view.controls.target.set(65,0,0);view.camera.position.set(125,120,170);}view.controls.update();}
-function focus(){if(!view||!objects.has(selected))return;view.focused=true;const o=objects.get(selected);view.controls.target.copy(o.position);view.camera.position.copy(o.position).add(new THREE.Vector3(9,7,12));view.controls.update();}
+function overview(){if(!view)return;view.focused=false;view.camera.near=realScale?0.000001:.1;view.camera.updateProjectionMatrix();view.controls.minDistance=realScale?0.000002:2;if(data?.orbital){const extent=Math.max(12,...[...objects.values()].map(o=>o.position.length()+5));view.controls.target.set(0,0,0);view.camera.position.set(extent*.9,extent*1.2,extent*2.7);}else{view.controls.target.set(65,0,0);view.camera.position.set(125,120,170);}view.controls.update();}
+function focus(){if(!view||!objects.has(selected))return;view.focused=true;const o=objects.get(selected);view.controls.target.copy(o.position);if(realScale){const r=view.labels.get(selected).sphere.radius;view.camera.near=Math.max(1e-9,r/30);view.controls.minDistance=r*1.5;view.camera.position.copy(o.position).add(new THREE.Vector3(9,7,12).normalize().multiplyScalar(r*5));}else{view.camera.near=.1;view.controls.minDistance=2;view.camera.position.copy(o.position).add(new THREE.Vector3(9,7,12));}view.camera.updateProjectionMatrix();view.controls.update();}
 function select(key,move=false){selected=key;renderPanels();if(move)focus();}
 function itemList(id,items,prefix){const host=$(id);host.replaceChildren();for(const item of items){const key=prefix+item.id;const b=html('button',undefined,key===selected?'active':'');b.type='button';b.setAttribute('aria-pressed',String(key===selected));const dot=html('span',undefined,'object-dot');dot.style.setProperty('--dot',prefix==='v'?'#65d8d5':'#'+(colors[item.name]||0x91a2b0).toString(16).padStart(6,'0'));b.append(dot,html('span',item.name));b.addEventListener('click',()=>select(key,true));host.append(b);}}
 function metric(host,key,value){const row=html('div',undefined,'metric');row.append(html('span',key),html('strong',value));host.append(row);}
 function renderPanels(){if(!data)return;if(!selected)selected='b'+data.bodies[0]?.id;itemList('catalog',data.bodies,'b');itemList('fleet',data.vehicles,'v');const b=data.bodies.find(b=>'b'+b.id===selected),v=data.vehicles.find(v=>'v'+v.id===selected);const host=$('detail');host.replaceChildren();$('selected-name').textContent=b?.name||v?.name||'Select an object';
- if(b){const orbital=data.orbital?.states.find(o=>o.id===b.id);if(orbital){for(const [k,val] of [['Orbital X',fmt(orbital.x_km)+' km'],['Orbital Y',fmt(orbital.y_km)+' km'],['Orbital Z',fmt(orbital.z_km)+' km'],['Eccentricity',fmt(orbital.eccentricity)],['Inclination',fmt(orbital.inclination_deg)+'°'],['Axial tilt',fmt(orbital.obliquity_deg)+'°'],['Spin angle',fmt(orbital.spin_rad)+' rad']])metric(host,k,val);}for(const [k,val] of [['Class',b.kind+' / '+b.family],['Radius',fmt(b.radius_km)+' km'],['Mass',sci(b.mass_kg)+' kg'],['Gravity',fmt(b.gravity_mps2)+' m/s²'],['Temperature',fmt(b.temperature_k)+' K'],['Orbit radius',fmt(b.orbit_km)+' km'],['Period',fmt(b.period_days)+' days'],['X',fmt(b.x_km)+' km'],['Y',fmt(b.y_km)+' km'],['Z',fmt(b.z_km)+' km']])metric(host,k,val);}
+ if(b){const orbital=data.orbital?.states.find(o=>o.id===b.id);if(scientific&&orbital){for(const [k,val] of [['Source',orbital.source],['Solar distance',fmt(orbital.sun_distance_km)+' km'],['Primary distance',fmt(orbital.primary_distance_km)+' km'],['Orbital speed',fmt(orbital.speed_km_s)+' km/s'],['Vx',fmt(orbital.vx_km_s)+' km/s'],['Vy',fmt(orbital.vy_km_s)+' km/s'],['Vz',fmt(orbital.vz_km_s)+' km/s'],['Semimajor axis',fmt(orbital.a_km)+' km'],['Ascending node',fmt(orbital.node_deg)+'°'],['Perihelion argument',fmt(orbital.argument_deg)+'°'],['Mean anomaly',fmt(orbital.mean_deg)+'°']])metric(host,k,val);const selectBody=html('select');selectBody.id='distance-target';selectBody.setAttribute('aria-label','Distance to body');for(const target of data.bodies.filter(t=>t.id!==b.id)){const opt=html('option',target.name);opt.value=String(target.id);selectBody.append(opt);}const result=html('strong');const update=()=>{const id=Number(selectBody.value);const pair=data.orbital.distances.find(p=>p.from_id===Math.min(id,b.id)&&p.to_id===Math.max(id,b.id));result.textContent=pair?fmt(pair.distance_km)+' km':'—';};selectBody.onchange=update;host.append(html('small','DISTANCE TO BODY'),selectBody,result);update();}if(orbital){for(const [k,val] of [['Orbital X',fmt(orbital.x_km)+' km'],['Orbital Y',fmt(orbital.y_km)+' km'],['Orbital Z',fmt(orbital.z_km)+' km'],['Eccentricity',fmt(orbital.eccentricity)],['Inclination',fmt(orbital.inclination_deg)+'°'],['Axial tilt',fmt(orbital.obliquity_deg)+'°'],['Spin angle',fmt(orbital.spin_rad)+' rad']])metric(host,k,val);}for(const [k,val] of [['Class',b.kind+' / '+b.family],['Radius',fmt(b.radius_km)+' km'],['Mass',sci(b.mass_kg)+' kg'],['Gravity',fmt(b.gravity_mps2)+' m/s²'],['Temperature',fmt(b.temperature_k)+' K'],['Orbit radius',fmt(b.orbit_km)+' km'],['Period',fmt(b.period_days)+' days'],['X',fmt(b.x_km)+' km'],['Y',fmt(b.y_km)+' km'],['Z',fmt(b.z_km)+' km']])metric(host,k,val);}
  if(v){const t=data.telemetry.find(t=>t.vehicle===v.id);metric(host,'Class',v.kind);if(t){for(const [k,val] of [['Mode',t.mode],['Energy',fmt(t.energy_j)+' / '+fmt(v.capacity_j)+' J'],['Battery',fmt(t.battery_j)+' J'],['Fuel',fmt(t.fuel_g)+' g'],['Speed',fmt(t.speed_km_s)+' km/s'],['Movement ticks',fmt(t.ticks)],['X',fmt(t.x_km)+' km'],['Y',fmt(t.y_km)+' km'],['Z',fmt(t.z_km)+' km']])metric(host,k,val);const bar=html('div',undefined,'bar');const fill=html('i');fill.style.width=Math.max(0,Math.min(100,100*t.energy_j/Math.max(1,v.capacity_j)))+'%';bar.append(fill);host.append(bar);}}
  const name=id=>data.bodies.find(b=>b.id===id)?.name||data.vehicles.find(v=>v.id===id)?.name||String(id);
  $('missions').replaceChildren();for(const m of data.missions){const row=html('div',undefined,'mission');row.append(html('strong',name(m.actor)+' → '+name(m.target)),html('small',m.completed_tick>0?'COMPLETE · TICK '+m.completed_tick:'PENDING',m.completed_tick>0?'complete':'pending'));$('missions').append(row);}
  $('events').replaceChildren();for(const e of [...data.events].reverse()){const tr=html('tr');for(const val of [e.tick,name(e.actor),e.kind,e.subject?name(e.subject):'—'])tr.append(html('td',String(val)));tr.append(html('td',e.accepted?'ACCEPTED':'REJECTED',e.accepted?'complete':'pending'));$('events').append(tr);}$('event-count').textContent=data.events.length+' EVENTS';
 }
 $('scenario').addEventListener('change',()=>{setPlaying(false);setOrbitPlaying(false);request($('scenario').value,0,null);});$('reset').onclick=()=>{setPlaying(false);if(data)request(data.summary.scenario,0);};$('step').onclick=()=>{setPlaying(false);if(data)request(data.summary.scenario,data.summary.tick+1);};$('play').onclick=()=>setPlaying(!playing);$('speed').onchange=()=>{if(playing)schedule();};$('jump').onclick=()=>{setPlaying(false);const n=$('horizon').valueAsNumber;if(!Number.isInteger(n)||n<0||n>1000){error('Tick must be an integer in 0..1000.');return;}if(data)request(data.summary.scenario,n);};$('overview').onclick=overview;$('focus').onclick=focus;
-$('orbit-play').onclick=()=>setOrbitPlaying(!orbitPlaying);$('orbit-rate').onchange=()=>{if(orbitPlaying)scheduleOrbit();};$('orbit-step').onclick=()=>{setOrbitPlaying(false);if(data)request(data.summary.scenario,data.summary.tick,Math.min(ORBIT_MAX,(orbitSeconds??0)+Number($('orbit-rate').value)));};$('orbit-reset').onclick=()=>{setOrbitPlaying(false);if(data)request(data.summary.scenario,data.summary.tick,null);};
+$('orbit-play').onclick=()=>setOrbitPlaying(!orbitPlaying);$('orbit-rate').onchange=()=>{if(orbitPlaying)scheduleOrbit();};$('orbit-step').onclick=()=>{setOrbitPlaying(false);if(data)request(data.summary.scenario,data.summary.tick,Math.min(orbitLimit(),(orbitSeconds??0)+Number($('orbit-rate').value)));};$('orbit-reset').onclick=()=>{setOrbitPlaying(false);if(data)request(data.summary.scenario,data.summary.tick,null);};
+$('science-apply').onclick=()=>{setOrbitPlaying(false);if(!data||data.summary.scenario!=='solar')return;const seconds=(Date.parse($('astro-date').value+'Z')-J2000_MS)/1000;if(!Number.isInteger(seconds)||seconds<SCI_MIN||seconds>SCI_MAX){error('Select a TDB date in 1800–2050.');return;}request('solar',data.summary.tick,seconds,true);};
+$('science-j2000').onclick=()=>{setOrbitPlaying(false);if(data?.summary.scenario==='solar')request('solar',data.summary.tick,0,true);};
+$('display-scale').onchange=()=>{if(!scientific||!view)return;realScale=$('display-scale').value==='real';updateScene();if(view.focused&&objects.has(selected))focus();else overview();};
 try{view=createScene();}catch(e){$('render-error').hidden=false;$('render-error').textContent='3D rendering unavailable: '+e.message+' — native telemetry remains accessible.';}
 controls();request('solar',0);

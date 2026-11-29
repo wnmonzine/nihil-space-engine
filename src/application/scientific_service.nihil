@@ -1,0 +1,61 @@
+@ "orbital_service.nihil";
+@ "../domain/scientific_orbits.nihil";
+
+SCI_STATE = @[id: INT(20); primary: INT(20); x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40); spin_rad: FLOAT(40); tilt_rad: FLOAT(40); eccentricity: FLOAT(40); inclination_deg: FLOAT(40); obliquity_deg: FLOAT(40); a_km: FLOAT(40); node_deg: FLOAT(40); argument_deg: FLOAT(40); mean_deg: FLOAT(40); vx_km_s: FLOAT(40); vy_km_s: FLOAT(40); vz_km_s: FLOAT(40); speed_km_s: FLOAT(40); sun_distance_km: FLOAT(40); primary_distance_km: FLOAT(40); source: STRING(32)];
+SCI_PAIR = @[from_id: INT(20); to_id: INT(20); distance_km: FLOAT(40)];
+
+// The JPL Earth row is the Earth-Moon barycenter. The old lunar model is
+// retained as an explicitly schematic companion marker; not a lunar ephemeris.
+scientific_data(bodies = [CELESTIAL_BODY() ; *], seconds = 0) {
+    !sci_valid(seconds) { : ""; }
+    states = [SCI_STATE() ; *]; pairs = [SCI_PAIR() ; *]; paths = "["; first = true;
+    origin = POSITION3(0.0, 0.0, 0.0);
+    bodies : b {
+        b.is_active() {
+            id = b.entity_id(); parent = b.primary_id(); rot = orbit_elements(id);
+            p = origin; velocity = origin; center = origin; source = "sun_origin";
+            el = SCI_ELEMENTS(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+            id >= 101 && id <= 108 {
+                el = sci_elements(id, seconds); p = sci_position(id, seconds); velocity = sci_velocity(id, seconds);
+                source = "jpl_table_1";
+                id == 103 { source = "earth_moon_barycenter"; }
+            } || id == 109 {
+                center = sci_position(103, seconds);
+                rel = orbit_position(b.orbit_km(), b.period_days(), rot, seconds);
+                p = POSITION3(center.x_km() + rel.x_km(), center.y_km() + rel.y_km(), center.z_km() + rel.z_km());
+                lo = orbit_position(b.orbit_km(), b.period_days(), rot, seconds - 60);
+                hi = orbit_position(b.orbit_km(), b.period_days(), rot, seconds + 60);
+                cv = sci_velocity(103, seconds);
+                velocity = POSITION3(cv.x_km() + (hi.x_km() - lo.x_km()) / 120.0, cv.y_km() + (hi.y_km() - lo.y_km()) / 120.0, cv.z_km() + (hi.z_km() - lo.z_km()) / 120.0);
+                period = #(b.period_days() * 86400.0 + 0.5);
+                el = SCI_ELEMENTS(b.orbit_km(), rot.eccentricity, rot.inclination_deg, 0.0, 0.0, (orbit_angle(seconds, period) + rot.phase_rad) * 180.0 / ORBIT_PI);
+                source = "schematic_moon";
+            } || id != 100 { : ""; }
+            !p.valid() || !velocity.valid() { : ""; }
+            parent > 0 {
+                pts = [ORBIT_POINT() ; *]; j = 0;
+                * j <= 64 {
+                    q = sci_relative(el, ORBIT_TAU * .j / 64.0);
+                    pts[] = ORBIT_POINT(q.x_km(), q.y_km(), q.z_km());
+                    j = j + 1;
+                }
+                !first { paths = paths + ","; }
+                first = false;
+                paths = paths + "{\"id\":" + $id + ",\"points\":" + pts.array().to_json() + "}";
+            }
+            spin = orbit_wrap(orbit_angle(seconds, rot.spin_seconds));
+            tilt = (el.inclination_deg + rot.obliquity_deg) * ORBIT_PI / 180.0;
+            states[] = SCI_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, rot.obliquity_deg, el.a_km, el.node_deg, el.argument_deg, el.mean_deg, velocity.x_km(), velocity.y_km(), velocity.z_km(), velocity.distance_km(origin), p.distance_km(origin), p.distance_km(center), source);
+        }
+    }
+    states : s {
+        states : t {
+            s.id < t.id {
+                p = POSITION3(s.x_km, s.y_km, s.z_km);
+                q = POSITION3(t.x_km, t.y_km, t.z_km);
+                pairs[] = SCI_PAIR(s.id, t.id, p.distance_km(q));
+            }
+        }
+    }
+    : "{\"seconds\":" + $seconds + ",\"model\":\"jpl-table1-j2000\",\"time_scale\":\"TDB\",\"jd_tdb\":" + $(2451545.0 + .seconds / 86400.0) + ",\"states\":" + states.array().to_json() + ",\"paths\":" + paths + "],\"distances\":" + pairs.array().to_json() + "}";
+}

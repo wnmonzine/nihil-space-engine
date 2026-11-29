@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.3.0 — scientific solar system candidate (unreleased)
+- Add JPL Table 1 elements/rates, J2000 TDB calendar, oriented paths, native velocities and distances, real/graphic scales; independent Horizons comparison in CI. Pending validation.
+
 ## 2.2.0 — orbital engine candidate (unreleased)
 - Add native schematic Kepler orbital and spin projection, independent orbital clock and 3D paths. Preserve reference API, checkpoints, missions, native tooling and focus labels. Pending CI.
 

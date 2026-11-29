@@ -1,0 +1,53 @@
+// Independent online comparison. All math and CSV checking are native Nihil;
+// curl is a test-only HTTPS transport. No network dependency in the engine.
+@ "support/harness.nihil";
+@ "../src/domain/scientific_orbits.nihil";
+
+horizons_compare(id = 0, seconds = 0, fields = [""]) {
+    #fields < 8 { : false; }
+    x? = fields[2].trim().float(); y? = fields[3].trim().float(); z? = fields[4].trim().float();
+    vx? = fields[5].trim().float(); vy? = fields[6].trim().float(); vz? = fields[7].trim().float();
+    x == _ || y == _ || z == _ || vx == _ || vy == _ || vz == _ { : false; }
+    ref = POSITION3(x || 0.0, y || 0.0, z || 0.0);
+    rv = POSITION3(vx || 0.0, vy || 0.0, vz || 0.0);
+    p = sci_position(id, seconds); v = sci_velocity(id, seconds);
+    pe = p.distance_km(ref); ve = v.distance_km(rv);
+    // Explicit engineering acceptance limits (km and km/s), not NASA guarantees.
+    limits = [20000.0, 30000.0, 40000.0, 100000.0, 5000000.0, 10000000.0, 5000000.0, 3000000.0];
+    >> "Horizons target " + $(id - 100) + " seconds " + $seconds + " position error km=" + $pe + " velocity error km/s=" + $ve + "\n";
+    : pe >= 0.0 && pe <= limits[id - 101] && ve >= 0.0 && ve <= 0.3;
+}
+main() {
+    h_begin("JPL Horizons independent comparison");
+    dir = H_ROOT + "/build/horizons";
+    dir.make_dir();
+    id = 101;
+    * id <= 108 {
+        name = $(id - 100);
+        // JPL barycenters 1–8, Sun center 10, geometric J2000 ecliptic, TDB, km/s.
+        url = "https://ssd.jpl.nasa.gov/api/horizons.api";
+        cmd = ["curl", "--fail", "--silent", "--show-error", "--retry", "2", "--max-time", "45", "--get", url, "--data-urlencode", "format=text", "--data-urlencode", "COMMAND='" + name + "'", "--data-urlencode", "CENTER='500@10'", "--data-urlencode", "EPHEM_TYPE='VECTORS'", "--data-urlencode", "TLIST='2451545.0 2460000.5'", "--data-urlencode", "TLIST_TYPE='JD'", "--data-urlencode", "TIME_TYPE='TDB'", "--data-urlencode", "REF_PLANE='ECLIPTIC'", "--data-urlencode", "REF_SYSTEM='ICRF'", "--data-urlencode", "OUT_UNITS='KM-S'", "--data-urlencode", "VEC_CORR='NONE'", "--data-urlencode", "VEC_TABLE='2'", "--data-urlencode", "CSV_FORMAT='YES'", "--data-urlencode", "OBJ_DATA='NO'"];
+        code = h_run(cmd, H_ROOT, "", 150000);
+        @>> (dir + "/target-" + name + ".txt"), H_OUT;
+        code != 0 { h_fail("Horizons target " + name, H_ERR); } || {
+            active = false; count = 0;
+            H_OUT.split("\n") : line {
+                line.trim() == "$$SOE" { active = true; } || line.trim() == "$$EOE" { active = false; } || active && line.trim() != "" {
+                    fields = line.split(",");
+                    #fields >= 8 {
+                        jd = fields[0].trim().float() || 0.0;
+                        jd == 2451545.0 || jd == 2460000.5 {
+                            seconds = #((jd - 2451545.0) * 86400.0);
+                            h_check(horizons_compare(id, seconds, fields), "Horizons target " + name + " JD " + $jd, line);
+                            count = count + 1;
+                        }
+                    }
+                }
+            }
+            h_check(count == 2, "two independent epochs for target " + name, $count);
+        }
+        id = id + 1;
+    }
+    h_end();
+}
+{ main(); }

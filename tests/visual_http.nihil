@@ -161,6 +161,29 @@ orbital_checks() {
     h_check(world("solar", 4) == 200 && BODY == reference, "unchanged reference API", "");
 }
 
+scientific_request(seconds = 0, scenario = "solar") {
+    request("POST", "/api/scientific-world", "{\"protocol\":1,\"scenario\":\"" + scenario + "\",\"tick\":4,\"orbit_seconds\":" + $seconds + "}", "Content-Type: application/json\r\n");
+    : STATUS;
+}
+scientific_checks() {
+    world("solar", 4);
+    ref = BODY;
+    h_check(scientific_request(0) == 200, "scientific J2000", BODY);
+    sci = BODY.json("orbital") || "";
+    h_check((sci.json("model") || "") == "\"jpl-table1-j2000\"" && ((sci.json("jd_tdb") || "0").float() || 0.0) == 2451545.0, "J2000 epoch", sci);
+    h_check(#((sci.json("states") || "[]").json_items()) == 10 && #((sci.json("distances") || "[]").json_items()) == 45, "state and pair counts", "");
+    earth = orbital_item(sci, 103);
+    h_check((earth.json("source") || "") == "\"earth_moon_barycenter\"" && ((earth.json("speed_km_s") || "0").float() || 0.0) > 29.0, "Earth barycenter and velocity", earth);
+    h_check((BODY.json("telemetry") || "") == (ref.json("telemetry") || "") && (BODY.json("missions") || "") == (ref.json("missions") || ""), "scientific clock independent", "");
+    initial = BODY;
+    scientific_request(0);
+    h_check(BODY == initial, "scientific deterministic", "");
+    h_check(scientific_request(-86400) == 200 && BODY != initial, "before J2000", $STATUS);
+    h_check(scientific_request(-6311390401) == 400, "before model interval", $STATUS);
+    h_check(scientific_request(1609416000) == 400, "after model interval", $STATUS);
+    h_check(scientific_request(0, "aster") == 400, "scientific solar only", $STATUS);
+    h_check(world("solar", 4) == 200 && BODY == ref, "reference unchanged after scientific mode", "");
+}
 main() {
     h_begin("Visual HTTP");
     SERVER = H_TEMP + "/visual-server";
@@ -175,6 +198,7 @@ main() {
     local_only_and_routes();
     options();
     orbital_checks();
+    scientific_checks();
     vs_stop();
     h_end();
 }

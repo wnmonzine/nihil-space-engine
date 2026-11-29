@@ -7,3 +7,5 @@
 #viewport .overlay,#viewport .camera,#viewport .legend,#viewport #render-error{z-index:2}
 
 .orbital-controls{border-color:#305a61}.orbital-controls .tick strong{font-size:23px}.orbital-controls label{align-self:center}.orbital-controls .actions{align-items:center}
+
+#astro-date{max-width:220px}#science-note{letter-spacing:0;line-height:1.5}#distance-target{max-width:100%}

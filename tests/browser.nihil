@@ -122,6 +122,31 @@ orbital_browser() {
     expect("return to reference view", text_is("#orbit-time", "Reference"));
 }
 
+scientific_browser() {
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open scientific controls", "");
+    expect("scientific page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    click("#science-j2000");
+    expect("scientific mode enabled", text_is("#scientific-status", "JPL / TDB"));
+    expect("J2000 calendar", "document.querySelector('#astro-date').value.startsWith('2000-01-01T12:00')");
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
+    expect("barycenter explicitly named", text_has("#detail", "earth_moon_barycenter"));
+    expect("scientific orbital speed", text_has("#detail", "Orbital speed"));
+    expect("native body pair distance", "document.querySelector('#distance-target')?.options.length===9");
+    click("#overview");
+    shot("scientific-j2000");
+    choose("#display-scale", "real");
+    click("#focus");
+    br_frames();
+    expect("real scale renders without error", "document.querySelector('#render-error').hidden");
+    shot("scientific-real-scale-earth");
+    choose("#display-scale", "graphic");
+    choose("#astro-date", "2023-02-25T00:00");
+    click("#science-apply");
+    expect("selected astronomical date", "document.querySelector('#orbit-time').dataset.seconds === '730555200'");
+    expect("scientific clock independent", text_is("#tick", "0000"));
+    click("#orbit-reset");
+    expect("scientific reset", text_is("#scientific-status", "Off"));
+}
 shot(name = "") {
     br_frames();
     path = SHOTS + "/" + name + ".png";
@@ -175,6 +200,7 @@ main() {
     shot("aster-mission-control");
     focus_labels();
     orbital_browser();
+    scientific_browser();
 
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }

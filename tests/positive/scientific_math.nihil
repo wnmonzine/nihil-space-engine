@@ -1,0 +1,15 @@
+@ "../../src/domain/scientific_orbits.nihil";
+{
+    !sci_valid(0) || !sci_valid(SCI_MIN_SECONDS) || sci_valid(SCI_MIN_SECONDS - 1) || sci_valid(SCI_MAX_SECONDS + 1) { :: 1; }
+    el = sci_elements(103, 0);
+    absolute_float(el.a_km / SCI_AU_KM - 1.00000261) > 0.000000001 || absolute_float(el.mean_deg - (-2.47311027)) > 0.000000001 { :: 2; }
+    p = sci_position(103, 0);
+    p.x_km() >= 0.0 || p.y_km() <= 0.0 || p.distance_km(POSITION3()) < 145000000.0 || p.distance_km(POSITION3()) > 150000000.0 { :: 3; }
+    v = sci_velocity(103, 0);
+    speed = v.distance_km(POSITION3());
+    speed < 29.0 || speed > 32.0 { :: 4; }
+    p.distance_km(sci_position(103, 86400)) < 2000000.0 { :: 5; }
+    mercury = sci_elements(101, 0);
+    absolute_float(mercury.argument_deg - 29.12703035) > 0.000000001 { :: 6; }
+    >> "scientific math ok\n";
+}
