@@ -71,7 +71,7 @@ jobs:
       - name: Install observation-derived texture pack for graphical verification
         if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
         shell: bash
-        run: bash toolchain/install-textures.sh
+        run: bash toolchain/install-textures.sh --ultra
       - name: Run native visual HTTP integration tests
         shell: bash
         run: |
@@ -91,11 +91,13 @@ jobs:
           "$NIHILC" tests/browser.nihil build/test-browser
           build/test-browser
       - name: Upload browser screenshots
-        if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
+        if: always() && matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: visual-engine-screenshots-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/screenshots/*.png
+          path: |
+            build/screenshots/*.png
+            build/screenshots/render-metrics.json
           if-no-files-found: error
           retention-days: 30
       - name: Upload offline texture pack with attribution
@@ -107,7 +109,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Compare native scientific vectors against NASA JPL Horizons
-        if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
+        if: always() && matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
         shell: bash
         run: |
           mkdir -p build/horizons

@@ -25,7 +25,7 @@ export async function initAssets(){
  try{const r=await fetch('/textures/manifest.json',{cache:'no-store'});if(!r.ok)throw Error('manifest');const list=await r.json();for(const file of list.files??[])available.add(file);}catch{}
  ready=true;
 }
-export function assetStatus(){return {ready,available:available.size,loaded:[...cache.values()].filter(x=>x.texture).length,failed:failed.size,high:high?.file??null};}
+export function assetStatus(){const base=[...cache.values()].filter(x=>x.texture),extra=high?[...high.slot.values()].filter(x=>x.texture):[];const bytes=[...base,...extra].reduce((sum,e)=>sum+Math.ceil(e.texture.image.width*e.texture.image.height*4*4/3),0);return {ready,available:available.size,loaded:base.length,failed:failed.size,high:extra.length?high.file:null,bytes};}
 export function baseMap(body,renderer,radar=false){
  const name=names[body.name];if(!name)return null;
  return load(radar&&name==='venus'?'venus-radar.jpg':name+'.jpg',renderer);
@@ -33,9 +33,9 @@ export function baseMap(body,renderer,radar=false){
 export function skyMap(renderer){const t=load('stars.jpg',renderer);if(t)t.mapping=THREE.EquirectangularReflectionMapping;return t;}
 export function sharedSphere(){return geometries[1];}
 export function isSharedGeometry(g){return geometries.includes(g);}
-export function setLod(root,camera,height,quality){
+export function setLod(root,camera,height,quality,focused=false){
  const radius=root.userData.radius||1,dist=Math.max(1e-12,camera.position.distanceTo(root.position)),px=radius/dist*height/(2*Math.tan(camera.fov*Math.PI/360));
- const index=quality==='low'?0:px>110?2:px>24?1:0;
+ const index=quality==='low'?0:focused||px>110?2:px>24?1:0;
  const g=geometries[index];for(const mesh of root.userData.spheres??[])if(mesh.geometry!==g)mesh.geometry=g;
  root.userData.lod=index;
 }
@@ -72,7 +72,7 @@ export function createBody(body,fallback){
 export function refreshBodies(roots,renderer,sun,selected,focused,quality,radar){
  const candidate=focused&&quality==='ultra'?roots.find(r=>r.userData.key===selected&&names[r.userData.body?.name]):null;
  const wanted=candidate&&!((candidate.userData.body.name==='Venus')&&radar)?names[candidate.userData.body.name]+'-hi.jpg':null;
- if(high&&high.file!==wanted){if(high.owner)high.owner.userData.surface.material.map=high.owner.userData.base??high.owner.userData.fallback;for(const e of high.slot.values())e.texture?.dispose();high.slot.clear();high=null;}
+ if(high&&high.file!==wanted){if(high.owner){high.owner.userData.surface.material.map=high.owner.userData.base??high.owner.userData.fallback;high.owner.userData.surface.material.needsUpdate=true;}for(const e of high.slot.values())e.texture?.dispose();high.slot.clear();high=null;}
  if(wanted&&available.has(wanted)&&!high)high={file:wanted,owner:candidate,slot:new Map()};
  const hi=high?load(high.file,renderer,high.slot):null;if(high)high.owner=candidate;
  for(const root of roots){

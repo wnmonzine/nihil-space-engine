@@ -142,7 +142,7 @@ function updateLabels(){
  }
 }
 function planetTexture(b){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const c=canvas.getContext('2d');const base=new THREE.Color(colors[b.name]||0x91a2b0);c.fillStyle=base.getStyle();c.fillRect(0,0,256,128);let seed=b.id;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};if(b.family==='gas_giant'||b.family==='ice_giant'){for(let y=0;y<128;y+=4){c.fillStyle=rand()>.5?'#ffffff':'#473c32';c.globalAlpha=.04+rand()*.18;c.fillRect(0,y,256,4);}}else{for(let i=0;i<240;i++){c.fillStyle=(b.name==='Earth'||b.name==='Nysa')?'#5d9164':rand()>.5?'#ffffff':'#302c2a';c.globalAlpha=.08+rand()*.24;c.beginPath();c.ellipse(rand()*256,rand()*128,2+rand()*13,1+rand()*6,rand()*6.28,0,Math.PI*2);c.fill();}}c.globalAlpha=1;const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;return t;}
-let geometryBuilds=0, frameCount=0;
+let geometryBuilds=0, frameCount=0, frameTimes=[], lastFrame=0;
 function disposeRoot(root){root.traverse(o=>{if(o.geometry&&!isSharedGeometry(o.geometry))o.geometry.dispose();if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.dispose();}});root.userData.fallback?.dispose();view.group.remove(root);}
 function disposeGroup(){releaseHigh();for(const root of objects.values())disposeRoot(root);for(const line of view.paths.values())disposeRoot(line);view.paths.clear();objects.clear();view.labels.clear();view.labelLayer.replaceChildren();}
 function setPath(key,points){
@@ -155,10 +155,11 @@ function refreshRendering(){
  const roots=[...objects.values()],sun=roots.find(r=>r.userData.body?.kind==='star')?.position??new THREE.Vector3();
  view.light.position.copy(sun);
  const quality=$('render-quality').value,radar=$('venus-radar').checked;
+ const now=performance.now();if(lastFrame&&now-lastFrame<5000){frameTimes.push(now-lastFrame);if(frameTimes.length>120)frameTimes.shift();}lastFrame=now;
  refreshBodies(roots,view.renderer,sun,selected,view.focused,quality,radar);
- for(const root of roots)if(root.userData.body)setLod(root,view.camera,view.renderer.domElement.clientHeight,quality);
+ for(const root of roots)if(root.userData.body)setLod(root,view.camera,view.renderer.domElement.clientHeight,quality,view.focused&&root.userData.key===selected);
  const sky=skyMap(view.renderer);if(sky&&data?.summary.scenario==='solar'){if(view.scene.background!==sky)view.scene.background=sky;view.starPoints.visible=false;}else{view.scene.background=null;view.starPoints.visible=true;}
- if(frameCount++%12===0){const a=assetStatus(),chosen=objects.get(selected)?.userData;const status=$('texture-status');status.textContent=!a.ready?'Loading catalog':a.available===0?'Procedural fallback · install texture pack':a.loaded+' local maps · '+(a.failed?'decode errors: '+a.failed:'offline');status.dataset.available=String(a.available);status.dataset.loaded=String(a.loaded);status.dataset.failed=String(a.failed);status.dataset.builds=String(geometryBuilds);status.dataset.lod=String(chosen?.lod??'');status.dataset.source=chosen?.source??'';status.dataset.high=a.high??'';}
+ if(frameCount++%12===0){const a=assetStatus(),chosen=objects.get(selected)?.userData;const status=$('texture-status');status.textContent=!a.ready?'Loading catalog':a.available===0?'Procedural fallback · install texture pack':a.loaded+' local maps · '+(a.failed?'decode errors: '+a.failed:'offline');status.dataset.available=String(a.available);status.dataset.loaded=String(a.loaded);status.dataset.failed=String(a.failed);status.dataset.builds=String(geometryBuilds);status.dataset.lod=String(chosen?.lod??'');status.dataset.source=chosen?.source??'';status.dataset.high=a.high??'';status.dataset.textureBytes=String(a.bytes);status.dataset.gpuTextures=String(view.renderer.info.memory.textures);status.dataset.gpuGeometries=String(view.renderer.info.memory.geometries);status.dataset.drawCalls=String(view.renderer.info.render.calls);status.dataset.frameSamples=String(frameTimes.length);status.dataset.meanFrameMs=String(frameTimes.length?frameTimes.reduce((s,t)=>s+t,0)/frameTimes.length:0);status.dataset.shaderErrors=String((view.renderer.info.programs??[]).filter(p=>p.diagnostics?.runnable===false).length);status.dataset.glError=String(view.renderer.getContext().getError());}
 }
 function updateScene(){
  const previous=objects.get(selected)?.position.clone();

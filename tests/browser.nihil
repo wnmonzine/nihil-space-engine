@@ -177,7 +177,7 @@ realistic_browser() {
     expect("realistic page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     local = H_ROOT + "/web/textures/moon.jpg";
     local.is_file() {
-        expect("local image pack decoded", "Number(document.querySelector('#texture-status').dataset.loaded)>=15 && document.querySelector('#texture-status').dataset.failed==='0'", 90000);
+        expect("local image pack decoded", "Number(document.querySelector('#texture-status').dataset.loaded)>=14 && document.querySelector('#texture-status').dataset.failed==='0'", 90000);
     } || {
         expect("offline procedural fallback", text_has("#texture-status", "Procedural fallback"), 20000);
     }
@@ -196,14 +196,41 @@ realistic_browser() {
     choose("#render-quality", "low");
     expect("low geometry LOD", "document.querySelector('#texture-status').dataset.lod==='0'");
     choose("#render-quality", "auto");
-    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Saturn')?.click()");
-    shot("realistic-saturn");
-    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Moon')?.click()");
-    local.is_file() { expect("NASA lunar map", "document.querySelector('#texture-status').dataset.source==='NASA SVS'"); }
-    shot("realistic-moon");
+    ["Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Moon"] : name {
+        br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='" + name + "')?.click()");
+        expect("focus " + name, text_is("#selected-name", name));
+        source = "Solar System Scope";
+        name == "Moon" { source = "NASA SVS"; }
+        local.is_file() { expect("observation map " + name, "document.querySelector('#texture-status').dataset.source==='" + source + "'"); }
+        shot("realistic-" + name);
+    }
     br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Venus')?.click();document.querySelector('#venus-radar').click()");
-    local.is_file() { expect("JPL USGS radar map", "document.querySelector('#texture-status').dataset.source==='JPL/USGS radar'"); }
+    local.is_file() { expect("JPL USGS radar map", "document.querySelector('#texture-status').dataset.source==='JPL/USGS radar' && document.querySelector('#texture-status').dataset.loaded==='15'"); }
     shot("realistic-venus-radar");
+    br_eval("document.querySelector('#venus-radar').click();[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
+    high = H_ROOT + "/web/textures/earth-hi.jpg";
+    high.is_file() {
+        choose("#render-quality", "ultra");
+        expect("ultra Earth map decoded", "document.querySelector('#texture-status').dataset.high==='earth-hi.jpg' && document.querySelector('#texture-status').dataset.source==='ultra'", 90000);
+        shot("realistic-earth-ultra");
+        choose("#render-quality", "auto");
+        expect("ultra released", "document.querySelector('#texture-status').dataset.high===''");
+    }
+    expect("renderer warmed", "Number(document.querySelector('#texture-status').dataset.frameSamples)>=30", 30000);
+    br_eval("window.__before={...document.querySelector('#texture-status').dataset}");
+    choose("#orbit-rate", "3600");
+    click("#orbit-play");
+    started = br_eval("Number(document.querySelector('#orbit-time').dataset.seconds)");
+    expect("stress playback advances", "Number(document.querySelector('#orbit-time').dataset.seconds)>=" + started + "+20*900", 60000);
+    click("#orbit-play");
+    br_frames();
+    expect("persistent body instance count", "document.querySelector('#texture-status').dataset.builds===window.__before.builds");
+    expect("bounded GPU resource counts", "(()=>{const d=document.querySelector('#texture-status').dataset;return Number(d.gpuTextures)<=Number(window.__before.gpuTextures)+1 && Number(d.gpuGeometries)<=Number(window.__before.gpuGeometries)+2})()");
+    expect("bounded estimated map memory", "Number(document.querySelector('#texture-status').dataset.textureBytes)<=256*1024*1024");
+    expect("shader and WebGL status", "document.querySelector('#texture-status').dataset.shaderErrors==='0' && document.querySelector('#texture-status').dataset.glError==='0'");
+    metrics = br_eval("JSON.stringify({...document.querySelector('#texture-status').dataset})");
+    >> "RENDER_METRICS " + metrics + "\n";
+    @>> (SHOTS + "/render-metrics.json"), metrics;
     expect("realistic WebGL remains available", "document.querySelector('#render-error').hidden");
 }
 
