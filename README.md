@@ -2,7 +2,7 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Status:** v1.0.0 release candidate in development (pending CI and maintainer approval).
+**Status:** v1.0.0 validated release candidate (merged; publication awaiting maintainer approval).
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
@@ -80,3 +80,7 @@ This is an independent community project, not an official Nihil distribution.
 ## License
 
 [MIT](LICENSE).
+
+## v1.0.0 validation
+
+[Functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403): 160/160 checks. [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672411): 3/3 harness tests, 36/36 configurations, 216 measured samples. See [release notes draft](docs/RELEASE-NOTES-1.0.0.md). No tag or release published.

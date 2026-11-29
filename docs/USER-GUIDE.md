@@ -1,4 +1,4 @@
-# User guide — v1.0.0 candidate
+# User guide — v1.0.0 validated candidate
 
 ## Requirements
 

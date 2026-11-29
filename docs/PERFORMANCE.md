@@ -68,3 +68,30 @@ Median wall time in ms (default / O0), peak RSS median in KiB (default / O0), la
 | checkpoint_roundtrip | 32 | 31.807 / 40.511 | 21588 / 21456 |
 
 Default had a lower median in 21 of 36 configurations and smaller executable size in all 36. At 1M iterations INT default was 2.09x faster than O0 and 2.44x faster than the FLOAT default workload; not a general claim about arithmetic. At 10k rows JSON roundtrip took 3.96x the wall time and 5.32x the peak RSS of the default native table roundtrip, despite different storage semantics. At 1024 records the linear baseline was faster than indexed access, which includes file I/O; no crossover established. At 128 ticks default simulation median was 22.015 ms and replay 31.130 ms; the mostly idle scenario does not measure a fully active fleet. The 32-tick checkpoint occupied 3147456 bytes. Prioritize compact checkpoint schemas, larger lookup workloads, and longer repeated runs before optimization. Only three measurements per mode on a shared runner; overlapping ranges and startup dominate many microbenchmarks. No statistically significant speedup, heap allocation rate, or universal language comparison is claimed. No production optimization applied.
+
+## v1.0.0 repeat measurement — 2026-11-29
+
+[Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672411), artifact 15310432115, ZIP SHA-256 6db9324f438542a1a6f8fd626693298bdd632b591bca8bb0a48ee9704117508f. 36/36 configurations, 216 samples; all checksums and min/median/max independently checked against raw samples. Same compiler digest and revision as v0.7.0, identical binary sizes for every configuration and mode. Checkout befcda727e67ec488d84c56e7fd076f5058b329b. Intel Xeon 6975P-C, 4 logical CPUs, 16078392 kB RAM, Linux 7.0.0-1018-aws, Python 3.12.3. Earlier runner AMD EPYC 7763. Different hardware prevents causal speedup or regression claims. Default lower median in 32/36 and O0 in 34/36 cross-run comparisons; default beats O0 in 24/36 within new run. Largest workload median wall milliseconds (v0.7.0 default / O0 -> v1.0.0 default / O0):
+
+| Case | v0.7.0 default | v0.7.0 O0 | v1.0.0 default | v1.0.0 O0 |
+|---|---:|---:|---:|---:|
+| int | 2.061 | 4.313 | 1.125 | 2.692 |
+| float | 5.037 | 5.605 | 2.966 | 3.124 |
+| list | 3.806 | 3.776 | 2.499 | 2.176 |
+| array | 2.118 | 2.026 | 1.482 | 1.216 |
+| map | 9.439 | 11.720 | 5.673 | 6.900 |
+| allocation | 2.962 | 2.732 | 2.134 | 1.434 |
+| concrete_dispatch | 3.441 | 3.463 | 1.740 | 1.857 |
+| polymorphic_dispatch | 3.829 | 3.127 | 1.862 | 2.646 |
+| mixed_dispatch | 3.301 | 3.336 | 1.849 | 2.149 |
+| native_queries | 3.879 | 2.945 | 2.481 | 2.013 |
+| table_roundtrip | 7.348 | 8.243 | 3.108 | 4.583 |
+| json_roundtrip | 29.120 | 38.338 | 20.480 | 25.077 |
+| linear_lookup | 2.061 | 2.408 | 1.035 | 2.281 |
+| hash_cold_index | 3.317 | 2.877 | 1.576 | 1.563 |
+| hash_warm_index | 2.736 | 5.771 | 2.858 | 1.513 |
+| simulation | 22.015 | 24.707 | 12.303 | 16.297 |
+| replay | 31.130 | 34.502 | 20.834 | 23.830 |
+| checkpoint_roundtrip | 31.807 | 40.511 | 22.506 | 24.511 |
+
+Default peak RSS medians unchanged in 34/36 configurations; checkpoint 4 ticks 9856 -> 9984 KiB, 32 ticks 21588 -> 21584 KiB. Native workload suite does not benchmark Python CLI overhead. No performance SLA or statistically significant improvement claimed. Artifact retention 30 days.

@@ -1,4 +1,4 @@
-# Compatibility policy — v1.0.0 candidate
+# Compatibility policy — v1.0.0 validated candidate
 
 This policy takes effect if the candidate passes validation and the maintainer approves release. Semantic versioning applies to the documented public CLI subcommands/options, noninteractive exit codes, scenario identifiers, telemetry schema and checkpoint schema/scenario version. Patch versions fix compatible defects; minor versions add backwards-compatible features; breaking public changes require a major version and migration notes. Consumers should tolerate additive JSON fields, not changes to existing field meanings. Exact native JSON whitespace and diagnostic wording are not public contracts. Internal models, method signatures, worker protocol and benchmark timing are not stable public API.
 

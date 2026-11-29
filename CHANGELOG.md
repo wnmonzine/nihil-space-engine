@@ -1,9 +1,9 @@
 # Changelog
 
-## 1.0.0 — release candidate (unreleased)
+## 1.0.0 — validated release candidate (unreleased)
 - Add unified CLI, built-in scenario selection, interactive replay-based shell, native Save/Load and versioned telemetry export.
 - Add structured error handling, overwrite protection and compatibility/user/developer guides.
-- Preserve 70 native probes and benchmark suite; add two native probes and eight black-box CLI integration tests per compiler mode. CI pending; no release/tag published.
+- Preserve 70 native probes and benchmark suite; add two native probes and eight black-box CLI integration tests per compiler mode. [Functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403): 160/160; [benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672411): 3/3 harness tests, 36/36 configurations. Merged PR #9. No release/tag published.
 
 ## 0.7.0 — performance milestone
 - Add 18 native benchmark workloads with two scales and paired default/O0 execution.

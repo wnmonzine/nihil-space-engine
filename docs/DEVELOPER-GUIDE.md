@@ -1,4 +1,4 @@
-# Developer guide — v1.0.0 candidate
+# Developer guide — v1.0.0 validated candidate
 
 Read AGENTS.md, ARCHITECTURE.md, LANGUAGE-COVERAGE.md and the pinned upstream SPEC.md before edits. Native domain, simulation, persistence, builder and telemetry remain authoritative; space_engine.py only parses terminal input, manages temporary files, invokes the native executable and publishes output. src/cli.nihil reads request.json in its working directory and writes a single CLI_RESULT JSON line. The private protocol-v1 request identifies operation (run/save/telemetry), scenario, horizon, source presence/format and output format. The optional input file is checkpoint.input; outputs are checkpoint.output or telemetry.output. No arbitrary user path or shell evaluation in native requests. The CLI adapter uses a separate directory per operation, so no residual file can be mistaken for a new result.
 
