@@ -13,4 +13,4 @@
 | 0.7.0 | Performance | Repeatable benchmarks with compiler and machine metadata |
 | 1.0.0 | Stable | Documented CLI, tested scenarios, compatibility policy |
 
-Milestones 0.0.1 and 0.0.2 are complete. [Validation evidence](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482). v0.1.0 implementation is on a feature branch pending validation. Later versions are proposals, not promises.
+Milestones 0.0.1 and 0.0.2 are complete. [Validation evidence](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482). v0.1.0 is complete and merged. [Object model validation](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46216211278). Later versions are proposals, not promises.

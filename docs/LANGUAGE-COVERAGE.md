@@ -29,6 +29,8 @@ D = documented; V = verified by executed probe; U = unsupported per specificatio
 
 OOP additions are documented from v4.11. Verification: [CI run 46214199482](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482), commit aebbe2493776940d67c19ac302793c95ed83fa8c, Linux x86_64, 14/14 default and 14/14 O0. Compiler SHA-256: 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. MAP subtyping, optional arguments, persistence, full aggregate lifecycle and query dispatch remain follow-up coverage.
 
-## v0.1.0 domain coverage (pending CI)
+## v0.1.0 domain coverage (verified)
+
+[CI run 46216211278](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46216211278) verified 22/22 probes in each mode (44/44 total), commit 4c18808ae410b2b32a529320c900b86747ce632c, pinned compiler revision bc29d94d85066f239442179a10a6f4abebb2a6ae, Linux x86_64. Both jobs reported compiler SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df.
 
 Additional probes exercise multi-level abstract dispatch, file inclusion, typed LIST ownership and lifecycle, resource invariants and domain-specific compile-time errors. Full physical deletion, persistence and MAP subtyping remain unverified.

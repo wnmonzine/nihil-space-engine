@@ -1,6 +1,6 @@
 # Object model — v0.1.0
 
-Status: implemented on feature branch; pending CI execution. All source modules are native Nihil.
+Status: implemented and merged; [CI verified 44/44 checks](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46216211278). All source modules are native Nihil.
 
 ## Hierarchies
 

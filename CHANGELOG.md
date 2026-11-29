@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.1.0 — unreleased
+## 0.1.0 — object model milestone
 - Add native abstract entity and component hierarchies, ships, rovers, batteries, fuel tanks, engines and sensors.
 - Add bounded resources, ownership registry, transfer and cascade retirement.
-- Add terminal demo and domain regression probes. CI validation pending.
+- Add terminal demo and domain regression probes. All 44 checks passed in [CI run 46216211278](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46216211278); merged PR #2. No release/tag published.
 
 ## 0.0.2 — compiler validation milestone
 - Pin upstream compiler source revision and build stage 1 in Linux CI.
