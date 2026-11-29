@@ -86,10 +86,10 @@ function createScene(){
  let lastWidth=0,lastHeight=0;
  const observer=new ResizeObserver(()=>{const w=host.clientWidth,h=Math.max(1,host.clientHeight);if(w===lastWidth&&h===lastHeight)return;lastWidth=w;lastHeight=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(view){view.dirty=true;view.labelsDirty=true;}});observer.observe(host);
  const ray=new THREE.Raycaster();let down=null;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const hit=ray.intersectObjects(group.children,true).find(h=>{let o=h.object;while(o&&o!==group){if(o.userData.key)return true;o=o.parent;}return false;});if(hit){let o=hit.object;while(o&&!o.userData.key)o=o.parent;if(o)select(o.userData.key,true);}});
- renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(view){view.glError=renderer.getContext().CONTEXT_LOST_WEBGL;$('texture-status').dataset.glError=String(view.glError);}});
- renderer.domElement.addEventListener('webglcontextrestored',()=>{if(view){view.dirty=true;view.lastGlCheck=null;}});
+ renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(view){view.contextLost=true;view.glFence=null;view.glError=renderer.getContext().CONTEXT_LOST_WEBGL;$('texture-status').dataset.glError=String(view.glError);}});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{if(view){view.contextLost=false;view.dirty=true;view.lastGlCheck=null;view.glPending=true;}});
  renderer.setAnimationLoop(now=>{if(view)renderFrame(now);});
- return {renderer,scene,camera,controls,group,labelLayer,labels:new Map(),focused:false,light,starPoints,paths:new Map(),scenario:null,budget:new RenderBudget(),gpu:gpuInfo(renderer),dirty:true,labelsDirty:true,materialKey:'',lastStats:0,transition:null,shaderErrors:0,glError:0,lastGlCheck:null,glChecks:0,glPending:false};
+ return {renderer,scene,camera,controls,group,labelLayer,labels:new Map(),focused:false,light,starPoints,paths:new Map(),scenario:null,budget:new RenderBudget(),gpu:gpuInfo(renderer),dirty:true,labelsDirty:true,materialKey:'',lastStats:0,transition:null,shaderErrors:0,glError:0,lastGlCheck:null,glChecks:0,glPending:false,glFence:null,contextLost:false};
 }
 function scaled(v){if(realScale)return v.multiplyScalar(1/149597870.7);const len=v.length();return len?v.multiplyScalar(13*Math.log1p(len/100000)/len):v;}
 function visualRadius(b){if(realScale)return b.radius_km/149597870.7;return b.kind==='star'?5.8:Math.max(.75,Math.min(3.6,Math.pow(b.radius_km/6371,.45)*1.35));}
@@ -216,7 +216,28 @@ function advanceInterpolation(now){
  if(alpha>=1)view.transition=null;
  view.dirty=true;view.labelsDirty=true;return true;
 }
+// Poll a fence before submitting another frame, so getError is not queued
+// behind that frame. A fence is not proof that getError itself is free.
+function checkWebGL(now){
+ const gl=view.renderer.getContext();
+ if(view.contextLost)return;
+ const drain=()=>{timed('webglErrorCheck',()=>{for(let i=0;i<32;i++){const code=gl.getError();if(!code){view.glPending=false;break;}view.glError=code;}});view.lastGlCheck=now;view.glChecks++;const d=$('texture-status').dataset;d.glError=String(view.glError);d.glChecks=String(view.glChecks);};
+ if(strictWebGL){if(view.glPending)drain();return;}
+ if(view.glFence){
+  const state=timed('webglFencePoll',()=>gl.clientWaitSync(view.glFence,0,0));
+  if(state===gl.TIMEOUT_EXPIRED)return;
+  gl.deleteSync(view.glFence);view.glFence=null;
+  if(state===gl.WAIT_FAILED){view.glError=gl.INVALID_OPERATION;}
+  drain();return;
+ }
+ if(view.glPending&&(view.lastGlCheck===null||now-view.lastGlCheck>=1000)){
+  view.glFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  if(view.glFence){gl.flush();}else{drain();}
+ }
+}
 function renderFrame(now){
+ if(!strictWebGL)checkWebGL(now);
+ if(view.contextLost)return;
  const b=view.budget,quality=$('render-quality').value,adaptive=$('render-budget').value==='adaptive'&&quality!=='ultra';
  const moving=timed('interpolation',()=>advanceInterpolation(now)),cameraChanged=timed('camera',()=>view.controls.update());
  const key=[assetRevision(),selected,view.focused,quality,$('venus-radar').checked,view.scenario,geometryBuilds].join('|');
@@ -227,12 +248,7 @@ function renderFrame(now){
  if(draw){timed('lodAndMaterials',refreshRendering);timed('webglSubmit',()=>view.renderer.render(view.scene,view.camera));view.dirty=false;
   view.shaderErrors=Math.max(view.shaderErrors,(view.renderer.info.programs??[]).filter(p=>p.diagnostics?.runnable===false).length);
   view.glPending=true;
- }
- // Drain pending errors on the first draw, periodically even after drawing stops,
- // and after every draw in strict browser tests. Error state stays latched.
- if(view.glPending&&(strictWebGL||view.lastGlCheck===null||now-view.lastGlCheck>=1000)){
-  timed('webglErrorCheck',()=>{const gl=view.renderer.getContext();for(let i=0;i<32;i++){const code=gl.getError();if(!code){view.glPending=false;break;}view.glError=code;} });
-  view.lastGlCheck=now;view.glChecks++;$('texture-status').dataset.glError=String(view.glError);$('texture-status').dataset.glChecks=String(view.glChecks);
+  if(strictWebGL)checkWebGL(now);
  }
  if(view.labelsDirty||cameraChanged||moving){timed('labels',updateLabels);view.labelsDirty=false;}
  const oldLevel=b.level;b.sample(now,draw,adaptive);if(oldLevel!==b.level)view.dirty=true;
