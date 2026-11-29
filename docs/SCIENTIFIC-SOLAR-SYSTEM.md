@@ -28,3 +28,7 @@ Independent validation: tests/horizons.nihil requests real vectors via the offic
 | Neptune system | 1099195.27 | 1229884.85 | 16.113 | 15.822 |
 
 Euclidean vector differences, not radial distance or scalar speed differences. Values rounded from the [comparison log](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225645/job/141428753052). [Original Horizons response archive](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225645/artifacts/15321516924) (CI artifact retention 30 days). Saturn has the largest observed position error; these results do not certify the entire interval or the Moon.
+
+## v2.4.0 regression
+
+[PR #24 Horizons log](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304313614/job/141476070659) passed 24/24; all 16 position/velocity comparisons reproduce the table above at the reported precision. Native model, epochs and thresholds are unchanged. Rendering interpolation is not an ephemeris. [Raw-response artifact metadata](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304313614/artifacts/15327427380); no independent reprocessing of the archive in release preparation.

@@ -1,8 +1,12 @@
-# Validation — v2.3.0
+# Validation — v2.4.0
+
+The integrated feature head `a7ea876671772c200f13e0638de6365071d165f4` passed [PR functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304313614), [push CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304309147) and [native benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304313533); merged as `78a7878220647bde8302410d25c337dd49d229db` in PR #24. The PR functional run passed 1,470 checks: 444 native probes (74 × 6), 300 CLI (50 × 6), 404 HTTP (67 × 4 + 68 × 2 with the texture pack), 256 browser (128 × 2), 42 paired browser benchmark checks (21 × 2), and 24 Horizons checks. Native benchmarks passed 32 harness checks and 72 configurations across Linux x86_64 and macOS arm64. Compiler: Nihil 4.20.0, revision `eba21d5e3a80df3fa4ee778c87cb43039e17204f`. These are pre-version-bump results; [feature post-merge CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304688124) and fresh release-preparation CI must pass before publication.
+
+See [full validation report](../docs/VALIDATION-2.4.0.md) for scientific numbers, paired rendering measurements and artifact links. Install optional pinned maps before graphics tests. Prior results follow.
 
 [PR #21 functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225645): 1,264 checks (74 native probes, 50 CLI and 62 HTTP checks per platform/mode across six jobs; 62 browser checks each on Linux x86_64 and macOS arm64; 24 Horizons checks, including 16 position/velocity comparisons and eight epoch counts). [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225654): 32 harness checks and 72 configurations across Linux x86_64 and macOS arm64. [Post-merge main CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46290771493) passed. These results apply to scientific integration commit `1f3ba1973c4c15e6c2d10be7af45b56239a0944f` and its tested PR head; the release version bump is subject to a fresh CI run.
 
-Run `nihil run tests/browser.nihil` with Chrome on the two supported browser platforms; run `nihil run tests/horizons.nihil` with curl and internet for independent NASA JPL validation. See SCIENTIFIC-SOLAR-SYSTEM.md under docs for accuracy limits.
+Run `nihil run tests/browser.nihil` with Chrome on the two supported browser platforms; run `nihil run tests/horizons.nihil` with curl and internet for independent NSA JPL validation. See SCIENTIFIC-SOLAR-SYSTEM.md under docs for accuracy limits.
 
 ## Historical results
 

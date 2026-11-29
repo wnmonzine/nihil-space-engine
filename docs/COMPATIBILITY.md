@@ -1,4 +1,4 @@
-# Compatibility policy — v2.3.0
+# Compatibility policy — v2.4.0
 
 This policy covers published versions and validated public interfaces. Semantic versioning applies to the documented public CLI subcommands/options, noninteractive exit codes, scenario identifiers, telemetry schema and checkpoint schema/scenario version. Patch versions fix compatible defects; minor versions add backwards-compatible features; breaking public changes require a major version and migration notes. Consumers should tolerate additive JSON fields, not changes to existing field meanings. Exact native JSON whitespace and diagnostic wording are not public contracts. Internal models, method signatures, worker protocol and benchmark timing are not stable public API.
 
@@ -19,3 +19,7 @@ The CLI is a native program: `python3 space_engine.py ARGS` becomes `./space-eng
 ## v2.3.0
 
 Additive POST /api/orbital-world and /api/scientific-world endpoints preserve /api/world and checkpoint schema 1. Scientific time is signed elapsed seconds from J2000 TDB, within 1800–2050; schematic time remains nonnegative. No UTC conversion or accuracy guarantee outside measured epochs. No operational mission or spacecraft dynamics are changed by the astronomical clock.
+
+## v2.4.0
+
+Local allowlisted texture routes and manifest are additive. Existing API protocol/schema 1, checkpoint/scenario 1 and CLI commands are preserved. Version output changes to 2.4.0. Textures have independent licenses; optional setup requires internet or an offline copy. Rendering diagnostics and quality controls are not stable API, no FPS SLA. Scientific precision and time-scale limitations remain unchanged.

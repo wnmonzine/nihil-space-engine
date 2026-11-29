@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.4.0 — realistic rendering candidate (unreleased)
-- Add adaptive 60 FPS target, render-on-demand, projected-size material/effect LOD, presentation-only interpolation, live GPU diagnostics and paired comparison against the previous PR revision (pending CI).
-- Add licensed local observation-derived planetary maps, cloud/night/atmosphere/ring layers, solar lighting, shared texture cache and persistent meshes with geometry LOD. Optional offline pack installer and native browser/HTTP verification. Pending CI.
+## 2.4.0 — realistic rendering engine (release preparation)
+- Add adaptive 60 FPS target, render-on-demand, projected-size material/effect LOD, presentation-only interpolation, live GPU diagnostics and paired comparison against the previous PR revision (verified in PR #24).
+- Add licensed local observation-derived planetary maps, cloud/night/atmosphere/ring layers, solar lighting, shared texture cache and persistent meshes with geometry LOD. Optional offline pack installer and native browser/HTTP verification. See [validation report](docs/VALIDATION-2.4.0.md) and [release notes](docs/RELEASE-NOTES-2.4.0.md).
 
 ## 2.3.0 — scientific solar system
 - Preserve scenario, scale and date controls during orbital playback and keep the distance selector stable across updates. Queue a scenario change during an active request. Add native browser regression (PR #23).
