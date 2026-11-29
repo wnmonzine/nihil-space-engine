@@ -1,6 +1,6 @@
 # Release checklist
 
-- [ ] Bump `VERSION` in space_engine.py, the CHANGELOG heading and the README status.
+- [ ] Bump `VERSION` in space_engine.py and the expected version in tests/cli_integration.py, the CHANGELOG heading and the README status.
 - [ ] Write docs/RELEASE-NOTES-X.Y.Z.md with the CI evidence.
 - [ ] Functional CI passes on Linux x86_64, Linux arm64 and macOS arm64, both compiler modes.
 - [ ] Benchmark CI passes on Linux x86_64 and macOS arm64.
