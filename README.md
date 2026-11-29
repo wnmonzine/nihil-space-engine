@@ -2,11 +2,11 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Status:** v2.1.0 — native Nihil only, no npm: CLI, visual server, tests and benchmarks; Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.20.0.
+**Version:** v2.3.0 — Scientific Solar System. Native Nihil CLI, visual server, tests and benchmarks; Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.20.0. See [release notes](docs/RELEASE-NOTES-2.3.0.md).
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
-See [test instructions](tests/README.md) for the pinned compiler and validation suite. [Regression CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46260523614): 140/140 checks passed (70 default, 70 O0). [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46260523899): 3/3 harness tests, 36/36 paired configurations and 216 measured samples.
+See [test instructions](tests/README.md) for the pinned compiler and validation suite. [PR #21 functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225645): 1,264 checks (74 native probes, 50 CLI and 62 HTTP checks per platform/mode across six jobs; 62 browser checks each on Linux x86_64 and macOS arm64; 24 Horizons checks, including 16 position/velocity comparisons and eight epoch counts). [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225654): 32 harness checks and 72 configurations across Linux x86_64 and macOS arm64. [Post-merge main CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46290771493) passed. These results apply to scientific integration commit `1f3ba1973c4c15e6c2d10be7af45b56239a0944f` and its tested PR head; the release version bump is subject to a fresh CI run.
 
 The project uses five modeling principles: abstraction, encapsulation, inheritance, polymorphism and composition. It favors Nihil's native models, methods, typed collections and indexed records over simulated class systems.
 
@@ -16,7 +16,7 @@ The project uses five modeling principles: abstraction, encapsulation, inheritan
 nihil run src/visual_server.nihil            # --port N to change 8760
 ```
 
-Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python, Node.js or npm. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation. The v2.2.0 candidate adds [native orbital motion](docs/ORBITAL-ENGINE.md) (merged PR #20). The v2.3.0 candidate adds the [Scientific Solar System](docs/SCIENTIFIC-SOLAR-SYSTEM.md) with JPL date-based positions (pending CI).
+Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python, Node.js or npm. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation. The [orbital engine](docs/ORBITAL-ENGINE.md) and [Scientific Solar System](docs/SCIENTIFIC-SOLAR-SYSTEM.md) add independent orbital playback, JPL date-based approximate positions, velocities and distances. Select J2000 or Apply date, then Orbit play. The TDB calendar is not UTC; the Moon remains schematic.
 
 ## Command line
 
@@ -35,10 +35,11 @@ nihil src/space_engine.nihil space-engine          # build the CLI once (or: nih
 ## Tests and benchmarks
 
 ```bash
-nihil run tests/run.nihil                 # 72 native probes (NIHIL_O0=1: without optimizations)
+nihil run tests/run.nihil                 # 74 native probes (NIHIL_O0=1: without optimizations)
 nihil run tests/cli_integration.nihil     # the CLI, black-box
 nihil run tests/visual_http.nihil         # the visual HTTP server
 nihil run tests/browser.nihil             # the page in headless Chrome, over the DevTools protocol
+nihil run tests/horizons.nihil            # curl + internet; independent JPL comparison
 nihil run benchmarks/run.nihil --quick    # see docs/PERFORMANCE.md
 ```
 
@@ -97,4 +98,4 @@ This is an independent community project, not an official Nihil distribution.
 
 ## v1.0.0 validation
 
-[Functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403): 160/160 checks. [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672411): 3/3 harness tests, 36/36 configurations, 216 measured samples. See [release notes draft](docs/RELEASE-NOTES-1.0.0.md). No tag or release published.
+[Functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403): 160/160 checks. [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672411): 3/3 harness tests, 36/36 configurations, 216 measured samples. See [release notes draft](docs/RELEASE-NOTES-1.0.0.md). Historical v1.0.0 validation; see [published releases](https://github.com/wnmonzine/nihil-space-engine/releases).

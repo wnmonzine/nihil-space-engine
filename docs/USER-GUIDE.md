@@ -1,4 +1,4 @@
-# User guide — v2.0.0
+# User guide — v2.3.0
 
 ## Requirements
 
@@ -41,6 +41,12 @@ run TICK sets an absolute horizon; step N advances by N positive ticks. reset or
 
 ## Output and errors
 
-Successful run/save/load/telemetry commands print a JSON summary: protocol, ok, error, scenario, tick, vehicles, bodies, missions, events, snapshots. Telemetry writes schema_version 1, scenario, world_tick and a vehicles array of native TELEMETRY records. Position km, speed km/s, energy/battery joules, fuel grams; ticks in each vehicle record count successful movements, not elapsed world time. JSON is suitable for a future graphical client; no graphical or HTTP server is included. The shell prints JSON summaries too, with help/banner text. Noninteractive status 0 success, 1 operational error, 2 argument error, 130 interrupt. Errors use stderr. Do not use untrusted checkpoint files or binaries: parsing bounds, no authentication and no sandbox remain as documented in PERSISTENCE-ENGINE.md.
+Successful run/save/load/telemetry commands print a JSON summary: protocol, ok, error, scenario, tick, vehicles, bodies, missions, events, snapshots. Telemetry writes schema_version 1, scenario, world_tick and a vehicles array of native TELEMETRY records. Position km, speed km/s, energy/battery joules, fuel grams; ticks in each vehicle record count successful movements, not elapsed world time. JSON is consumed by the separate native visual server. The shell prints JSON summaries too, with help/banner text. Noninteractive status 0 success, 1 operational error, 2 argument error, 130 interrupt. Errors use stderr. Do not use untrusted checkpoint files or binaries: parsing bounds, no authentication and no sandbox remain as documented in PERSISTENCE-ENGINE.md.
 
 See COMPATIBILITY.md for stability boundaries and DEVELOPER-GUIDE.md for development instructions.
+
+## Scientific visual mode
+
+    nihil run src/visual_server.nihil
+
+Open http://127.0.0.1:8760. Select Solar System, use Apply date or J2000 and Orbit play; the astronomical clock does not advance operational ticks. Choose Graphic or Real scale, select a body and inspect native positions, velocities and distances. Calendar dates are TDB, not UTC. Earth is the Earth–Moon barycenter and the Moon remains schematic. Reference view restores the existing fixture. See SCIENTIFIC-SOLAR-SYSTEM.md.

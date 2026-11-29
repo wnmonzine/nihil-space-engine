@@ -7,13 +7,13 @@
 <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/controls/OrbitControls.js":"/vendor/OrbitControls.js"}}</script>
 </head>
 <body>
-<header><div class="brand"><span class="mark">◈</span><div><strong>NIHIL <span>SPACE ENGINE</span></strong><small>MISSION CONTROL / ORBITAL ENGINE</small></div></div><div class="connection" id="connection" role="status">CONNECTING</div></header>
+<header><div class="brand"><span class="mark">◈</span><div><strong>NIHIL <span>SPACE ENGINE</span></strong><small>MISSION CONTROL / v2.3.0</small></div></div><div class="connection" id="connection" role="status">CONNECTING</div></header>
 <main>
 <aside class="left panel"><div class="eyebrow">01 / NAVIGATION</div><h2>Universe</h2>
 <label for="scenario">Scenario</label><select id="scenario"><option value="solar">Solar System</option><option value="aster">Aster System · fictional</option></select>
 <div class="section-label">CELESTIAL CATALOG</div><div id="catalog" class="object-list"></div>
 <div class="section-label">FLEET</div><div id="fleet" class="object-list"></div>
-<div class="note">Reference or schematic Kepler orbit view. Distances, radii and vehicle markers are exaggerated; operational telemetry remains in the reference frame. Not an ephemeris.</div>
+<div class="note">Reference, schematic Kepler or approximate JPL scientific view. Graphic scale exaggerates bodies; real scale uses proportional distances and radii. Operational telemetry remains in the reference frame. Not a precision ephemeris.</div>
 </aside>
 <section class="center"><div id="viewport" aria-label="Interactive 3D universe"><div class="overlay"><span class="eyebrow">SYSTEM VIEW / 3D</span><strong id="view-title">Solar System</strong></div><div class="camera"><button id="overview">Overview</button><button id="focus">Focus selected</button></div><div id="render-error" role="alert" hidden></div><div class="legend">Drag to orbit · Scroll to zoom · Click an object</div></div>
 <div class="transport panel"><div class="tick"><span class="eyebrow">SIMULATION TIME</span><strong id="tick">0000</strong><small>SECONDS / FIXED TICK</small></div><div class="actions"><button id="reset">↺ Reset</button><button id="play" class="primary">▶ Play</button><button id="step">Step +1</button><label for="speed" class="sr">Playback interval</label><select id="speed"><option value="1000">1 tick/s</option><option value="500">2 ticks/s</option><option value="250">4 ticks/s</option></select></div><div class="seek"><label for="horizon">Jump to tick</label><input id="horizon" type="number" min="0" max="1000" value="0"><button id="jump">Go</button></div></div>
@@ -24,6 +24,6 @@
 <aside class="right panel"><div class="eyebrow">02 / INSPECTOR</div><h2 id="selected-name">Select an object</h2><div id="detail" class="detail"></div><div class="section-label">MISSION OBJECTIVES</div><div id="missions"></div></aside>
 <section class="events panel"><div class="event-heading"><div><div class="eyebrow">03 / EVENT STREAM</div><h2>Mission log</h2></div><span id="event-count">0 EVENTS</span></div><div class="event-table"><table><thead><tr><th>Tick</th><th>Vehicle</th><th>Event</th><th>Subject</th><th>Result</th></tr></thead><tbody id="events"></tbody></table></div></section>
 </main>
-<footer><span>NIHIL NATIVE HTTP / LOOPBACK</span><span>State reconstructed by native deterministic replay · Display scale is schematic</span></footer>
+<footer><span>NIHIL NATIVE HTTP / LOOPBACK</span><span>State reconstructed by native deterministic replay · Graphic or proportional scientific display scale</span></footer>
 <script type="module" src="/app.js"></script>
 </body></html>
