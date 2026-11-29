@@ -350,6 +350,16 @@ main() {
     h_check(br_eval("import('./render-budget.js').then(({RenderBudget})=>{const slow=new RenderBudget(),idle=new RenderBudget();for(let t=100;t<=5000;t+=300)slow.sample(t,true,true);for(let t=100;t<=5000;t+=50)idle.sample(t,t===100,true);const lowered=slow.level>0;slow.sample(5300,true,false);return lowered&&idle.level===0&&slow.level===0})") == "true", "adaptive budget handles sustained low FPS without degrading idle scenes", BR_EVAL_ERROR);
 
 
+    // Exercise the production fence path, not just strict per-draw checks.
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open normal WebGL monitor", "");
+    expect("normal monitor first check", "Number(document.querySelector('#texture-status').dataset.glChecks)>0", 30000);
+    br_eval("const c=document.querySelector('#viewport canvas');const gl=c.getContext('webgl2');gl.enable(0xdead);document.querySelector('#overview').click()");
+    expect("normal monitor latches injected INVALID_ENUM", "document.querySelector('#texture-status').dataset.glError==='1280'", 15000);
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/?strict-webgl=1"), "reopen strict monitor", "");
+    expect("strict monitor first check", "Number(document.querySelector('#texture-status').dataset.glChecks)>0", 30000);
+    br_eval("const c=document.querySelector('#viewport canvas');const gl=c.getContext('webgl2');gl.enable(0xdead);document.querySelector('#overview').click()");
+    expect("strict monitor latches injected INVALID_ENUM", "document.querySelector('#texture-status').dataset.glError==='1280'", 15000);
+
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }
     h_check(#BR_ERRORS == 0, "no page exceptions", errors);
