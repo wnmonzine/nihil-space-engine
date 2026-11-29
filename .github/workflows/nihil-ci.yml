@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   oop:
     name: oop (${{ matrix.os }}, ${{ matrix.optimization }})
@@ -68,10 +69,45 @@ jobs:
           mkdir -p build
           "$NIHILC" tests/cli_integration.nihil build/test-cli_integration
           build/test-cli_integration
+      - name: Restore pinned texture cache
+        if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
+        id: texture-cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: web/textures/
+          key: planetary-textures-v1-${{ runner.os }}-${{ hashFiles('toolchain/texture-pack.sha256') }}
+      - name: Seed cache from previously validated offline pack
+        if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm' && steps.texture-cache.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p web/textures
+          # Same repository, fixed successful PR #25 run; optional seed only.
+          # The installer below checks each file against versioned SHA-256 pins.
+          if ! gh run download 46305448562 --repo "$GITHUB_REPOSITORY" --name offline-textures-46305448562-1 --dir web/textures; then
+            echo "Previous artifact unavailable (possibly expired); installer will fetch missing files."
+          fi
       - name: Install observation-derived texture pack for graphical verification
         if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
         shell: bash
         run: bash toolchain/install-textures.sh --ultra
+      - name: Verify entire pinned texture pack before caching
+        if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd web/textures
+          shasum -a 256 -c ../../toolchain/texture-pack.sha256
+          test -s ATTRIBUTION.md
+          test -s SHA256SUMS
+      - name: Save verified texture cache
+        if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm' && steps.texture-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: web/textures/
+          key: ${{ steps.texture-cache.outputs.cache-primary-key }}
       - name: Run native visual HTTP integration tests
         shell: bash
         run: |

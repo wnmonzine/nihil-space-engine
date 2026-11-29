@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased motion corrections
+- Cache the verified texture pack in CI by platform and manifest hash, seed misses from the validated PR #25 artifact when available, and verify all pins before saving (pending CI).
 - Preserve complete directed axial rotations using native spin periods, animate graphic vehicle displacement from operational telemetry, open Solar at current date and add wall-clock real-time playback. Pending CI.
 
 ## 2.4.0 — realistic rendering engine (release preparation)
