@@ -1,6 +1,6 @@
 # Architecture
 
-Status: v0.1.0 domain implementation verified by CI. See [Object model](OBJECT-MODEL.md). The first engine is a deterministic CLI, not a physics-accurate simulator.
+Status: v0.1.0 verified; v0.2.0 universe implementation pending CI. See [Object model](OBJECT-MODEL.md). The first engine is a deterministic CLI, not a physics-accurate simulator.
 
 ## Layers
 - Domain: models and invariants; no terminal or file I/O in resource methods.
@@ -9,7 +9,7 @@ Status: v0.1.0 domain implementation verified by CI. See [Object model](OBJECT-M
 - Infrastructure: concrete typed table repositories and terminal adapter.
 
 ## Domain model
-SPACE_ENTITY (abstract kind/step contract) -> SPACE_VEHICLE -> SHIP / ROVER. CELESTIAL_BODY -> PLANET / STAR is a separate branch when required. COMPONENT (abstract kind/valid_spec contract) -> ENGINE / BATTERY / SENSOR / FUEL_TANK. A vehicle owns components via a typed collection managed by simulation/application code and explicit owner IDs, not nested record fields. Records currently support primitive fields, so model ownership is represented using keys and typed collections. Avoid pretending that a key alone enforces lifecycle: creation, transfer and removal rules belong to the owning service.
+SPACE_ENTITY (abstract kind/step contract) -> SPACE_VEHICLE -> SHIP / ROVER. SPACE_ENTITY -> CELESTIAL_BODY -> STAR / PLANET / MOON is the new celestial branch. SOLAR_SYSTEM, POSITION3, a typed LIST and an ID-to-slot MAP compose a system catalog. See [Solar catalog](SOLAR-CATALOG.md). COMPONENT (abstract kind/valid_spec contract) -> ENGINE / BATTERY / SENSOR / FUEL_TANK. A vehicle owns components via a typed collection managed by simulation/application code and explicit owner IDs, not nested record fields. Records currently support primitive fields, so model ownership is represented using keys and typed collections. Avoid pretending that a key alone enforces lifecycle: creation, transfer and removal rules belong to the owning service.
 
 Use integer IDs and explicit units (ticks, joules, grams, meters); use FLOAT for continuous quantities only when necessary. Fuel and energy never go below zero or exceed capacity. Each tick processes entities in a documented stable order. Polymorphic LISTs use abstract model types and concrete instances. Abstract globals are not allowed. Parent-typed serialization loses descendant fields: persist concrete model tables and a type registry if needed.
 

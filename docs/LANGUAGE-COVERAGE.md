@@ -34,3 +34,7 @@ OOP additions are documented from v4.11. Verification: [CI run 46214199482](http
 [CI run 46216211278](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46216211278) verified 22/22 probes in each mode (44/44 total), commit 4c18808ae410b2b32a529320c900b86747ce632c, pinned compiler revision bc29d94d85066f239442179a10a6f4abebb2a6ae, Linux x86_64. Both jobs reported compiler SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df.
 
 Additional probes exercise multi-level abstract dispatch, file inclusion, typed LIST ownership and lifecycle, resource invariants and domain-specific compile-time errors. Full physical deletion, persistence and MAP subtyping remain unverified.
+
+## v0.2.0 universe coverage (pending CI)
+
+New probes cover FLOAT geometry, physical bounds, MAP index lookup, LIST of abstract bodies, optional query first, method-based count/where/sort/sum and polymorphic dispatch across celestial and vehicle entities. MAP values are integer slots, not subtype records. No claims of verified execution until CI completes.

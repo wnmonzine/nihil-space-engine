@@ -1,0 +1,8 @@
+star
+true
+planet
+true
+moon
+true
+ship
+true

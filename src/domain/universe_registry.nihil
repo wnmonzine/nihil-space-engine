@@ -1,0 +1,43 @@
+@ "celestial.nihil";
+
+// One catalog per system: ordered LIST of bodies plus MAP (ID -> one-based slot).
+// Callers own the pair and must not mutate it except via these registry methods.
+SOLAR_SYSTEM = @[_id: INT(20); _name: STRING(32); _root: INT(20)];
+SOLAR_SYSTEM.system_id(s = SOLAR_SYSTEM()) { : s._id; }
+SOLAR_SYSTEM.system_name(s = SOLAR_SYSTEM()) { : s._name; }
+SOLAR_SYSTEM.root_id(s = SOLAR_SYSTEM()) { : s._root; }
+SOLAR_SYSTEM.valid_system(s = SOLAR_SYSTEM()) { : s._id > 0 && s._root > 0 && #s._name > 0 && #s._name <= 32; }
+
+catalog_slot(bodies = [CELESTIAL_BODY() ; *], slots = {0: 0}, id = 0) {
+    slot = slots[id] || 0;
+    slot <= 0 || slot > #bodies { : -1; }
+    bodies[slot - 1].entity_id() != id { : -1; }
+    : slot - 1;
+}
+register_body(system = SOLAR_SYSTEM(), bodies = [CELESTIAL_BODY() ; *], slots = {0: 0}, body = CELESTIAL_BODY()) {
+    !system.valid_system() || !body.valid_body() || body.system_id() != system.system_id() || slots.contains(body.entity_id()) { : false; }
+    body.kind() == "star" {
+        body.entity_id() != system.root_id() || #bodies != 0 { : false; }
+    } || {
+        body.entity_id() == system.root_id() { : false; }
+        parent_slot = catalog_slot(bodies, slots, body.primary_id());
+        parent_slot < 0 { : false; }
+        parent = bodies[parent_slot];
+        !parent.is_active() || parent.system_id() != system.system_id() { : false; }
+        body.kind() == "planet" && (parent.kind() != "star" || parent.entity_id() != system.root_id()) { : false; }
+        body.kind() == "moon" && parent.kind() != "planet" { : false; }
+        body.kind() != "planet" && body.kind() != "moon" { : false; }
+    }
+    bodies[] = body;
+    slots[body.entity_id()] = #bodies;
+    : true;
+}
+// Refuse retirement while active orbiting children remain. Retain tombstone and ID.
+retire_body(bodies = [CELESTIAL_BODY() ; *], slots = {0: 0}, id = 0) {
+    i = catalog_slot(bodies, slots, id);
+    i < 0 { : false; }
+    !bodies[i].is_active() { : false; }
+    bodies : b { b.is_active() && b.primary_id() == id { : false; } }
+    bodies[i].retire();
+    : true;
+}

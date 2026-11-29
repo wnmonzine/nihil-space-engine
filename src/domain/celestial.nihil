@@ -1,0 +1,52 @@
+@ "entities.nihil";
+@ "position.nihil";
+
+// A body belongs to one system. The primary ID is 0 only for its root star.
+// Physical units: kg, km, m/s^2, K, km and days, respectively.
+CELESTIAL_BODY = @[SPACE_ENTITY; _system: INT(20); _primary: INT(20); _mass: FLOAT(40); _radius: FLOAT(40); _gravity: FLOAT(40); _temperature: FLOAT(40); _orbit: FLOAT(40); _period: FLOAT(40); _x: FLOAT(40); _y: FLOAT(40); _z: FLOAT(40)];
+CELESTIAL_BODY.system_id(b = CELESTIAL_BODY()) { : b._system; }
+CELESTIAL_BODY.primary_id(b = CELESTIAL_BODY()) { : b._primary; }
+CELESTIAL_BODY.mass_kg(b = CELESTIAL_BODY()) { : b._mass; }
+CELESTIAL_BODY.radius_km(b = CELESTIAL_BODY()) { : b._radius; }
+CELESTIAL_BODY.gravity_mps2(b = CELESTIAL_BODY()) { : b._gravity; }
+CELESTIAL_BODY.temperature_k(b = CELESTIAL_BODY()) { : b._temperature; }
+CELESTIAL_BODY.orbit_km(b = CELESTIAL_BODY()) { : b._orbit; }
+CELESTIAL_BODY.period_days(b = CELESTIAL_BODY()) { : b._period; }
+CELESTIAL_BODY.position(b = CELESTIAL_BODY()) { : POSITION3(b._x, b._y, b._z); }
+CELESTIAL_BODY.family(b = CELESTIAL_BODY()) { ... : ""; }
+CELESTIAL_BODY.valid_class(b = CELESTIAL_BODY()) { ... : false; }
+CELESTIAL_BODY.step(b = CELESTIAL_BODY()) { : b.is_active(); } // static catalog; no orbital propagation
+CELESTIAL_BODY.valid_body(b = CELESTIAL_BODY()) {
+    p = b.position();
+    : b.valid_identity() && b.is_active() && b._system > 0 && b._primary >= 0 && b._primary != b.entity_id() && b._mass > 0.0 && b._mass <= 1.0e36 && b._radius > 0.0 && b._radius <= 1.0e10 && b._gravity >= 0.0 && b._gravity <= 1.0e12 && b._temperature > 0.0 && b._temperature <= 1.0e9 && b._orbit >= 0.0 && b._orbit <= 1.0e12 && b._period >= 0.0 && b._period <= 1.0e12 && p.valid() && b.valid_class();
+}
+CELESTIAL_BODY.relocate(b = CELESTIAL_BODY(), p = POSITION3()) {
+    !b.is_active() || !p.valid() { : false; }
+    b._x = p.x_km();
+    b._y = p.y_km();
+    b._z = p.z_km();
+    : true;
+}
+CELESTIAL_BODY.separation_km(b = CELESTIAL_BODY(), other = CELESTIAL_BODY()) {
+    b.system_id() != other.system_id() || !b.is_active() || !other.is_active() { : -1.0; }
+    p = b.position();
+    : p.distance_km(other.position());
+}
+
+STAR = @[CELESTIAL_BODY; _spectral: STRING(16)];
+STAR.kind(s = STAR()) { : "star"; }
+STAR.family(s = STAR()) { : "stellar"; }
+STAR.spectral_type(s = STAR()) { : s._spectral; }
+STAR.valid_class(s = STAR()) { : #s._spectral > 0 && #s._spectral <= 16 && s.primary_id() == 0 && s.orbit_km() == 0.0 && s.period_days() == 0.0; }
+
+PLANET = @[CELESTIAL_BODY; _family: STRING(16)];
+PLANET.kind(p = PLANET()) { : "planet"; }
+PLANET.family(p = PLANET()) { : p._family; }
+PLANET.valid_class(p = PLANET()) {
+    : (p._family == "terrestrial" || p._family == "gas_giant" || p._family == "ice_giant") && p.primary_id() > 0 && p.orbit_km() > 0.0 && p.period_days() > 0.0;
+}
+
+MOON = @[CELESTIAL_BODY];
+MOON.kind(m = MOON()) { : "moon"; }
+MOON.family(m = MOON()) { : "satellite"; }
+MOON.valid_class(m = MOON()) { : m.primary_id() > 0 && m.orbit_km() > 0.0 && m.period_days() > 0.0; }

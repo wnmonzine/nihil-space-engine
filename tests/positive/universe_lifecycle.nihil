@@ -1,0 +1,25 @@
+@ "../../src/application/solar_catalog.nihil";
+{
+    sys = solar_system();
+    bodies = [CELESTIAL_BODY() ; *];
+    slots = {0: 0 ; 16};
+    !seed_solar_catalog(sys, bodies, slots) { :: 1; }
+    invalid = PLANET(110, "Bad", true, 1, 100, -1.0, 5.0, 1.0, 100.0, 10.0, 5.0, 10.0, 0.0, 0.0, "terrestrial");
+    orphan = MOON(111, "Orphan", true, 1, 999, 1.0, 5.0, 1.0, 100.0, 10.0, 5.0, 10.0, 0.0, 0.0);
+    wrong = MOON(112, "Wrong parent", true, 1, 100, 1.0, 5.0, 1.0, 100.0, 10.0, 5.0, 10.0, 0.0, 0.0);
+    foreign = MOON(113, "Foreign", true, 2, 103, 1.0, 5.0, 1.0, 100.0, 10.0, 5.0, 10.0, 0.0, 0.0);
+    >> register_body(sys, bodies, slots, invalid); >> "\n";
+    >> register_body(sys, bodies, slots, orphan); >> "\n";
+    >> register_body(sys, bodies, slots, wrong); >> "\n";
+    >> register_body(sys, bodies, slots, foreign); >> "\n";
+    >> retire_body(bodies, slots, 100); >> "\n";
+    >> retire_body(bodies, slots, 103); >> "\n";
+    >> retire_body(bodies, slots, 109); >> "\n";
+    >> retire_body(bodies, slots, 103); >> "\n";
+    >> retire_body(bodies, slots, 103); >> "\n";
+    replacement = PLANET(103, "Replacement", true, 1, 100, 1.0, 5.0, 1.0, 100.0, 10.0, 5.0, 10.0, 0.0, 0.0, "terrestrial");
+    >> register_body(sys, bodies, slots, replacement); >> "\n";
+    >> #bodies; >> "\n";
+    rows = bodies.array();
+    >> rows.count(is_active()); >> "\n";
+}

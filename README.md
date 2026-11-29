@@ -2,13 +2,17 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Status:** v0.1.0 object model complete (pre-alpha; tested domain demo).
+**Status:** v0.2.0 space universe in development (pre-alpha; pending CI).
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
 See [test instructions](tests/README.md) for the pinned compiler and validation suite. [Recorded CI results](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46216211278): 44/44 checks passed (22 default, 22 O0).
 
 The project uses five modeling principles: abstraction, encapsulation, inheritance, polymorphism and composition. It favors Nihil's native models, methods, typed collections and indexed records over simulated class systems.
+
+## Run the universe catalog
+
+`nihil run src/universe.nihil` — see [scientific sources and assumptions](docs/SOLAR-CATALOG.md).
 
 ## Run the domain demo
 
