@@ -1,0 +1,119 @@
+// Shared by the native test programs and the benchmark harness: the pinned compiler, child
+// processes with a timeout, temporary directories and checks. Run those programs from the
+// repository root. Names start with h_ / H_ (a program's global of the same name would be used).
+@ "std:env.nihil";
+
+H_FAILURES = 0;
+H_PASSED = 0;
+H_ROOT = "";
+H_TEMP = "";
+H_COMPILER = "";
+
+// what the last h_run printed, and whether it was stopped for taking too long
+H_OUT = "";
+H_ERR = "";
+H_TIMED_OUT = false;
+
+h_trim_end(s = "") {
+    n = #s;
+    * n > 0 && (s.slice(n - 1, n) == "\n" || s.slice(n - 1, n) == "\r") { n = n - 1; }
+    : s.slice(0, n);
+}
+
+// a new empty directory under $TMPDIR (or /tmp)
+h_temp_dir(prefix = "nihil-space-") {
+    base = env("TMPDIR", "/tmp");
+    base.ends_with("/") { base = base.slice(0, #base - 1); }
+    id = ((@? "/proc/sys/kernel/random/uuid") || "").trim();
+    id == "" { id = "dir"; }
+    dir = base + "/" + prefix + id;
+    !dir.make_dir() { !>> "cannot create " + dir + "\n"; :: 2; }
+    : dir;
+}
+
+h_remove_tree(dir = "") { ["rm", "-rf", dir].run(); }
+
+// runs cmd in dir with input, waits at most timeout_ms: its exit code (-1: it could not start or
+// was stopped), its output in H_OUT and H_ERR
+H_SEQ = 0;
+h_run(cmd = [""], dir = "", input = "", timeout_ms = 90000) {
+    H_SEQ = H_SEQ + 1;
+    out_path = H_TEMP + "/run-" + $H_SEQ + ".out";
+    err_path = H_TEMP + "/run-" + $H_SEQ + ".err";
+    started? = cmd.start(out_path, err_path, dir);
+    H_OUT = ""; H_ERR = ""; H_TIMED_OUT = false;
+    started == _ { H_ERR = "cannot start " + cmd[0]; : -1; }
+    p = started || -1;
+    input != "" { p.write(input); }
+    p.close_input();
+    waited = 0;
+    code? = p.done();
+    * code == _ && waited < timeout_ms { ... 10; waited = waited + 10; code = p.done(); }
+    code == _ { p.kill(); p.wait(); H_TIMED_OUT = true; }
+    H_OUT = (@? out_path) || "";
+    H_ERR = (@? err_path) || "";
+    out_path.remove();
+    err_path.remove();
+    H_TIMED_OUT { : -1; }
+    : code || -1;
+}
+
+// the text a command printed, or "" (for `git rev-parse`, `uname` …)
+h_output(cmd = [""]) {
+    h_run(cmd, "", "", 30000) != 0 { : ""; }
+    : h_trim_end(H_OUT);
+}
+
+h_pass(name = "") { H_PASSED = H_PASSED + 1; >> "PASS " + name + "\n"; }
+h_fail(name = "", why = "") { H_FAILURES = H_FAILURES + 1; !>> "FAIL " + name + ": " + why + "\n"; }
+h_check(ok = true, name = "", why = "") { ok { h_pass(name); } || { h_fail(name, why); } }
+
+// the compiler: NIHILC (a command taking SOURCE OUTPUT), else NIHIL_ROOT (a release package with
+// bin/nihil or a source checkout with nihilc1.sh), else nihil on PATH; a packaged compiler must
+// report the version in toolchain/nihil-version.txt
+h_compiler() {
+    explicit = env("NIHILC", "");
+    explicit != "" { : explicit; }
+    pinned = ((@? (H_ROOT + "/toolchain/nihil-version.txt")) || "").trim();
+    root = env("NIHIL_ROOT", "");
+    nihil = "nihil";
+    root != "" {
+        (root + "/nihilc1.sh").is_file() && !(root + "/bin/nihil").is_file() {
+            revision = ((@? (H_ROOT + "/toolchain/nihil-revision.txt")) || "").trim();
+            h_output(["git", "-C", root, "rev-parse", "HEAD"]) != revision {
+                !>> "the source checkout in NIHIL_ROOT is not at toolchain/nihil-revision.txt\n"; :: 2;
+            }
+            : root + "/nihilc1.sh";
+        }
+        nihil = root + "/bin/nihil";
+    }
+    version = h_output([nihil, "version"]);
+    version == "" { !>> "Nihil compiler not found: install Nihil " + pinned + ", or set NIHIL_ROOT or NIHILC\n"; :: 2; }
+    version != "nihil " + pinned {
+        !>> version + " found; this project pins " + pinned + " (toolchain/nihil-version.txt). Set NIHILC to override.\n"; :: 2;
+    }
+    : nihil;
+}
+
+// compiles source (relative to the root) into output; "" or the compiler's message
+h_compile(source = "", output = "") {
+    code = h_run([H_COMPILER, H_ROOT + "/" + source, output], H_TEMP, "", 120000);
+    code != 0 || !output.is_file() { : "compile failed (" + $code + "): " + H_ERR; }
+    : "";
+}
+
+// setup for a test program: the root (this directory), a temporary directory and the compiler
+h_begin(title = "") {
+    H_TEMP = h_temp_dir("nihil-space-test-");
+    H_ROOT = h_output(["pwd"]);
+    !(H_ROOT + "/toolchain/nihil-version.txt").is_file() { h_remove_tree(H_TEMP); !>> "run this from the repository root\n"; :: 2; }
+    H_COMPILER = h_compiler();
+    >> title + " — compiler: " + H_COMPILER + ", NIHIL_O0=" + env("NIHIL_O0", "0") + "\n";
+}
+
+// removes the temporary directory and exits 1 if anything failed
+h_end() {
+    h_remove_tree(H_TEMP);
+    >> $H_PASSED + "/" + $(H_PASSED + H_FAILURES) + " checks passed\n";
+    H_FAILURES > 0 { :: 1; }
+}

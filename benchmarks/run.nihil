@@ -1,0 +1,275 @@
+// Deterministic native workloads, each compiled in both modes (NIHIL_O0=0 and 1) and run as a whole
+// process: wall time around it (std:time), user/system CPU and peak RSS from /usr/bin/time
+// (-f on Linux, -l on macOS, both with -o). From the repository root:
+//   nihil run benchmarks/run.nihil [--output PATH] [--repeats N] [--warmups N] [--quick] [--case NAME]…
+// NIHILC / NIHIL_ROOT choose the compiler as for the tests. Report schema 3: docs/PERFORMANCE.md.
+@ "../tests/support/harness.nihil";
+@ "cases.nihil";
+@ "std:time.nihil";
+
+OUTPUT = "build/benchmarks/report.json";
+REPEATS = 3;
+WARMUPS = 1;
+QUICK = false;
+SELECTED = ["" ; *];
+DARWIN = false;
+SOURCE = "";
+
+usage(message = "") {
+    !>> "benchmarks/run.nihil: " + message + "\nusage: nihil run benchmarks/run.nihil [--output PATH] [--repeats 1..20] [--warmups 0..5] [--quick] [--case NAME]...\n";
+    :: 2;
+}
+
+known_case(name = "") {
+    i = 0;
+    * i < #B_CASES { B_CASES[i] == name { : true; } i = i + B_FIELDS; }
+    : false;
+}
+
+options() {
+    a = argv();
+    i = 0;
+    * i < #a {
+        a[i] == "--quick" { QUICK = true; i = i + 1; } || {
+            i + 1 >= #a { usage("missing value after " + a[i]); }
+            v = a[i + 1];
+            a[i] == "--output" { OUTPUT = v; }
+            || a[i] == "--repeats" { REPEATS = v.int() || 0; REPEATS < 1 || REPEATS > 20 { usage("repeats must be 1..20"); } }
+            || a[i] == "--warmups" { WARMUPS = v.int() || -1; WARMUPS < 0 || WARMUPS > 5 { usage("warmups must be 0..5"); } }
+            || a[i] == "--case" {
+                !known_case(v) { usage("unknown case " + v); }
+                SELECTED.array().contains(v) { usage("duplicate case " + v); }
+                SELECTED[] = v;
+            }
+            || { usage("unknown option " + a[i]); }
+            i = i + 2;
+        }
+    }
+}
+
+// ---- one process, measured ----
+
+SAMPLE_OUT = "";
+SAMPLE_ERR = "";
+SAMPLE_CODE = 0;
+
+// runs binary in dir: wall seconds; SAMPLE_* hold its output, and the time file its usage
+measured(binary = "", dir = "", timing = "") {
+    cmd = ["env", "LC_ALL=C", "/usr/bin/time", "-f", "%M %U %S", "-o", timing, binary];
+    DARWIN { cmd = ["env", "LC_ALL=C", "/usr/bin/time", "-l", "-o", timing, binary]; }
+    out = dir + "/.stdout";
+    err = dir + "/.stderr";
+    start = now_us();
+    p? = cmd.start(out, err, dir);
+    p == _ { usage("cannot run /usr/bin/time"); }
+    SAMPLE_CODE = (p || -1).wait();
+    wall = .(now_us() - start) / 1000000.0;
+    SAMPLE_OUT = (@? out) || "";
+    SAMPLE_ERR = (@? err) || "";
+    out.remove();
+    err.remove();
+    : wall;
+}
+
+USER_S = 0.0;
+SYSTEM_S = 0.0;
+RSS_KIB = 0;
+
+// reads /usr/bin/time's file into USER_S, SYSTEM_S and RSS_KIB (KiB)
+read_usage(timing = "") {
+    text = (@? timing) || "";
+    DARWIN {
+        // "        0.01 real         0.00 user         0.00 sys" and "  1966080  maximum resident set size" (bytes)
+        text.split("\n") : line {
+            words = line.trim().split(" ");
+            kept = ["" ; #words];
+            k = 0;
+            words : w { w != "" { kept[k] = w; k = k + 1; } }
+            k >= 6 && kept[1] == "real" { USER_S = kept[2].float() || 0.0; SYSTEM_S = kept[4].float() || 0.0; }
+            line.find("maximum resident set size") != _ { RSS_KIB = (kept[0].int() || 0) / 1024; }
+        }
+        : true;
+    }
+    parts = text.trim().split(" ");               // GNU time: "%M %U %S"
+    #parts < 3 { : false; }
+    RSS_KIB = parts[0].int() || 0;
+    USER_S = parts[1].float() || 0.0;
+    SYSTEM_S = parts[2].float() || 0.0;
+    : true;
+}
+
+// ---- compiling and preparing ----
+
+COMPILE_S = 0.0;
+compile_case(module = "", function = "", n = 0, mode = "", dir = "") {
+    dir.make_dir();
+    entry = SOURCE + "/benchmarks/entry.nihil";
+    @>> entry, "@ \"workloads/" + module + ".nihil\";\n{ >> " + function + "(" + $n + "); >> \"\\n\"; }\n";
+    binary = dir + "/workload";
+    flag = "NIHIL_O0=0";
+    mode == "O0" { flag = "NIHIL_O0=1"; }
+    start = now_us();
+    code = h_run(["env", flag, H_COMPILER, entry, binary], dir, "", 120000);
+    COMPILE_S = .(now_us() - start) / 1000000.0;
+    code != 0 || !binary.is_file() { h_fail("compile " + module + "/" + function + "/" + mode + "/" + $n, H_ERR); h_end(); }
+    : binary;
+}
+
+prepare_fixture(n = 0, mode = "", dir = "", kind = "") {
+    function = "bench_table_write";
+    kind == "index" { function = "bench_index_setup"; }
+    binary = compile_case("storage", function, n, mode, dir);
+    code = h_run([binary], dir, "", 90000);
+    problem = b_validate(code, H_OUT, H_ERR, n);
+    problem != "" { h_fail("fixture", problem); h_end(); }
+    !(dir + "/bench.dat").is_file() { h_fail("fixture", "missing table fixture"); h_end(); }
+    kind == "index" && !(dir + "/bench.dat.nihil-idx").is_file() { h_fail("fixture", "native index was not created"); h_end(); }
+    kind == "table" && (dir + "/bench.dat.nihil-idx").is_file() { h_fail("fixture", "cold fixture unexpectedly indexed"); h_end(); }
+}
+
+// one measured run in a fresh directory (with the fixture's files, timestamps kept): its JSON
+sample(binary = "", dir = "", checksum = 0, fixture = "") {
+    dir.make_dir();
+    fixture != "" {
+        ((fixture.list()) || [""]) : f {
+            f == "bench.dat" || f.ends_with(".nihil-idx") { ["cp", "-p", fixture + "/" + f, dir + "/" + f].run(); }
+        }
+    }
+    timing = H_TEMP + "/time.txt";
+    wall = measured(binary, dir, timing);
+    problem = b_validate(SAMPLE_CODE, SAMPLE_OUT, SAMPLE_ERR, checksum);
+    problem != "" { h_fail("sample " + dir, problem); h_end(); }
+    !read_usage(timing) { h_fail("sample " + dir, "unreadable /usr/bin/time output"); h_end(); }
+    storage = "";
+    ((dir.list()) || [""]) : f {
+        f.ends_with(".dat") || f.ends_with(".nihil-idx") {
+            storage != "" { storage = storage + ", "; }
+            storage = storage + f.json_quote() + ": " + $((dir + "/" + f).size() || 0);
+        }
+    }
+    WALLS[] = wall; USERS[] = USER_S; SYSTEMS[] = SYSTEM_S; RSSES[] = .RSS_KIB;
+    : "{\"wall_seconds\": " + $wall + ", \"user_seconds\": " + $USER_S + ", \"system_seconds\": " + $SYSTEM_S +
+      ", \"peak_rss_kib\": " + $RSS_KIB + ", \"checksum\": " + $checksum + ", \"storage_bytes\": {" + storage + "}}";
+}
+
+WALLS = [0.0 ; *];
+USERS = [0.0 ; *];
+SYSTEMS = [0.0 ; *];
+RSSES = [0.0 ; *];
+
+// ---- the report ----
+
+host() {
+    DARWIN {
+        memory = h_output(["sysctl", "-n", "hw.memsize"]).int() || 0;
+        : "\"cpu\": " + h_output(["sysctl", "-n", "machdep.cpu.brand_string"]).json_quote() + ", \"memory_total\": " + ($(memory / 1024) + " kB").json_quote();
+    }
+    cpu = "unknown";
+    ((@? "/proc/cpuinfo") || "").split("\n") : line { line.starts_with("model name") && cpu == "unknown" { cpu = line.slice((line.find(":") || 0) + 1).trim(); } }
+    memory = "unknown";
+    ((@? "/proc/meminfo") || "").split("\n") : line { line.starts_with("MemTotal:") { memory = line.slice(9).trim(); } }
+    : "\"cpu\": " + cpu.json_quote() + ", \"memory_total\": " + memory.json_quote();
+}
+
+nullable(name = "") {
+    v = env(name, "");
+    v == "" { : "null"; }
+    : v.json_quote();
+}
+
+metadata() {
+    sha = h_output(["sha256sum", H_COMPILER]);
+    sha == "" { sha = h_output(["shasum", "-a", "256", H_COMPILER]); }
+    sha = sha.split(" ")[0];
+    accounting = "/usr/bin/time -f '%M %U %S' (GNU, peak RSS in KiB)";
+    DARWIN { accounting = "/usr/bin/time -l (BSD, peak RSS in bytes, reported in KiB)"; }
+    : "{\"project_commit\": " + h_output(["git", "-C", H_ROOT, "rev-parse", "HEAD"]).json_quote() +
+      ", \"pinned_version\": " + ((@? (H_ROOT + "/toolchain/nihil-version.txt")) || "").trim().json_quote() +
+      ", \"pinned_revision\": " + ((@? (H_ROOT + "/toolchain/nihil-revision.txt")) || "").trim().json_quote() +
+      ", \"compiler_command\": " + H_COMPILER.json_quote() +
+      ", \"compiler_version\": " + h_output([H_COMPILER, "version"]).json_quote() +
+      ", \"compiler_sha256\": " + sha.json_quote() +
+      ", \"platform\": " + h_output(["uname", "-srm"]).json_quote() + ", \"machine\": " + h_output(["uname", "-m"]).json_quote() +
+      ", " + host() + ", \"logical_cpus\": " + $(h_output(["getconf", "_NPROCESSORS_ONLN"]).int() || 0) +
+      ", \"process_accounting\": " + accounting.json_quote() +
+      ", \"github_run_id\": " + nullable("GITHUB_RUN_ID") + ", \"github_run_attempt\": " + nullable("GITHUB_RUN_ATTEMPT") +
+      ", \"runner_image\": " + nullable("ImageVersion") +
+      ", \"utc\": " + h_output(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"]).json_quote() + "}";
+}
+
+main() {
+    options();
+    h_begin("Benchmarks");
+    DARWIN = h_output(["uname", "-s"]) == "Darwin";
+    !"/usr/bin/time".is_file() { h_fail("setup", "/usr/bin/time is missing (Debian/Ubuntu: apt-get install time)"); h_end(); }
+    SOURCE = H_TEMP + "/source";
+    (SOURCE + "/benchmarks").make_dir();
+    ["cp", "-R", H_ROOT + "/src", SOURCE + "/src"].run();
+    ["cp", "-R", H_ROOT + "/benchmarks/workloads", SOURCE + "/benchmarks/workloads"].run();
+    results = "";
+    i = 0;
+    * i < #B_CASES {
+        name = B_CASES[i];
+        (#SELECTED == 0 || SELECTED.array().contains(name)) {
+            sizes = [B_CASES[i + 3].int() || 0, B_CASES[i + 4].int() || 0];
+            QUICK { sizes = [B_CASES[i + 3].int() || 0]; }
+            sizes : n {
+                case_dir = H_TEMP + "/" + name + "-" + $n;
+                checksum = b_expected(name, n);
+                entry = "{\"case\": " + name.json_quote() + ", \"size\": " + $n + ", \"size_unit\": " + B_CASES[i + 5].json_quote() +
+                        ", \"expected_checksum\": " + $checksum + ", \"modes\": {";
+                medians = [0.0, 0.0];
+                m = 0;
+                ["default", "O0"] : mode {
+                    binary = compile_case(B_CASES[i + 1], B_CASES[i + 2], n, mode, case_dir + "/" + mode);
+                    compile_s = COMPILE_S;
+                    fixture = "";
+                    B_CASES[i + 6] != "" { fixture = case_dir + "/" + mode + "-fixture"; prepare_fixture(n, mode, fixture, B_CASES[i + 6]); }
+                    // the two modes run one after the other, never at the same time; warmups are not kept
+                    WALLS = [0.0 ; *]; USERS = [0.0 ; *]; SYSTEMS = [0.0 ; *]; RSSES = [0.0 ; *];
+                    samples = "";
+                    r = 0;
+                    * r < WARMUPS + REPEATS {
+                        s = sample(binary, case_dir + "/" + mode + "-sample-" + $r, checksum, fixture);
+                        r < WARMUPS { WALLS = [0.0 ; *]; USERS = [0.0 ; *]; SYSTEMS = [0.0 ; *]; RSSES = [0.0 ; *]; } || {
+                            samples != "" { samples = samples + ", "; }
+                            samples = samples + s;
+                        }
+                        r = r + 1;
+                    }
+                    medians[m] = b_median(WALLS.array());
+                    m > 0 { entry = entry + ", "; }
+                    entry = entry + mode.json_quote() + ": {\"compile_seconds\": " + $compile_s + ", \"binary_bytes\": " + $(binary.size() || 0) +
+                            ", \"samples\": [" + samples + "], \"summary\": {\"wall_seconds\": " + b_stats(WALLS.array()) +
+                            ", \"user_seconds\": " + b_stats(USERS.array()) + ", \"system_seconds\": " + b_stats(SYSTEMS.array()) +
+                            ", \"peak_rss_kib\": " + b_stats(RSSES.array()) + "}}";
+                    m = m + 1;
+                }
+                ratio = "null";
+                medians[0] > 0.0 { ratio = $(medians[1] / medians[0]); }
+                entry = entry + "}, \"O0_over_default_wall_ratio\": " + ratio + "}";
+                results != "" { results = results + ",\n    "; }
+                results = results + entry;
+                h_pass("benchmark/" + name + "/" + $n + ": default=" + $medians[0] + "s O0=" + $medians[1] + "s");
+            }
+        }
+        i = i + B_FIELDS;
+    }
+    report = "{\"schema_version\": 3, \"metadata\": " + metadata() + ",\n  \"settings\": {\"warmups\": " + $WARMUPS +
+             ", \"repeats\": " + $REPEATS + ", \"quick\": " + $QUICK + ", \"modes\": {\"default\": \"NIHIL_O0=0\", \"O0\": \"NIHIL_O0=1\"}},\n" +
+             "  \"results\": [\n    " + results + "\n  ]}\n";
+    se_parent(OUTPUT).make_dir();
+    @>> OUTPUT, report;
+    >> "report: " + OUTPUT + "\n";
+    h_end();
+}
+
+se_parent(path = "") {
+    slash = -1;
+    i = 0;
+    * i < #path { path.slice(i, i + 1) == "/" { slash = i; } i = i + 1; }
+    slash <= 0 { : "."; }
+    : path.slice(0, slash);
+}
+
+{ main(); }

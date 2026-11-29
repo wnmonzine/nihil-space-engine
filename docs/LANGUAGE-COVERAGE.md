@@ -66,3 +66,7 @@ The CLI service reuses native OOP, typed LISTs, JSON records, protected calls, c
 ## v1.2.0 native networking
 
 HTTP/TCP is documented in [pinned SPEC.md §23](https://github.com/nihillang/nihil/blob/814471ca023428abaef90f035131eb3e9e73669d/SPEC.md). The native server and integration probes exercise listen, accept, receive, respond, HTTP parsing and protected calls on Linux and macOS. WebSocket is not documented in the pinned specification; no implementation or verification claim. [CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46270656360) passed on Linux x86_64, Linux arm64 and macOS arm64. Since Nihil 4.20 the server takes --port and --root through argv() (std:env.nihil).
+
+## v2.0.0 native tooling
+
+The CLI (src/space_engine.nihil), the test runners (tests/*.nihil, tests/support/harness.nihil) and the benchmark harness (benchmarks/run.nihil) are native Nihil, with argv() from std:env.nihil (Nihil 4.20), processes with a timeout (`start`, `done`, `kill`, `... ms`), raw TCP clients (`connect`, `send`, `read`) for the HTTP tests, directories and files (`make_dir`, `list`, `is_file`, `size`, `remove`, `@>>`) and JSON as text (`json`, `json_items`, `json_quote`). The CLI's output, checkpoint and telemetry files match v1.2.0 byte for byte. No Python remains.

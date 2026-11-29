@@ -1,19 +1,18 @@
-# Developer guide — v1.0.0 validated candidate
+# Developer guide — v2.0.0
 
-Read AGENTS.md, ARCHITECTURE.md, LANGUAGE-COVERAGE.md and the pinned upstream SPEC.md before edits. Native domain, simulation, persistence, builder and telemetry remain authoritative; space_engine.py only parses terminal input, manages temporary files, invokes the native executable and publishes output. src/cli.nihil reads request.json in its working directory and writes a single CLI_RESULT JSON line. The private protocol-v1 request identifies operation (run/save/telemetry), scenario, horizon, source presence/format and output format. The optional input file is checkpoint.input; outputs are checkpoint.output or telemetry.output. No arbitrary user path or shell evaluation in native requests. The CLI adapter uses a separate directory per operation, so no residual file can be mistaken for a new result.
+Read AGENTS.md, ARCHITECTURE.md, LANGUAGE-COVERAGE.md and the pinned upstream SPEC.md before edits. Everything is native Nihil. src/space_engine.nihil is the CLI: it reads its arguments with argv() (std:env.nihil, Nihil 4.20), validates them like an argument parser (exit 2), checks output paths (no overwrite without --force, source and output must differ, parent directory must exist, symlinks refused), and calls cli_world in src/application/cli_service.nihil in-process, with a CLI_REQUEST record (protocol 1) and the checkpoint path. Checkpoints are written atomically by the runtime (@>>). The interactive shell keeps the selected scenario, tick and a copy of a loaded checkpoint (in $TMPDIR, removed on exit) and rebuilds the world for every command; it splits lines like a shell (quotes, backslash). There is no worker process or request file any more.
 
-The solar service reuses scenario_queue, load_checkpoint, rebuild_world and save_checkpoint; custom Aster uses the existing Builder and simulation_tick. Telemetry is collected through the existing vehicle_telemetry service. The host adds the versioned export envelope. No copied physics, resource or mission rules in Python. Keep commands deterministic, validate before publishing, and preserve schema/scenario version 1. Changes to protocol require coordinated adapter changes and compatibility review.
+The solar service reuses scenario_queue, load_checkpoint, rebuild_world and save_checkpoint; custom Aster uses the existing Builder and simulation_tick. Telemetry is collected through the existing vehicle_telemetry service. The CLI adds the versioned export envelope. Keep commands deterministic, validate before publishing, and preserve schema/scenario version 1. Changes to protocol require coordinated adapter changes and compatibility review.
 
 ## Validation
 
-    export NIHIL_ROOT="$(toolchain/install-nihil.sh)"
-    python3 tests/run.py
-    python3 tests/cli_integration.py
-    NIHIL_O0=1 python3 tests/run.py
-    NIHIL_O0=1 python3 tests/cli_integration.py
-    python3 -m unittest discover -s benchmarks -p 'test_*.py'
-    python3 benchmarks/run.py
+    nihil run tests/run.nihil
+    nihil run tests/cli_integration.nihil
+    nihil run tests/visual_http.nihil
+    NIHIL_O0=1 nihil run tests/run.nihil          # and the others, without optimizations
+    nihil run benchmarks/test_harness.nihil
+    nihil run benchmarks/run.nihil --quick
 
-The compiler is resolved by toolchain/nihil_compiler.py: NIHILC (explicit command taking SOURCE OUTPUT), then NIHIL_ROOT / --compiler-root (pinned source checkout or release package), then `nihil` on PATH. CI runs the suite on Linux x86_64 (built from source), Linux arm64 and macOS arm64 (pinned release packages), in both compiler modes. Keep Python host code POSIX-portable: no /proc, GNU-only flags or Linux-only paths without a macOS branch.
+Run them from the repository root. tests/support/harness.nihil resolves the compiler the programs test with: NIHILC (an explicit command taking SOURCE OUTPUT), then NIHIL_ROOT (a pinned source checkout with nihilc1.sh, or a release package with bin/nihil), then `nihil` on PATH; a packaged compiler must report the pinned version. It also runs child processes with a timeout (start, done, kill) and makes temporary directories. CI compiles each test program with the pinned compiler and runs it on Linux x86_64 (built from source), Linux arm64 and macOS arm64 (pinned release packages), in both compiler modes. Keep the tools portable: /proc only through what the runtime provides on both systems, no GNU-only flags without a macOS branch.
 
-The previous 70 native probes are unchanged; two new positive native probes exercise CLI validation and live telemetry. Eight black-box integration cases run in each compiler mode. Benchmarks retain all 18 workloads, two scales and both modes. Integration tests compile the native worker once per job and exercise the actual CLI in independent temporary working directories. CI is the source of execution evidence. Do not fabricate timing or publish a release without maintainer approval.
+The previous 70 native probes are unchanged; two new positive native probes exercise CLI validation and live telemetry. Eight black-box integration cases run in each compiler mode. Benchmarks retain all 18 workloads, two scales and both modes. Integration tests compile the native CLI once and exercise it as a black box, one temporary working directory per case. CI is the source of execution evidence. Do not fabricate timing or publish a release without maintainer approval.

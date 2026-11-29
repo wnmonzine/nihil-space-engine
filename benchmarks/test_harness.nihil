@@ -1,0 +1,37 @@
+// Checks of the benchmark harness's own logic (checksums, validation, statistics).
+// From the repository root: nihil run benchmarks/test_harness.nihil
+@ "cases.nihil";
+
+FAILED = 0;
+CHECKS = 0;
+check(ok = true, name = "") {
+    CHECKS = CHECKS + 1;
+    ok { >> "PASS " + name + "\n"; } || { FAILED = FAILED + 1; !>> "FAIL " + name + "\n"; }
+}
+
+{
+    check(b_expected("int", 4) == 10, "int checksum");
+    check(b_expected("float", 4) == 10, "float checksum");
+    check(b_expected("native_queries", 4) == 12, "queries checksum");
+    check(b_expected("mixed_dispatch", 3) == 32 * 23, "mixed dispatch checksum");
+    check(b_expected("simulation", 4) == 15, "simulation checksum");
+    check(b_expected("simulation", 3) == -1, "engine cases need four ticks");
+    check(b_expected("hash_cold_index", 128) == 128 * 129 / 2, "index checksum");
+    check(b_expected("hash_cold_index", 128) == b_expected("linear_lookup", 128), "linear and indexed agree");
+    positive = true;
+    i = 0;
+    * i < #B_CASES {
+        b_expected(B_CASES[i], B_CASES[i + 3].int() || 0) <= 0 || b_expected(B_CASES[i], B_CASES[i + 4].int() || 0) <= 0 { positive = false; }
+        i = i + B_FIELDS;
+    }
+    check(positive, "every case has a positive checksum");
+    check(#B_CASES == 18 * B_FIELDS, "18 cases");
+    check(b_validate(0, "10\n", "", 10) == "", "valid output");
+    check(b_validate(1, "10\n", "", 10) != "", "nonzero exit rejected");
+    check(b_validate(0, "9\n", "", 10) != "", "wrong checksum rejected");
+    check(b_validate(0, "10\n", "error", 10) != "", "stderr rejected");
+    check(b_stats([3.0, 1.0, 2.0]) == "{\"min\": 1.0, \"median\": 2.0, \"max\": 3.0}", "min, median, max");
+    check(b_median([4.0, 1.0, 3.0, 2.0]) == 2.5, "median of an even count");
+    >> $(CHECKS - FAILED) + "/" + $CHECKS + " harness checks passed\n";
+    FAILED > 0 { :: 1; }
+}

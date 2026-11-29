@@ -1,0 +1,123 @@
+// Compiles each probe separately; runs the positive ones and compares their output with
+// tests/expected/NAME.txt (exit 0, nothing on stderr). Negative probes must fail to compile, with
+// a relevant message and no executable. From the repository root:
+//   nihil run tests/run.nihil            (NIHIL_O0=1 without optimizations; NIHILC / NIHIL_ROOT: compiler)
+@ "support/harness.nihil";
+
+POSITIVE = [
+    "examples/oop_smoke.nihil", "oop_smoke",
+    "tests/positive/abstraction.nihil", "abstraction",
+    "tests/positive/encapsulation.nihil", "encapsulation",
+    "tests/positive/inheritance.nihil", "inheritance",
+    "tests/positive/polymorphism.nihil", "polymorphism",
+    "tests/positive/composition.nihil", "composition",
+    "src/main.nihil", "domain_demo",
+    "tests/positive/domain_resources.nihil", "domain_resources",
+    "tests/positive/domain_lifecycle.nihil", "domain_lifecycle",
+    "tests/positive/domain_dispatch.nihil", "domain_dispatch",
+    "src/universe.nihil", "universe_demo",
+    "tests/positive/universe_geometry.nihil", "universe_geometry",
+    "tests/positive/universe_catalog.nihil", "universe_catalog",
+    "tests/positive/universe_queries.nihil", "universe_queries",
+    "tests/positive/universe_lifecycle.nihil", "universe_lifecycle",
+    "tests/positive/universe_dispatch.nihil", "universe_dispatch",
+    "src/vehicles.nihil", "vehicle_demo",
+    "tests/positive/vehicle_propulsion.nihil", "vehicle_propulsion",
+    "tests/positive/vehicle_states.nihil", "vehicle_states",
+    "tests/positive/vehicle_transfers.nihil", "vehicle_transfers",
+    "tests/positive/vehicle_sensors.nihil", "vehicle_sensors",
+    "tests/positive/vehicle_factories.nihil", "vehicle_factories",
+    "tests/positive/vehicle_strategy_dispatch.nihil", "vehicle_strategy_dispatch",
+    "src/simulation.nihil", "simulation_demo",
+    "tests/positive/simulation_queue.nihil", "simulation_queue",
+    "tests/positive/simulation_ticks.nihil", "simulation_ticks",
+    "tests/positive/simulation_replay.nihil", "simulation_replay",
+    "tests/positive/simulation_missions.nihil", "simulation_missions",
+    "tests/positive/simulation_transfer.nihil", "simulation_transfer",
+    "src/persistence.nihil", "persistence_demo",
+    "tests/positive/persistence_roundtrip.nihil", "persistence_roundtrip",
+    "tests/positive/persistence_restore.nihil", "persistence_restore",
+    "tests/positive/persistence_integrity.nihil", "persistence_integrity",
+    "tests/positive/persistence_recovery.nihil", "persistence_recovery",
+    "tests/positive/persistence_index.nihil", "persistence_index",
+    "tests/positive/persistence_transfer_codec.nihil", "persistence_transfer_codec",
+    "src/advanced.nihil", "advanced_demo",
+    "tests/positive/architecture_builder.nihil", "architecture_builder",
+    "tests/positive/architecture_factory.nihil", "architecture_factory",
+    "tests/positive/architecture_composite.nihil", "architecture_composite",
+    "tests/positive/architecture_specs.nihil", "architecture_specs",
+    "tests/positive/architecture_decorator.nihil", "architecture_decorator",
+    "tests/positive/architecture_memento.nihil", "architecture_memento",
+    "tests/positive/cli_service.nihil", "cli_service",
+    "tests/positive/cli_request.nihil", "cli_request"
+];
+// name, then the words one of which the diagnostic must contain (any case)
+NEGATIVE = [
+    "private_read", "private",
+    "private_write", "private",
+    "child_private", "private",
+    "abstract_instance", "abstract",
+    "abstract_child", "abstract",
+    "override_parameter", "replac|overrid|parameter|signature",
+    "override_return", "replac|overrid|return|signature",
+    "parent_assignment", "type|assign|model|cannot receive",
+    "domain_private_energy", "private",
+    "domain_private_owner", "private",
+    "domain_abstract_entity", "abstract",
+    "domain_abstract_component", "abstract",
+    "universe_abstract", "abstract",
+    "universe_private_mass", "private",
+    "universe_private_position", "private",
+    "vehicle_abstract_strategy", "abstract",
+    "vehicle_abstract_state", "abstract",
+    "vehicle_private_navigation", "private",
+    "simulation_abstract_command", "abstract",
+    "simulation_abstract_observer", "abstract",
+    "simulation_private_clock", "private",
+    "simulation_private_command", "private",
+    "persistence_abstract_repository", "abstract",
+    "architecture_abstract_factory", "abstract",
+    "architecture_abstract_spec", "abstract",
+    "architecture_abstract_node", "abstract",
+    "architecture_private_memento", "private"
+];
+
+positive(path = "", name = "") {
+    binary = H_TEMP + "/" + name;
+    problem = h_compile(path, binary);
+    problem != "" { h_fail("positive/" + name, problem); : false; }
+    code = h_run([binary], H_TEMP, "", 90000);
+    expected = (@? (H_ROOT + "/tests/expected/" + name + ".txt")) || "<missing expected file>";
+    H_TIMED_OUT { h_fail("positive/" + name, "timed out"); : false; }
+    code != 0 || H_OUT != expected || H_ERR != "" {
+        h_fail("positive/" + name, "exit=" + $code + "; expected=" + expected.json_quote() + "; stdout=" + H_OUT.json_quote() + "; stderr=" + H_ERR.json_quote());
+        : false;
+    }
+    h_pass("positive/" + name);
+    : true;
+}
+
+negative(name = "", words = "") {
+    binary = H_TEMP + "/negative_" + name;
+    code = h_run([H_COMPILER, H_ROOT + "/tests/negative/" + name + ".nihil", binary], H_TEMP, "", 90000);
+    diagnostic = H_ERR.lower();
+    relevant = false;
+    words.split("|") : w { diagnostic.find(w.lower()) != _ { relevant = true; } }
+    code <= 0 || code >= 126 || binary.is_file() || !relevant {
+        h_fail("negative/" + name, "unexpected rejection: exit=" + $code + "; stderr=" + H_ERR.json_quote());
+        : false;
+    }
+    h_pass("negative/" + name + ": " + h_trim_end(H_ERR));
+    : true;
+}
+
+main() {
+    h_begin("OOP probes");
+    i = 0;
+    * i < #POSITIVE { positive(POSITIVE[i], POSITIVE[i + 1]); i = i + 2; }
+    i = 0;
+    * i < #NEGATIVE { negative(NEGATIVE[i], NEGATIVE[i + 1]); i = i + 2; }
+    h_end();
+}
+
+{ main(); }

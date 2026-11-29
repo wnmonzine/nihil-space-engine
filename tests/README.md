@@ -4,14 +4,13 @@ The v1.0.0 candidate compiles 45 positive probes and 27 isolated negative probes
 
 Setup on Linux x86_64, Linux arm64 or macOS arm64: `toolchain/install-nihil.sh` downloads the pinned Nihil release package (toolchain/nihil-version.txt), verifies it against toolchain/nihil-packages.sha256 and prints its root. Alternatively, on Linux x86_64, clone https://github.com/nihillang/nihil, check out the exact commit in toolchain/nihil-revision.txt, install nasm, binutils and make, run make build/nihilc1 and use that checkout as the root. Run from this repository:
 
-    export NIHIL_ROOT="$(toolchain/install-nihil.sh)"
-    python3 tests/run.py
-    NIHIL_O0=1 python3 tests/run.py
+    nihil run tests/run.nihil                 # or NIHIL_ROOT="$(toolchain/install-nihil.sh)" first
+    NIHIL_O0=1 nihil run tests/run.nihil
 
-NIHILC=/path/to/compiler (nihilc1.sh or nihil) still selects a compiler explicitly.
+NIHILC=/path/to/compiler (nihilc1.sh or nihil) selects a compiler explicitly; NIHIL_ROOT a pinned checkout or package. Since v2.0.0 the runners are native Nihil (tests/support/harness.nihil); there is no Python.
 
-The GitHub workflow runs the suite on Linux x86_64 (compiler built from source), Linux arm64 and macOS arm64 (pinned release packages), each in both modes, logging the source revision and compiler binary SHA-256. Python is orchestration only; all domain probes are native Nihil. The original composition probe verifies transfer/detach. New domain probes verify logical retirement, cascade retirement, transfer, rejected mutations and resource boundaries. The expanded suite passed 44/44 checks in [CI run 46216211278](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46216211278), 22 in each mode. Historical results below refer to v0.0.2 only. [CI run 46214199482](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482) verified all 14 probes in each mode (28/28 total) against the pinned compiler revision. Both jobs built the same compiler SHA-256.
+The GitHub workflow runs the suite on Linux x86_64 (compiler built from source), Linux arm64 and macOS arm64 (pinned release packages), each in both modes, logging the source revision and compiler binary SHA-256. All probes and runners are native Nihil. The original composition probe verifies transfer/detach. New domain probes verify logical retirement, cascade retirement, transfer, rejected mutations and resource boundaries. The expanded suite passed 44/44 checks in [CI run 46216211278](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46216211278), 22 in each mode. Historical results below refer to v0.0.2 only. [CI run 46214199482](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482) verified all 14 probes in each mode (28/28 total) against the pinned compiler revision. Both jobs built the same compiler SHA-256.
 
 ## CLI integration
 
-Run `python3 tests/cli_integration.py` with the compiler resolved as above (also with NIHIL_O0=1). See docs/DEVELOPER-GUIDE.md. The independent benchmark workflow is unchanged.
+Run `nihil run tests/cli_integration.nihil` (also with NIHIL_O0=1): it compiles src/space_engine.nihil once and runs 50 black-box checks, including the interactive shell. `nihil run tests/visual_http.nihil` starts the visual server on a port of its own and runs 37 checks over raw HTTP. See docs/DEVELOPER-GUIDE.md. The independent benchmark workflow is unchanged.

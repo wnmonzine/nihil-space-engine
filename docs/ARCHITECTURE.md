@@ -34,11 +34,11 @@ src/architecture contains staged builders, injected family factories, command sp
 
 ## Benchmark layer
 
-Native workloads in benchmarks/workloads depend on existing domain and infrastructure. The external Python harness compiles and measures each process on Linux or macOS, verifies checksums and writes a versioned JSON report. Verified by benchmark CI (36 configurations, both modes); no changes to production paths; see [Performance](PERFORMANCE.md).
+Native workloads in benchmarks/workloads depend on existing domain and infrastructure. The native harness (benchmarks/run.nihil) compiles and measures each process on Linux or macOS, verifies checksums and writes a versioned JSON report. Verified by benchmark CI (36 configurations, both modes); no changes to production paths; see [Performance](PERFORMANCE.md).
 
 ## Unified terminal boundary (v1.0.0 candidate)
 
-space_engine.py is a standard-library terminal adapter; src/cli.nihil and src/application/cli_service.nihil perform native simulation, validated checkpoint restoration and telemetry through a versioned local JSON request protocol. Each request uses an isolated working directory and reconstructs the deterministic world. See [Developer guide](DEVELOPER-GUIDE.md). Verified by [functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403).
+src/space_engine.nihil is the native CLI (arguments through argv(), Nihil 4.20); it calls src/application/cli_service.nihil in-process for native simulation, validated checkpoint restoration and telemetry, and reconstructs the deterministic world for every request. See [Developer guide](DEVELOPER-GUIDE.md). Since v2.0.0 the project has no Python: CLI, visual server, tests and benchmarks are Nihil.
 
 ## Visual boundary (v1.2.0 candidate)
 

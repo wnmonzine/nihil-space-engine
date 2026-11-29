@@ -1,3 +1,0 @@
-@ "application/cli_service.nihil";
-
-{ !( (?cli_process()) || false ) { cli_error("native_error"); } }
