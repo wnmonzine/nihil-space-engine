@@ -1,15 +1,12 @@
-# v1.0.0 release checklist
+# Release checklist
 
-- [x] Candidate CLI, scenario selection, interactive shell, save/load and telemetry export implemented.
-- [x] Compatibility, user and developer guides prepared.
-- [x] Previous 70 probes and benchmark suite preserved.
-- [x] Both compiler modes pass all 72 native probes (144 checks).
-- [x] Both modes pass eight CLI integration cases (16 checks).
-- [x] Benchmark runner passes three harness tests and all 36 paired configurations; report artifact available.
-- [x] Review actual logs, record compiler revision/digest and benchmark evidence, correct failures.
-- [x] Merge reviewed candidate only after successful verification.
-- [ ] Obtain explicit maintainer approval for tag and GitHub Release.
+- [ ] Bump `VERSION` in space_engine.py and the expected version in tests/cli_integration.py, the CHANGELOG heading and the README status.
+- [ ] Write docs/RELEASE-NOTES-X.Y.Z.md with the CI evidence.
+- [ ] Functional CI passes on Linux x86_64, Linux arm64 and macOS arm64, both compiler modes.
+- [ ] Benchmark CI passes on Linux x86_64 and macOS arm64.
+- [ ] Merge the release PR after successful verification.
+- [ ] With explicit maintainer approval: tag `vX.Y.Z` on the merge commit and publish the GitHub Release from the notes.
 
-Do not commit generated binaries, checkpoint data or benchmark reports. Release status remains candidate until evidence and approval are recorded.
+Do not commit generated binaries, checkpoint data or benchmark reports.
 
-Evidence: [functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403), [benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672411), merge af94f10849cdb09f52fdbdd7bdec6be95906c954. No fixes required. Publication remains unauthorized.
+History: v1.0.0 (2026-11-29, Linux x86_64, Nihil revision bc29d94); v1.1.0 (Linux and macOS, Nihil 4.19.0).

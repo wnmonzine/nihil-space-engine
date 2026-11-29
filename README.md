@@ -2,7 +2,7 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Status:** v1.0.0 validated release candidate (merged; publication awaiting maintainer approval).
+**Status:** v1.1.0 — runs on Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.19.0.
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
