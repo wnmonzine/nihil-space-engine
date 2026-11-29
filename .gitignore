@@ -1,0 +1,12 @@
+# Local runtime data and indexes
+*.dat
+*.idx
+/data/runtime/
+/build/
+/dist/
+/bin/
+/.env
+/.env.*
+!.env.example
+.DS_Store
+*.log

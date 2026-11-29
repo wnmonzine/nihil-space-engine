@@ -1,0 +1,4 @@
+ship
+rover
+8
+1

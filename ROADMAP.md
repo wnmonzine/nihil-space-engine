@@ -1,0 +1,16 @@
+# Roadmap
+
+| Version | Goal | Acceptance criteria |
+|---|---|---|
+| 0.0.1 | Foundation | Repository documentation and proposed OOP probe |
+| 0.0.2 | Compiler validation | Pin compiler; run positive and negative probes; record results |
+| 0.1.0 | Domain model | Abstract entity, private state, two concrete vehicle types, component ownership |
+| 0.2.0 | Universe | Celestial body catalog and explicit IDs |
+| 0.3.0 | Vehicles | Energy, fuel, sensors, validated resource transfers |
+| 0.4.0 | Simulation | Deterministic tick, commands, event log, repeatable scenarios |
+| 0.5.0 | Persistence | Concrete schemas, keyed lookups, round-trip tests |
+| 0.6.0 | Patterns | Introduce patterns only when justified by tests and use cases |
+| 0.7.0 | Performance | Repeatable benchmarks with compiler and machine metadata |
+| 1.0.0 | Stable | Documented CLI, tested scenarios, compatibility policy |
+
+All versions after 0.0.1 are proposals, not promises.

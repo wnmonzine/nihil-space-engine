@@ -1,0 +1,27 @@
+// Proposed probe: not yet compiled.
+VEHICLE = @[id: INT(6); _energy: INT(10)];
+VEHICLE.kind(v = VEHICLE()) { ... : ""; }
+VEHICLE.energy(v = VEHICLE()) { : v._energy; }
+VEHICLE.consume(v = VEHICLE(), amount = 0) {
+    amount > 0 && amount <= v._energy {
+        v._energy = v._energy - amount;
+    }
+}
+SHIP = @[VEHICLE; name: STRING(20)];
+SHIP.kind(s = SHIP()) { : "ship"; }
+ROVER = @[VEHICLE; name: STRING(20)];
+ROVER.kind(r = ROVER()) { : "rover"; }
+BATTERY = @[id: INT(6); owner_id: INT(6); capacity: INT(10)];
+
+{
+    fleet = [VEHICLE() ; *];
+    ship = SHIP(1, 10, "Explorer");
+    rover = ROVER(2, 10, "Pathfinder");
+    fleet[] = ship;
+    fleet[] = rover;
+    fleet : v { >> v.kind() + "\n"; }
+    ship.consume(2);
+    >> ship.energy(); >> "\n";
+    battery = BATTERY(1, ship.id, 100);
+    >> battery.owner_id; >> "\n";
+}

@@ -1,0 +1,17 @@
+# Architecture
+
+Status: proposed. The first engine is a deterministic CLI, not a physics-accurate simulator.
+
+## Layers
+- Domain: models and invariants; no terminal or file I/O in resource methods.
+- Simulation: fixed integer ticks and ordered updates; explicit scenario input.
+- Application: commands, scenario orchestration, reporting.
+- Infrastructure: concrete typed table repositories and terminal adapter.
+
+## Domain model
+SPACE_ENTITY (abstract label/step contract) -> SPACE_VEHICLE -> SHIP / ROVER. CELESTIAL_BODY -> PLANET / STAR is a separate branch when required. COMPONENT (abstract update contract) -> ENGINE / BATTERY / SENSOR / FUEL_TANK. A vehicle owns components via a typed collection managed by simulation/application code and explicit owner IDs, not nested record fields. Records currently support primitive fields, so model ownership is represented using keys and typed collections. Avoid pretending that a key alone enforces lifecycle: creation, transfer and removal rules belong to the owning service.
+
+Use integer IDs and explicit units (ticks, joules, grams, meters); use FLOAT for continuous quantities only when necessary. Fuel and energy never go below zero or exceed capacity. Each tick processes entities in a documented stable order. Polymorphic LISTs use abstract model types and concrete instances. Abstract globals are not allowed. Parent-typed serialization loses descendant fields: persist concrete model tables and a type registry if needed.
+
+## Planned source layout
+src/domain, src/simulation, src/application, src/infrastructure, tests, examples, benchmarks. Create modules when implemented, not as empty placeholders.
