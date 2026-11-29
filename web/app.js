@@ -50,28 +50,31 @@ function scaled(v){const len=v.length();return len?v.multiplyScalar(13*Math.log1
 function visualRadius(b){return b.kind==='star'?5.8:Math.max(.75,Math.min(3.6,Math.pow(b.radius_km/6371,.45)*1.35));}
 // Labels live in CSS pixels, never in the 3D scene. Project conservative
 // geometry bounds so text can be placed outside silhouettes or hidden.
-function registerLabel(root,name){
+function registerLabel(root,name,radius=null){
  const key=root.userData.key,element=html('span',name,'scene-label');
  element.dataset.objectKey=key;
- const sphere=new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
+ const sphere=radius===null?new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()):new THREE.Sphere(root.position.clone(),radius);
  view.labelLayer.append(element);
  view.labels.set(key,{element,sphere});
 }
-function projectedBounds(sphere,w,h){
+function projectedBounds(sphere,w,h,frustum){
  const camera=view.camera;
  const p=sphere.center.clone().applyMatrix4(camera.matrixWorldInverse);
  const r=sphere.radius,depth=-p.z;
- if(depth+r<=camera.near||depth-r>=camera.far)return null;
+ if(!frustum.intersectsSphere(sphere)||depth+r<=camera.near||depth-r>=camera.far)return null;
  // A camera inside or very close to a bounding sphere may see geometry
  // across the entire viewport. Suppress text rather than cover that object.
  if(depth-r<=camera.near)return {left:0,top:0,right:w,bottom:h};
- let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
- for(const x of [-r,r])for(const y of [-r,r])for(const z of [-r,r]){
-  const q=new THREE.Vector3(p.x+x,p.y+y,p.z+z).applyMatrix4(camera.projectionMatrix);
-  const sx=(q.x+1)*w/2,sy=(1-q.y)*h/2;
-  left=Math.min(left,sx);right=Math.max(right,sx);
-  top=Math.min(top,sy);bottom=Math.max(bottom,sy);
- }
+ // Exact perspective extrema of a sphere entirely in front of the eye.
+ // The previous cube projection overestimated its visible silhouette.
+ const d2=depth*depth-r*r;
+ const extrema=(axis,scale)=>{
+  const half=r*Math.sqrt(d2+axis*axis);
+  return [(axis*depth-half)/d2*scale,(axis*depth+half)/d2*scale];
+ };
+ const [x0,x1]=extrema(p.x,camera.projectionMatrix.elements[0]);
+ const [y0,y1]=extrema(p.y,camera.projectionMatrix.elements[5]);
+ const left=(x0+1)*w/2,right=(x1+1)*w/2,top=(1-y1)*h/2,bottom=(1-y0)*h/2;
  if(right<0||left>w||bottom<0||top>h)return null;
  return {left,top,right,bottom};
 }
@@ -82,9 +85,10 @@ function updateLabels(){
  const layer=view.labelLayer,w=layer.clientWidth,h=layer.clientHeight;
  if(!w||!h)return;
  view.camera.updateMatrixWorld();
+ const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(view.camera.projectionMatrix,view.camera.matrixWorldInverse));
  const projected=new Map(),occupied=[];
  for(const [key,item] of view.labels){
-  const b=projectedBounds(item.sphere,w,h);
+  const b=projectedBounds(item.sphere,w,h,frustum);
   if(b){projected.set(key,b);occupied.push(b);}
  }
  const layerRect=layer.getBoundingClientRect();
@@ -107,6 +111,11 @@ function updateLabels(){
    [b.right+gap,cy-height/2],
    [b.left-width-gap,cy-height/2]
   ];
+  // Try offsets along all four edges, nearest to the object first.
+  for(const offset of [-1,1,-2,2,-3,3]){
+   candidates.push([cx-width/2+offset*(width+6),b.top-height-gap],[cx-width/2+offset*(width+6),b.bottom+gap]);
+   candidates.push([b.right+gap,cy-height/2+offset*(height+6)],[b.left-width-gap,cy-height/2+offset*(height+6)]);
+  }
   for(const [left,top] of candidates){
    const rect={left,top,right:left+width,bottom:top+height};
    if(left<4||top<4||rect.right>w-4||rect.bottom>h-4||occupied.some(other=>intersects(rect,other)))continue;
@@ -125,7 +134,7 @@ function updateScene(){
   const material=b.kind==='star'?new THREE.MeshBasicMaterial({map:planetTexture(b)}):new THREE.MeshStandardMaterial({map:planetTexture(b),roughness:.95});
   root.add(new THREE.Mesh(new THREE.SphereGeometry(radius,48,32),material));
   if(b.name==='Saturn'){const ring=new THREE.Mesh(new THREE.RingGeometry(radius*1.35,radius*2.05,64),new THREE.MeshBasicMaterial({color:0xc6b89b,side:THREE.DoubleSide,transparent:true,opacity:.65}));ring.rotation.x=-Math.PI/2+.2;root.add(ring);}
-  view.group.add(root);objects.set(root.userData.key,root);registerLabel(root,b.name);
+  view.group.add(root);objects.set(root.userData.key,root);registerLabel(root,b.name,b.name==='Saturn'?radius*2.05:radius);
   if(b.kind==='planet'&&p.length()>0){const pts=Array.from({length:129},(_,i)=>{const a=i/128*Math.PI*2;return new THREE.Vector3(Math.cos(a)*p.length(),0,Math.sin(a)*p.length());});view.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x29425e,transparent:true,opacity:.55})));}
  }
  for(const v of data.vehicles){const t=data.telemetry.find(t=>t.vehicle===v.id);if(!t)continue;const root=new THREE.Group();root.userData.key='v'+v.id;const actual=vec(t);const nearest=data.bodies.reduce((a,b)=>!a||vec(b).distanceTo(actual)<vec(a).distanceTo(actual)?b:a,null);let p=scaled(actual.clone());if(nearest&&positions.has(nearest.id)){const offset=actual.clone().sub(vec(nearest));p=positions.get(nearest.id).clone().add(new THREE.Vector3(0,visualRadius(nearest)+2.2,0));if(offset.length())p.add(offset.normalize().multiplyScalar(.7));}root.position.copy(p);
