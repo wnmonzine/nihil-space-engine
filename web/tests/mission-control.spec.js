@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('native scene, cameras, telemetry and deterministic controls',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width:1600,height:1000});
  await page.goto('/');
  await expect(page.locator('#connection')).toHaveText('NATIVE HTTP · ONLINE');
  await expect(page.locator('#catalog button')).toHaveCount(10);
@@ -19,6 +20,12 @@ test('native scene, cameras, telemetry and deterministic controls',async({page})
  await expect(page.locator('#tick')).toHaveText('0004');
  await expect(page.locator('#events tr')).toHaveCount(8);
  await expect(page.locator('#missions .complete')).toHaveCount(2);
+ await page.locator('#overview').click();
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await page.screenshot({path:'test-results/screenshots/solar-mission-control.png',fullPage:true});
+ await page.locator('#focus').click();
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await page.screenshot({path:'test-results/screenshots/solar-vehicle-inspector.png',fullPage:true});
  await page.locator('#reset').click();
  await expect(page.locator('#tick')).toHaveText('0000');
  await page.locator('#scenario').selectOption('aster');
@@ -28,5 +35,8 @@ test('native scene, cameras, telemetry and deterministic controls',async({page})
  await expect(page.locator('#missions .complete')).toHaveCount(2);
  await page.locator('#play').click();
  await expect(page.locator('#play')).toContainText('Play');
+ await page.locator('#overview').click();
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await page.screenshot({path:'test-results/screenshots/aster-mission-control.png',fullPage:true});
  expect(errors).toEqual([]);
 });

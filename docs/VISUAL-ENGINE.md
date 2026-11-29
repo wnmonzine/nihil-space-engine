@@ -25,3 +25,5 @@ Local security: bind loopback only, reject nonlocal Host and foreign Origin, no 
 ## Validation
 
 Existing native probes, CLI cases and benchmark workflow retained. tests/visual_http.py compiles and starts the actual native server and tests both worlds, determinism, reset, telemetry, mission progress, malformed input, local host/origin protection and route isolation. Run in each existing platform/mode job. Browser smoke test (Linux x86_64 default mode) installs pinned Three.js and Playwright, starts the actual native server, checks WebGL canvas, controls, camera buttons, native telemetry, events and mission status. No claim of visual fidelity or platform verification before results. The CLI version string and corresponding existing assertion advance to 1.2.0; all prior behaviors remain tested.
+
+Successful Chromium runs capture three real 1600px-wide screenshots (Solar overview, Solar vehicle inspector, Aster overview) from the native server and upload them as a CI artifact. Screenshots are not generated assets or committed runtime files.

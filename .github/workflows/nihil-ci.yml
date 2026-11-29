@@ -82,3 +82,11 @@ jobs:
       - name: Test browser against native HTTP server
         if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
         run: npm --prefix web test
+      - name: Upload real browser screenshots
+        if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: visual-engine-screenshots-${{ github.run_id }}-${{ github.run_attempt }}
+          path: web/test-results/screenshots/*.png
+          if-no-files-found: error
+          retention-days: 30
