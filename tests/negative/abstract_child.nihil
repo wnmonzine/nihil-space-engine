@@ -1,0 +1,4 @@
+VEHICLE = @[id: INT(6)];
+VEHICLE.kind(v = VEHICLE()) { ... : ""; }
+SHIP = @[VEHICLE; crew: INT(4)];
+{ s = SHIP(1, 2); >> s.id; }

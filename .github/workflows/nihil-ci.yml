@@ -1,0 +1,45 @@
+name: Nihil OOP validation
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  oop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        optimization: ['default', 'O0']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build pinned Nihil stage 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y nasm binutils make
+          revision="$(cat toolchain/nihil-revision.txt)"
+          upstream="$RUNNER_TEMP/nihil"
+          git init "$upstream"
+          git -C "$upstream" remote add origin https://github.com/nihillang/nihil.git
+          git -C "$upstream" fetch --depth=1 origin "$revision"
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          test "$(git -C "$upstream" rev-parse HEAD)" = "$revision"
+          make -C "$upstream" build/nihilc1
+          sha256sum "$upstream/build/nihilc1"
+          echo "NIHILC=$upstream/nihilc1.sh" >> "$GITHUB_ENV"
+          echo "Nihil source revision: $revision"
+      - name: Compile and run positive and negative probes
+        shell: bash
+        run: |
+          if [ "${{ matrix.optimization }}" = O0 ]; then
+            export NIHIL_O0=1
+          else
+            export NIHIL_O0=0
+          fi
+          python3 tests/run.py

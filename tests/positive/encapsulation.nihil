@@ -1,0 +1,19 @@
+BATTERY = @[id: INT(6); _energy: INT(10)];
+BATTERY.consume(b = BATTERY(), amount = 0) {
+    amount > 0 && amount <= b._energy {
+        b._energy = b._energy - amount;
+    }
+}
+BATTERY.energy(b = BATTERY()) { : b._energy; }
+{
+    battery = BATTERY(1, 10);
+    alias = battery;
+    battery.consume(3);
+    >> alias.energy(); >> "\n";
+    battery.consume(-1);
+    battery.consume(8);
+    battery.consume(0);
+    >> battery.energy(); >> "\n";
+    battery.consume(7);
+    >> alias.energy(); >> "\n";
+}

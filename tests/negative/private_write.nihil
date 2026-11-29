@@ -1,0 +1,2 @@
+BATTERY = @[id: INT(6); _energy: INT(10)];
+{ b = BATTERY(1, 10); b._energy = 0; }
