@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 — visual engine candidate (unreleased)
+- Add native local HTTP server, typed world projection and Three.js mission control for Solar and Aster.
+- Add camera controls, tick playback, native telemetry, mission and event panels; preserve CLI and benchmarks.
+- Add native HTTP integration to all six existing platform/mode jobs and browser smoke test on Linux x86_64. Pending CI. WebSocket not documented by pinned upstream; HTTP only.
+
 ## 1.1.0 — Linux and macOS
 - Pin Nihil 4.19.0 (revision 814471c, package digests in toolchain/nihil-packages.sha256). No source changes were needed. Merged PR #11.
 - Run the CLI, tests and benchmarks on Linux x86_64, Linux arm64 and macOS arm64 (Apple Silicon). No Nihil source changes were needed.

@@ -62,3 +62,7 @@ Benchmarks exercise previously validated native models, typed collections, numer
 ## v1.0.0 CLI coverage (verified)
 
 The CLI service reuses native OOP, typed LISTs, JSON records, protected calls, checkpoint restoration and telemetry. Two native probes and eight black-box integration cases per compiler mode are configured. Python handles argv, terminal lines and atomic output publication only. Verified [160/160 checks](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403) on Linux x86_64, PR head b2754c40ae057bc30f717f4ae89da28a8b2ff2ac, pinned compiler bc29d94d85066f239442179a10a6f4abebb2a6ae, SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df.
+
+## v1.2.0 native networking (pending CI)
+
+HTTP/TCP is documented in [pinned SPEC.md §23](https://github.com/nihillang/nihil/blob/814471ca023428abaef90f035131eb3e9e73669d/SPEC.md). The native server and integration probes exercise listen, accept, receive, respond, HTTP parsing and protected calls on Linux and macOS. WebSocket is not documented in the pinned specification; no implementation or verification claim. No CI result yet.

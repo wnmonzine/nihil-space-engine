@@ -44,7 +44,7 @@ class Integration(unittest.TestCase):
         return value
 
     def test_discovery(self):
-        self.assertEqual(self.invoke("--version").stdout.strip(), "1.1.0")
+        self.assertEqual(self.invoke("--version").stdout.strip(), "1.2.0")
         self.assertIn("interactive", self.invoke("--help").stdout)
         self.assertEqual(set(json.loads(self.invoke("scenarios").stdout)), {"solar", "aster"})
 

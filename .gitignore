@@ -18,3 +18,7 @@
 nihil-world.json
 .nihil-toolchain/
 __pycache__/
+
+/web/node_modules/
+/web/test-results/
+/web/playwright-report/
