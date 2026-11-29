@@ -71,6 +71,8 @@ wheel(delta = -500) {
 focus_labels() {
     h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "reopen the page", "");
     expect("online again", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    click("#orbit-reset");
+    expect("reference focus fixture", text_is("#orbit-time", "Reference"));
     expect("twelve scene labels", count_is(".scene-label-layer .scene-label", 12));
     ["Earth", "Mars"] : name {
         br_eval("[...document.querySelectorAll('#catalog button')].find(b => b.textContent.trim() === " + name.json_quote() + ")?.click()");
@@ -103,7 +105,8 @@ focus_labels() {
 orbital_browser() {
     h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open orbital controls", "");
     expect("orbital page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
-    expect("reference mode initially", text_is("#orbit-time", "Reference"));
+    click("#orbit-reset");
+    expect("reference mode selectable", text_is("#orbit-time", "Reference"));
     br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
     click("#orbit-step");
     expect("independent one-day step", "document.querySelector('#orbit-time').dataset.seconds === '86400'");
@@ -126,7 +129,7 @@ scientific_browser() {
     h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open scientific controls", "");
     expect("scientific page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     click("#science-j2000");
-    expect("scientific mode enabled", text_is("#scientific-status", "JPL / TDB"));
+    expect("scientific mode enabled", text_is("#scientific-status", "JPL / TDB") + " && document.querySelector('#orbit-time').dataset.seconds==='0'");
     expect("J2000 calendar", "document.querySelector('#astro-date').value.startsWith('2000-01-01T12:00')");
     br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
     expect("barycenter explicitly named", text_has("#detail", "earth_moon_barycenter"));
@@ -154,7 +157,7 @@ playback_selects() {
     h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open for playback selects", "");
     expect("playback page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     click("#science-j2000");
-    expect("scientific for playback", text_is("#scientific-status", "JPL / TDB"));
+    expect("scientific for playback", text_is("#scientific-status", "JPL / TDB") + " && document.querySelector('#orbit-time').dataset.seconds==='0'");
     br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
     expect("distance selector shown", "!!document.querySelector('#distance-target')");
     br_eval("(() => { const s = document.querySelector('#distance-target'); s.value = [...s.options].find(o => o.text === 'Mars').value; s.dispatchEvent(new Event('change', {bubbles: true})); window.__distance = s; })()");
@@ -182,7 +185,7 @@ realistic_browser() {
         expect("offline procedural fallback", text_has("#texture-status", "Procedural fallback"), 20000);
     }
     click("#science-j2000");
-    expect("realistic scientific mode", text_is("#scientific-status", "JPL / TDB"));
+    expect("realistic scientific mode", text_is("#scientific-status", "JPL / TDB") + " && document.querySelector('#orbit-time').dataset.seconds==='0'");
     br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
     br_frames();
     local.is_file() { expect("Earth observation map", "document.querySelector('#texture-status').dataset.source==='Solar System Scope'"); }
@@ -244,6 +247,47 @@ realistic_browser() {
     expect("realistic WebGL remains available", "document.querySelector('#render-error').hidden");
 }
 
+motion_and_live() {
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open current date", "");
+    expect("current default scientific date", "document.querySelector('#scientific-status').textContent==='JPL / TDB' && Math.abs(Number(document.querySelector('#orbit-time').dataset.seconds)-Math.floor((Date.now()+69184-Date.UTC(2000,0,1,12))/1000))<30", 20000);
+    click("#science-live");
+    expect("real time enabled", "document.querySelector('#science-live').getAttribute('aria-pressed')==='true'");
+    first = br_eval("Number(document.querySelector('#orbit-time').dataset.seconds)");
+    expect("live clock follows wall time", "Number(document.querySelector('#orbit-time').dataset.seconds)>" + first + " && Math.abs(Number(document.querySelector('#orbit-time').dataset.seconds)-Math.floor((Date.now()+69184-Date.UTC(2000,0,1,12))/1000))<10", 20000);
+    expect("live clock leaves operational tick unchanged", text_is("#tick", "0000"));
+    click("#science-live");
+    expect("live paused", "document.querySelector('#science-live').getAttribute('aria-pressed')==='false'");
+    br_wait("!document.querySelector('#science-j2000').disabled");
+    paused = br_eval("Number(document.querySelector('#orbit-time').dataset.seconds)");
+    ... 1500;
+    expect("paused clock does not keep advancing", "Number(document.querySelector('#orbit-time').dataset.seconds)===" + paused);
+    click("#science-j2000");
+    expect("manual epoch stops real time", "document.querySelector('#orbit-time').dataset.seconds==='0'");
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth').click()");
+    expect("initial spin diagnostic", "document.querySelector('#selected-name').textContent==='Earth' && document.querySelector('#render-diagnostics').dataset.spinTarget==='0'");
+    choose("#orbit-rate", "2592000");
+    click("#orbit-step");
+    expect("thirty day advance retains all Earth rotations", "document.querySelector('#orbit-time').dataset.seconds==='2592000' && Math.abs(Number(document.querySelector('#render-diagnostics').dataset.spinTarget)+2592000*2*Math.PI/86040)<0.00001");
+    expect("continuous rotation reaches native endpoint", "(()=>{const d=document.querySelector('#render-diagnostics').dataset;return Math.abs(Number(d.spinAngle)-Number(d.spinTarget))<0.00001})()");
+    click("#orbit-step");
+    expect("second thirty day advance keeps same direction and full turns", "document.querySelector('#orbit-time').dataset.seconds==='5184000' && Math.abs(Number(document.querySelector('#render-diagnostics').dataset.spinTarget)+5184000*2*Math.PI/86040)<0.00001");
+    expect("second rotation reaches endpoint", "(()=>{const d=document.querySelector('#render-diagnostics').dataset;return Math.abs(Number(d.spinAngle)-Number(d.spinTarget))<0.00001})()");
+    br_eval("[...document.querySelectorAll('#fleet button')].find(b=>b.textContent.includes('Explorer')).click()");
+    expect("vehicle projection available", "JSON.parse(document.querySelector('#render-diagnostics').dataset.nativePosition).length===3");
+    br_eval("window.__vehicleBefore=JSON.parse(document.querySelector('#render-diagnostics').dataset.position);window.__nativeBefore=JSON.parse(document.querySelector('#render-diagnostics').dataset.nativePosition)");
+    click("#step");
+    expect("vehicle step updates native and rendered positions", "document.querySelector('#tick').textContent==='0001' && (()=>{const d=document.querySelector('#render-diagnostics').dataset,p=JSON.parse(d.position),n=JSON.parse(d.nativePosition);return n[0]>window.__nativeBefore[0] && Math.hypot(...p.map((v,i)=>v-window.__vehicleBefore[i]))>0.2})()");
+    shot("vehicle-motion-step");
+    br_eval("window.__moved=JSON.parse(document.querySelector('#render-diagnostics').dataset.position)");
+    choose("#display-scale", "real");
+    expect("real scale hides graphic vehicles", count_is(".scene-label-layer .scene-label", 10));
+    choose("#display-scale", "graphic");
+    expect("vehicle reference survives scale switch", "(()=>{const d=document.querySelector('#render-diagnostics').dataset,p=JSON.parse(d.position);return p.length===3 && Math.hypot(...p.map((v,i)=>v-window.__moved[i]))<0.01})()");
+    click("#science-now");
+    expect("now restores current date", "Math.abs(Number(document.querySelector('#orbit-time').dataset.seconds)-Math.floor((Date.now()+69184-Date.UTC(2000,0,1,12))/1000))<30 && document.querySelector('#tick').textContent==='0001'");
+    shot("scientific-current-date");
+}
+
 shot(name = "") {
     br_frames();
     path = SHOTS + "/" + name + ".png";
@@ -262,6 +306,8 @@ main() {
     h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open the page", "");
 
     expect("native HTTP online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    click("#orbit-reset");
+    expect("reference mission fixture", text_is("#orbit-time", "Reference"));
     expect("ten celestial bodies", count_is("#catalog button", 10));
     expect("WebGL canvas visible", "(() => { const c = document.querySelector('#viewport canvas'); return !!c && c.offsetWidth > 0 && c.offsetHeight > 0; })()");
     expect("no rendering error", "document.querySelector('#render-error').hidden");
@@ -300,6 +346,7 @@ main() {
     scientific_browser();
     playback_selects();
     realistic_browser();
+    motion_and_live();
 
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }

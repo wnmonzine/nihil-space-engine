@@ -2,7 +2,7 @@
 @ "../domain/celestial.nihil";
 
 ORBIT_REQUEST = @[protocol: INT(6); scenario: STRING(16); tick: INT(20); orbit_seconds: INT(20)];
-ORBIT_STATE = @[id: INT(20); primary: INT(20); x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40); spin_rad: FLOAT(40); tilt_rad: FLOAT(40); eccentricity: FLOAT(40); inclination_deg: FLOAT(40); obliquity_deg: FLOAT(40)];
+ORBIT_STATE = @[id: INT(20); primary: INT(20); x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40); spin_rad: FLOAT(40); tilt_rad: FLOAT(40); eccentricity: FLOAT(40); inclination_deg: FLOAT(40); obliquity_deg: FLOAT(40); spin_period_seconds: INT(20)];
 ORBIT_POINT = @[x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40)];
 
 // Projection only: never mutate the operational world, mission targets or checkpoints.
@@ -37,7 +37,7 @@ orbital_data(bodies = [CELESTIAL_BODY() ; *], seconds = 0) {
             !p.valid() { : ""; }
             spin = orbit_angle(seconds, el.spin_seconds);
             tilt = (el.inclination_deg + el.obliquity_deg) * ORBIT_PI / 180.0;
-            states[] = ORBIT_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, el.obliquity_deg);
+            states[] = ORBIT_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, el.obliquity_deg, el.spin_seconds);
         }
     }
     : "{\"seconds\":" + $seconds + ",\"model\":\"kepler-schematic-v1\",\"states\":" + states.array().to_json() + ",\"paths\":" + paths + "]}";

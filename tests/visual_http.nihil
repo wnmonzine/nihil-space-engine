@@ -162,6 +162,7 @@ orbital_checks() {
     earth0 = orbital_item(start, 103); earth1 = orbital_item(next, 103);
     moon0 = orbital_item(start, 109); moon1 = orbital_item(next, 109);
     h_check(earth0 != "" && earth1 != "" && (earth0.json("y_km") || "") != (earth1.json("y_km") || ""), "Earth translates", earth1);
+    h_check((earth0.json("spin_period_seconds") || "") == "86040", "native spin period", earth0);
     h_check((earth0.json("spin_rad") || "") != (earth1.json("spin_rad") || ""), "Earth rotates", earth1);
     h_check(moon0 != "" && moon1 != "" && (moon0.json("x_km") || "") != (moon1.json("x_km") || ""), "Moon translates", moon1);
     h_check((reference.json("telemetry") || "") == (BODY.json("telemetry") || "") && (reference.json("missions") || "") == (BODY.json("missions") || "") && (reference.json("summary") || "") == (BODY.json("summary") || ""), "orbital time does not consume resources or advance missions", "");
@@ -188,6 +189,7 @@ scientific_checks() {
     h_check((sci.json("model") || "") == "\"jpl-table1-j2000\"" && ((sci.json("jd_tdb") || "0").float() || 0.0) == 2451545.0, "J2000 epoch", sci);
     h_check(#((sci.json("states") || "[]").json_items()) == 10 && #((sci.json("distances") || "[]").json_items()) == 45, "state and pair counts", "");
     earth = orbital_item(sci, 103);
+    h_check((earth.json("spin_period_seconds") || "") == "86040", "scientific native spin period", earth);
     h_check((earth.json("source") || "") == "\"earth_moon_barycenter\"" && ((earth.json("speed_km_s") || "0").float() || 0.0) > 29.0, "Earth barycenter and velocity", earth);
     h_check((BODY.json("telemetry") || "") == (ref.json("telemetry") || "") && (BODY.json("missions") || "") == (ref.json("missions") || ""), "scientific clock independent", "");
     initial = BODY;

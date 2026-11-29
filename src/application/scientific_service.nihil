@@ -1,7 +1,7 @@
 @ "orbital_service.nihil";
 @ "../domain/scientific_orbits.nihil";
 
-SCI_STATE = @[id: INT(20); primary: INT(20); x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40); spin_rad: FLOAT(40); tilt_rad: FLOAT(40); eccentricity: FLOAT(40); inclination_deg: FLOAT(40); obliquity_deg: FLOAT(40); a_km: FLOAT(40); node_deg: FLOAT(40); argument_deg: FLOAT(40); mean_deg: FLOAT(40); vx_km_s: FLOAT(40); vy_km_s: FLOAT(40); vz_km_s: FLOAT(40); speed_km_s: FLOAT(40); sun_distance_km: FLOAT(40); primary_distance_km: FLOAT(40); source: STRING(32)];
+SCI_STATE = @[id: INT(20); primary: INT(20); x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40); spin_rad: FLOAT(40); tilt_rad: FLOAT(40); eccentricity: FLOAT(40); inclination_deg: FLOAT(40); obliquity_deg: FLOAT(40); a_km: FLOAT(40); node_deg: FLOAT(40); argument_deg: FLOAT(40); mean_deg: FLOAT(40); vx_km_s: FLOAT(40); vy_km_s: FLOAT(40); vz_km_s: FLOAT(40); speed_km_s: FLOAT(40); sun_distance_km: FLOAT(40); primary_distance_km: FLOAT(40); source: STRING(32); spin_period_seconds: INT(20)];
 SCI_PAIR = @[from_id: INT(20); to_id: INT(20); distance_km: FLOAT(40)];
 
 // The JPL Earth row is the Earth-Moon barycenter. The old lunar model is
@@ -45,7 +45,7 @@ scientific_data(bodies = [CELESTIAL_BODY() ; *], seconds = 0) {
             }
             spin = orbit_wrap(orbit_angle(seconds, rot.spin_seconds));
             tilt = (el.inclination_deg + rot.obliquity_deg) * ORBIT_PI / 180.0;
-            states[] = SCI_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, rot.obliquity_deg, el.a_km, el.node_deg, el.argument_deg, el.mean_deg, velocity.x_km(), velocity.y_km(), velocity.z_km(), velocity.distance_km(origin), p.distance_km(origin), p.distance_km(center), source);
+            states[] = SCI_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, rot.obliquity_deg, el.a_km, el.node_deg, el.argument_deg, el.mean_deg, velocity.x_km(), velocity.y_km(), velocity.z_km(), velocity.distance_km(origin), p.distance_km(origin), p.distance_km(center), source, rot.spin_seconds);
         }
     }
     states : s {

@@ -32,3 +32,5 @@ Euclidean vector differences, not radial distance or scalar speed differences. V
 ## v2.4.0 regression
 
 [PR #24 Horizons log](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304313614/job/141476070659) passed 24/24; all 16 position/velocity comparisons reproduce the table above at the reported precision. Native model, epochs and thresholds are unchanged. Rendering interpolation is not an ephemeris. [Raw-response artifact metadata](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304313614/artifacts/15327427380); no independent reprocessing of the archive in release preparation.
+
+Current-date and live controls approximate TDB using the device UTC clock plus 69.184 seconds (TAI−UTC 37 s since 2017, TT−TAI 32.184 s, no leap-second table or periodic TDB correction), rounded down to whole seconds. Manual dates remain TDB. Native model and Horizons comparison unchanged. Current-date mode is unavailable outside the model interval; the offset requires maintenance if future leap seconds change.

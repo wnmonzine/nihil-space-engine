@@ -11,7 +11,7 @@ sample(server = "", root = "web", mode = "baseline") {
     h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "navigate " + mode, "");
     h_check(br_wait("document.querySelector('#connection')?.textContent==='NATIVE HTTP · ONLINE' && Number(document.querySelector('#texture-status')?.dataset.loaded)>=14", 90000), "warm textures " + mode, BR_EVAL_ERROR);
     br_eval("document.querySelector('#science-j2000').click()");
-    h_check(br_wait("document.querySelector('#scientific-status').textContent==='JPL / TDB'"), "J2000 " + mode, "");
+    h_check(br_wait("document.querySelector('#scientific-status').textContent==='JPL / TDB' && document.querySelector('#orbit-time').dataset.seconds==='0'"), "J2000 " + mode, "");
     br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth').click();const b=document.querySelector('#render-budget');if(b){b.value='" + mode + "';b.dispatchEvent(new Event('change'));}document.querySelector('#orbit-rate').value='3600';document.querySelector('#orbit-play').click()");
     h_check(br_wait("Number(document.querySelector('#orbit-time').dataset.seconds)>=2700", 30000), "warm playback " + mode, "");
     // Independent RAF timing; all pages use the same 6-second duration and inputs.
