@@ -1,0 +1,40 @@
+// IDs are positive and stable within a registry; energy is measured in joules.
+SPACE_ENTITY = @[_id: INT(20); _name: STRING(32); _active: BOOL];
+SPACE_ENTITY.entity_id(e = SPACE_ENTITY()) { : e._id; }
+SPACE_ENTITY.entity_name(e = SPACE_ENTITY()) { : e._name; }
+SPACE_ENTITY.is_active(e = SPACE_ENTITY()) { : e._active; }
+SPACE_ENTITY.retire(e = SPACE_ENTITY()) { e._active = false; }
+SPACE_ENTITY.kind(e = SPACE_ENTITY()) { ... : ""; }
+SPACE_ENTITY.step(e = SPACE_ENTITY()) { ... : false; }
+SPACE_ENTITY.valid_identity(e = SPACE_ENTITY()) {
+    : e._id > 0 && #e._name > 0 && #e._name <= 32;
+}
+
+SPACE_VEHICLE = @[SPACE_ENTITY; _capacity: INT(20); _energy: INT(20)];
+SPACE_VEHICLE.capacity(v = SPACE_VEHICLE()) { : v._capacity; }
+SPACE_VEHICLE.energy(v = SPACE_VEHICLE()) { : v._energy; }
+SPACE_VEHICLE.valid_resources(v = SPACE_VEHICLE()) {
+    : v._capacity >= 0 && v._capacity <= 1000000000 && v._energy >= 0 && v._energy <= v._capacity;
+}
+SPACE_VEHICLE.consume(v = SPACE_VEHICLE(), amount = 0) {
+    !v.is_active() || !v.valid_resources() || amount <= 0 || amount > v._energy { : false; }
+    v._energy = v._energy - amount;
+    : true;
+}
+SPACE_VEHICLE.recharge(v = SPACE_VEHICLE(), amount = 0) {
+    !v.is_active() || !v.valid_resources() || amount <= 0 || amount > v._capacity - v._energy { : false; }
+    v._energy = v._energy + amount;
+    : true;
+}
+SPACE_VEHICLE.step_cost(v = SPACE_VEHICLE()) { ... : 0; }
+SPACE_VEHICLE.step(v = SPACE_VEHICLE()) { : v.consume(v.step_cost()); }
+
+SHIP = @[SPACE_VEHICLE; _crew: INT(6)];
+SHIP.kind(s = SHIP()) { : "ship"; }
+SHIP.step_cost(s = SHIP()) { : 10; }
+SHIP.crew_count(s = SHIP()) { : s._crew; }
+
+ROVER = @[SPACE_VEHICLE; _wheels: INT(6)];
+ROVER.kind(r = ROVER()) { : "rover"; }
+ROVER.step_cost(r = ROVER()) { : 3; }
+ROVER.wheel_count(r = ROVER()) { : r._wheels; }

@@ -1,0 +1,2 @@
+@ "../../src/domain/components.nihil";
+{ battery = BATTERY(1, 0, false, 50, 20); battery._owner = 99; }

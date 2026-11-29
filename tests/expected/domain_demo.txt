@@ -1,0 +1,8 @@
+Nihil Space Engine 0.1.0
+ship Explorer: 100 J
+rover Pathfinder: 30 J
+After one tick:
+Explorer: 90 J
+Pathfinder: 27 J
+Pathfinder components: 2
+Explorer components after retirement: 0

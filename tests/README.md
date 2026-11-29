@@ -1,10 +1,10 @@
 # OOP validation (v0.0.2)
 
-The suite compiles 6 positive probes (including the original smoke example) and 8 isolated negative probes. Positive binaries must exit zero, emit exact expected stdout and no stderr. Negative probes must fail compilation with relevant stderr and produce no executable. Each test runs in a temporary directory, with a 90-second per-process timeout. A diagnostic mismatch is a failure, not an automatic pass.
+The v0.1.0 suite compiles 10 positive probes (including the original smoke example and CLI demo) and 12 isolated negative probes. Positive binaries must exit zero, emit exact expected stdout and no stderr. Negative probes must fail compilation with relevant stderr and produce no executable. Each test runs in a temporary directory, with a 90-second per-process timeout. A diagnostic mismatch is a failure, not an automatic pass.
 
 Linux x86_64 setup: clone https://github.com/nihillang/nihil, check out the exact commit in toolchain/nihil-revision.txt, install nasm, binutils and make, run make build/nihilc1, then set NIHILC to the absolute path of upstream nihilc1.sh. Run from this repository:
 
     NIHILC=/absolute/path/nihil/nihilc1.sh python3 tests/run.py
     NIHIL_O0=1 NIHILC=/absolute/path/nihil/nihilc1.sh python3 tests/run.py
 
-The GitHub workflow performs these steps in two jobs, logging the source revision and compiler binary SHA-256. Python is orchestration only; all domain probes are native Nihil. The composition probe verifies key-based ownership transfer and detach, not component deletion or full aggregate lifecycle. [CI run 46214199482](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482) verified all 14 probes in each mode (28/28 total) against the pinned compiler revision. Both jobs built the same compiler SHA-256.
+The GitHub workflow performs these steps in two jobs, logging the source revision and compiler binary SHA-256. Python is orchestration only; all domain probes are native Nihil. The original composition probe verifies transfer/detach. New domain probes verify logical retirement, cascade retirement, transfer, rejected mutations and resource boundaries. The expanded suite is pending CI. Historical results below refer to v0.0.2 only. [CI run 46214199482](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482) verified all 14 probes in each mode (28/28 total) against the pinned compiler revision. Both jobs built the same compiler SHA-256.

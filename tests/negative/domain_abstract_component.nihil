@@ -1,0 +1,2 @@
+@ "../../src/domain/components.nihil";
+{ c = COMPONENT(1, 0, false); >> c.component_id(); }

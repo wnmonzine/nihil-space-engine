@@ -28,3 +28,7 @@ D = documented; V = verified by executed probe; U = unsupported per specificatio
 | Generics, overloads, concurrent simulation | R | No claim of native support |
 
 OOP additions are documented from v4.11. Verification: [CI run 46214199482](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482), commit aebbe2493776940d67c19ac302793c95ed83fa8c, Linux x86_64, 14/14 default and 14/14 O0. Compiler SHA-256: 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. MAP subtyping, optional arguments, persistence, full aggregate lifecycle and query dispatch remain follow-up coverage.
+
+## v0.1.0 domain coverage (pending CI)
+
+Additional probes exercise multi-level abstract dispatch, file inclusion, typed LIST ownership and lifecycle, resource invariants and domain-specific compile-time errors. Full physical deletion, persistence and MAP subtyping remain unverified.
