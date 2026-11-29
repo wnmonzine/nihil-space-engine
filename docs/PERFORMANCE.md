@@ -1,16 +1,16 @@
 # Performance & benchmarks — v0.7.0
 
-Status: implemented, measured and merged. The 70 existing Nihil probes and their CI workflow are unchanged. Workload code is native Nihil; Python is only the external compiler/process harness. No production optimization is assumed or applied without measurements.
+Status: implemented, measured and merged. The 70 existing Nihil probes and their CI workflow are unchanged. Workload code and the harness (benchmarks/run.nihil, since v2.0.0) are native Nihil. No production optimization is assumed or applied without measurements.
 
 ## Reproduce
 
-Linux (x86_64 or arm64) or macOS on Apple Silicon, Python 3 and the pinned compiler (see tests/README.md; `toolchain/install-nihil.sh` prints a compiler root). Then run:
+Linux (x86_64 or arm64) or macOS on Apple Silicon, the pinned compiler (see tests/README.md) and /usr/bin/time (built into macOS; `apt-get install time` on Debian/Ubuntu). From the repository root:
 
-    python3 -m unittest discover -s benchmarks -p 'test_*.py'
-    python3 benchmarks/run.py --compiler-root "$(toolchain/install-nihil.sh)"
-    python3 benchmarks/run.py --quick --repeats 1 --warmups 0
+    nihil run benchmarks/test_harness.nihil
+    nihil run benchmarks/run.nihil
+    nihil run benchmarks/run.nihil --quick --repeats 1 --warmups 0
 
-Use --case NAME (repeatable) to isolate workloads, --output PATH for the report. The default output is build/benchmarks/report.json. The harness checks the upstream Git revision and records the compiler binary SHA-256, project commit, OS, CPU, logical CPU count, total memory, Python and runner metadata. Build and workload binaries, fixture files and samples are temporary; do not commit generated data. GitHub Actions runs the benchmarks on PRs and manual dispatch and uploads the JSON artifact. Existing regression CI remains independent.
+Use --case NAME (repeatable) to isolate workloads, --output PATH for the report. The default output is build/benchmarks/report.json. The compiler is resolved as for the tests (NIHILC, NIHIL_ROOT, or `nihil` on PATH at the pinned version); the report records its command, version and SHA-256, the pinned version and revision, project commit, OS, CPU, logical CPU count, total memory and runner metadata. Build and workload binaries, fixture files and samples are temporary; do not commit generated data. GitHub Actions runs the benchmarks on PRs and manual dispatch and uploads the JSON artifact. Existing regression CI remains independent.
 
 ## Workloads
 
@@ -30,7 +30,7 @@ Use --case NAME (repeatable) to isolate workloads, --output PATH for the report.
 | replay | 16, 128 ticks | Two independent runs and full history comparison |
 | checkpoint_roundtrip | 4, 32 ticks | Scenario run, actual native checkpoint save/load including replay validation |
 
-All checksums are independently computed by Python and checked for every warmup and measured sample; nonzero exit or unexpected stderr/stdout aborts the run. Engine replay also checks equality internally. Benchmarks use two scales (quick mode uses only the smaller). The 18 workloads give 36 configurations, each compiled in both modes. Default one warmup and three measured samples per mode: 216 measured processes plus 72 warmups, excluding compilation/setup. Three Python unit tests check the harness logic. These are separate from the 140 existing functional checks.
+All checksums are independently computed by the harness (benchmarks/cases.nihil) and checked for every warmup and measured sample; nonzero exit or unexpected stderr/stdout aborts the run. Engine replay also checks equality internally. Benchmarks use two scales (quick mode uses only the smaller). The 18 workloads give 36 configurations, each compiled in both modes. Default one warmup and three measured samples per mode: 216 measured processes plus 72 warmups, excluding compilation/setup. Three Python unit tests check the harness logic. These are separate from the 140 existing functional checks.
 
 ## Methodology and limits
 
@@ -38,7 +38,7 @@ The same runner compiles each workload twice using NIHIL_O0=0 and NIHIL_O0=1. Re
 
 Indexed fixtures are created separately by the native program, copied before each measured sample (including sidecar for prebuilt index). The runtime may validate or rebuild a copied index; warm means pre-existing index, not guaranteed cache hit. Cold means no index file, not a cold OS page cache. Neither disk caches nor CPU frequency are controlled; linear baseline loads once and scans in memory, whereas keyed lookup includes disk/runtime I/O, so this is an end-to-end access-pattern comparison, not a pure algorithm comparison. GitHub-hosted runners are shared and results vary; no absolute speed thresholds or cross-machine speed claims. Report raw samples with hardware/compiler metadata; investigate bottlenecks before changing production code. No memory profiler, allocation counter, durability benchmark or statistical significance claim.
 
-Report schema version 2: metadata (compiler kind, command, version, revision and SHA-256 of the compiler binary, pinned version and revision, host and runner details), settings, results (case, size/unit, expected checksum, modes with compile time, executable size, samples and summaries, ratio). Schema 2 replaced the metadata fields compiler_revision/gnu_time of schema 1 with the fields above and process_accounting. Generated report is published only after all configurations complete correctly. The benchmark workflow is an additional correctness check; timing itself does not gate success.
+Report schema version 3: metadata (pinned version and revision, compiler command, version and SHA-256, platform, CPU, memory, process accounting, runner), settings, results (case, size/unit, expected checksum, modes with compile time, executable size, samples and summaries, ratio). Generated report is published only after all configurations complete correctly. Schema 3 (v2.0.0, native harness) takes user/system CPU and peak RSS from /usr/bin/time -o (GNU `-f '%M %U %S'` on Linux, BSD `-l` on macOS, whose bytes are reported in KiB) and wall time from the monotonic clock (std:time); schema 2 used os.wait4 from Python, schema 1 GNU time. The benchmark workflow is an additional correctness check; timing itself does not gate success.
 
 ## Recorded results — 2026-11-29
 

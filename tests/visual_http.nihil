@@ -1,0 +1,170 @@
+// The native visual server (src/visual_server.nihil), compiled and started for real on a port of
+// its own; raw HTTP requests over TCP, so the tests set Host, Origin and Upgrade themselves.
+// From the repository root: nihil run tests/visual_http.nihil
+@ "support/harness.nihil";
+
+SERVER = "";
+PORT = 0;
+PROC = -1;
+STATUS = 0;
+BODY = "";
+
+// one request; the status in STATUS and the body in BODY
+request(method = "GET", path = "/", body = "", headers = "", host = "") {
+    STATUS = 0; BODY = "";
+    c? = "127.0.0.1".connect(PORT);
+    c == _ { : false; }
+    conn = c || -1;
+    h = host;
+    h == "" { h = "127.0.0.1:" + $PORT; }
+    conn.send(method + " " + path + " HTTP/1.1\r\nHost: " + h + "\r\n" + headers +
+              "Content-Length: " + $#body + "\r\nConnection: close\r\n\r\n" + body);
+    response = "";
+    piece? = conn.read();
+    * piece != _ { response = response + (piece || ""); piece = conn.read(); }
+    conn.close();
+    STATUS = response.http_status() || 0;
+    BODY = response.http_body();
+    : true;
+}
+
+world(scenario = "solar", tick = 4, protocol = 1) {
+    request("POST", "/api/world", "{\"protocol\":" + $protocol + ",\"scenario\":\"" + scenario + "\",\"tick\":" + $tick + "}",
+            "Content-Type: application/json\r\n");
+    : STATUS;
+}
+
+// starts the server on PORT; true when /health answers from this very process
+start() {
+    id = ((@? "/proc/sys/kernel/random/uuid") || "0").replace("-", "");
+    seed = 0;
+    i = 0;
+    * i < 6 && i < #id { seed = seed * 16 + ("0123456789abcdef".find(id.slice(i, i + 1)) || 0); i = i + 1; }
+    attempt = 0;
+    * attempt < 20 {
+        PORT = 20000 + (seed + attempt * 7919) % 30000;
+        p? = [SERVER, "--port", $PORT].start(H_TEMP + "/server.log", H_TEMP + "/server.err", H_ROOT);
+        PROC = p || -1;
+        waited = 0;
+        * waited < 10000 && PROC.done() == _ {
+            request("GET", "/health") && STATUS == 200 && (BODY.json("service") || "") == "\"nihil-space-engine-visual\"" && PROC.done() == _ { : true; }
+            ... 50; waited = waited + 50;
+        }
+        PROC.done() == _ { PROC.kill(); PROC.wait(); }
+        attempt = attempt + 1;                  // the port was taken: another one
+    }
+    : false;
+}
+
+solar() {
+    h_check(world() == 200, "solar status", $STATUS + " " + BODY);
+    summary = BODY.json("summary") || "";
+    h_check((BODY.json("schema_version") || "") == "1", "schema version", BODY);
+    h_check((summary.json("tick") || "") == "4" && #((BODY.json("bodies") || "[]").json_items()) == 10 &&
+            #((BODY.json("vehicles") || "[]").json_items()) == 2 && #((BODY.json("events") || "[]").json_items()) == 8, "solar counts", summary);
+    completed = "";
+    (BODY.json("missions") || "[]").json_items() : m { completed = completed + (m.json("completed_tick") || "?") + " "; }
+    h_check(completed == "2 2 ", "missions complete at tick 2", completed);
+    t = ((BODY.json("telemetry") || "[]").json_items())[0];
+    h_check((t.json("vehicle") || "") == "1" && (t.json("energy_j") || "") == "90" && (t.json("battery_j") || "") == "17" &&
+            (t.json("fuel_g") || "") == "19" && ((t.json("x_km") || "0").float() || 0.0) == 149600001.0, "telemetry", t);
+    earth = "";
+    (BODY.json("bodies") || "[]").json_items() : b { (b.json("name") || "") == "\"Earth\"" { earth = b; } }
+    h_check((earth.json("id") || "") == "103" && ((earth.json("radius_km") || "0").float() || 0.0) - 6371.0084 < 0.000001 &&
+            ((earth.json("radius_km") || "0").float() || 0.0) - 6371.0084 > -0.000001, "Earth", earth);
+    first = BODY;
+    world();
+    h_check(BODY == first, "deterministic", "");
+}
+
+aster_and_reset() {
+    h_check(world("aster", 2) == 200, "aster status", BODY);
+    h_check(#((BODY.json("bodies") || "[]").json_items()) == 3 && #((BODY.json("events") || "[]").json_items()) == 5 &&
+            ((BODY.json("summary") || "").json("missions") || "") == "2", "aster counts", BODY);
+    world("solar", 0);
+    summary = BODY.json("summary") || "";
+    t = ((BODY.json("telemetry") || "[]").json_items())[0];
+    h_check((summary.json("tick") || "") == "0" && #((BODY.json("events") || "[]").json_items()) == 0 &&
+            (summary.json("missions") || "") == "0" && (t.json("energy_j") || "") == "100", "reset to tick 0", summary);
+}
+
+invalid_requests() {
+    h_check(world("invalid", 0, 1) == 400, "unknown scenario", $STATUS);
+    h_check(world("solar", -1, 1) == 400, "negative tick", $STATUS);
+    h_check(world("solar", 1001, 1) == 400, "tick past 1000", $STATUS);
+    h_check(world("solar", 0, 2) == 400, "other protocol", $STATUS);
+    request("POST", "/api/world", "[{", "Content-Type: application/json\r\n");
+    h_check(STATUS == 400, "malformed JSON", $STATUS);
+    request("POST", "/api/world", "{}", "Content-Type: text/plain\r\n");
+    h_check(STATUS == 400, "JSON content type required", $STATUS);
+    request("GET", "/api/world");
+    h_check(STATUS == 405, "GET on the API", $STATUS);
+    h_check(world() == 200, "recovers after errors", $STATUS);
+}
+
+local_only_and_routes() {
+    request("GET", "/health", "", "", "evil.example");
+    h_check(STATUS == 403, "foreign Host", $STATUS);
+    request("GET", "/health", "", "Origin: https://evil.example\r\n");
+    h_check(STATUS == 403, "foreign Origin", $STATUS);
+    request("GET", "/health", "", "Origin: http://127.0.0.1:" + $PORT + "\r\n");
+    h_check(STATUS == 200, "own Origin", $STATUS);
+    other = 8740;
+    PORT == 8740 { other = 8741; }
+    request("GET", "/health", "", "Origin: http://127.0.0.1:" + $other + "\r\n");
+    h_check(STATUS == 403, "Origin of another port", $STATUS);
+    request("GET", "/health", "", "Upgrade: websocket\r\n");
+    h_check(STATUS == 400, "WebSocket upgrade refused", $STATUS);
+    request("GET", "/../AGENTS.md");
+    h_check(STATUS == 404, "no path traversal", $STATUS);
+    request("GET", "/%2e%2e/AGENTS.md");
+    h_check(STATUS == 404, "no encoded traversal", $STATUS);
+    request("GET", "/");
+    h_check(STATUS == 200 && BODY.find("MISSION CONTROL") != _, "index page", $STATUS);
+    request("GET", "/app.js");
+    h_check(STATUS == 200, "app.js", $STATUS);
+    request("GET", "/style.css");
+    h_check(STATUS == 200, "style.css", $STATUS);
+    request("GET", "/vendor/three.module.js");
+    h_check(STATUS == 200 && BODY.find("REVISION = '170'") != _, "vendored three.js", $STATUS);
+    request("GET", "/vendor/OrbitControls.js");
+    h_check(STATUS == 200, "vendored OrbitControls", $STATUS);
+    request("GET", "/vendor/three.core.js");
+    h_check(STATUS == 404, "no three.core.js", $STATUS);
+}
+
+options() {
+    cases = ["--port", "", "--port 0", "", "--port x", "", "--bogus 1", "", "--root /nonexistent", ""];
+    i = 0;
+    * i < #cases {
+        words = cases[i].split(" ");
+        cmd = ["" ; #words + 1];
+        cmd[0] = SERVER;
+        j = 0;
+        * j < #words { cmd[j + 1] = words[j]; j = j + 1; }
+        code = h_run(cmd, H_ROOT, "", 20000);
+        h_check(code == 2 && H_ERR.find("visual_server:") != _, "option " + cases[i], "exit " + $code + " " + H_ERR);
+        i = i + 2;
+    }
+    code = h_run([SERVER, "--port", $PORT], H_ROOT, "", 20000);
+    h_check(code == 1 && H_ERR.find("cannot open") != _, "port in use", "exit " + $code + " " + H_ERR);
+}
+
+main() {
+    h_begin("Visual HTTP");
+    SERVER = H_TEMP + "/visual-server";
+    problem = h_compile("src/visual_server.nihil", SERVER);
+    problem != "" { h_fail("compile src/visual_server.nihil", problem); h_end(); }
+    !start() { h_fail("start", "the server did not answer: " + ((@? (H_TEMP + "/server.err")) || "")); h_end(); }
+    >> "server on port " + $PORT + "\n";
+    solar();
+    aster_and_reset();
+    invalid_requests();
+    local_only_and_routes();
+    options();
+    PROC.kill();
+    PROC.wait();
+    h_end();
+}
+
+{ main(); }

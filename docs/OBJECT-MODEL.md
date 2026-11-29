@@ -26,4 +26,4 @@ For the pinned upstream source compiler:
     /absolute/path/nihil/nihilc1.sh src/main.nihil /tmp/nihil-space-engine
     /tmp/nihil-space-engine
 
-Tests cover domain dispatch, resource boundaries, duplicate/invalid IDs, transfer, cascade retirement, and compile-time rejection of private writes/abstract construction. See tests/run.py. Previous v0.0.2 probes remain in the suite.
+Tests cover domain dispatch, resource boundaries, duplicate/invalid IDs, transfer, cascade retirement, and compile-time rejection of private writes/abstract construction. See tests/run.nihil. Previous v0.0.2 probes remain in the suite.

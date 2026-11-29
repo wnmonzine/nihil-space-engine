@@ -2,7 +2,7 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Status:** v1.2.0 visual engine (unreleased) — Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.20.0.
+**Status:** v2.0.0 (unreleased) — native Nihil only: CLI, visual server, tests and benchmarks; Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.20.0.
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
@@ -18,23 +18,28 @@ nihil run src/visual_server.nihil            # --port N to change 8760
 
 Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python or Node.js at runtime. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation.
 
-## Unified CLI
+## Command line
 
-Linux (x86_64, arm64) or macOS (Apple Silicon), Python 3 and the pinned Nihil compiler (`toolchain/nihil-version.txt`):
+Linux (x86_64, arm64) or macOS (Apple Silicon) and the pinned Nihil compiler (`toolchain/nihil-version.txt`, 4.20.0); nothing else:
 
 ```bash
-export NIHIL_ROOT="$(toolchain/install-nihil.sh)"   # downloads and verifies the pinned package
-python3 space_engine.py --help
-python3 space_engine.py scenarios
-python3 space_engine.py run --ticks 4
-python3 space_engine.py interactive
+nihil src/space_engine.nihil space-engine          # build the CLI once (or: nihil run src/space_engine.nihil …)
+./space-engine --help
+./space-engine scenarios
+./space-engine run --ticks 4
+./space-engine interactive
 ```
 
-See the [user guide](docs/USER-GUIDE.md), [developer guide](docs/DEVELOPER-GUIDE.md), [compatibility policy](docs/COMPATIBILITY.md) and [release checklist](docs/RELEASE-CHECKLIST.md). The Python standard-library adapter delegates simulation and persistence to native Nihil. Solar checkpoints retain schema v1; Aster remains in memory.
+`toolchain/install-nihil.sh` downloads and verifies the pinned package if `nihil` is not installed. See the [user guide](docs/USER-GUIDE.md), [developer guide](docs/DEVELOPER-GUIDE.md), [compatibility policy](docs/COMPATIBILITY.md) and [release checklist](docs/RELEASE-CHECKLIST.md). Solar checkpoints retain schema v1; Aster remains in memory.
 
-## Run performance benchmarks
+## Tests and benchmarks
 
-`python3 benchmarks/run.py` (with `NIHIL_ROOT` set) — see [methodology and report schema](docs/PERFORMANCE.md).
+```bash
+nihil run tests/run.nihil                 # 72 native probes (NIHIL_O0=1: without optimizations)
+nihil run tests/cli_integration.nihil     # the CLI, black-box
+nihil run tests/visual_http.nihil         # the visual HTTP server
+nihil run benchmarks/run.nihil --quick    # see docs/PERFORMANCE.md
+```
 
 ## Run the custom scenario
 
