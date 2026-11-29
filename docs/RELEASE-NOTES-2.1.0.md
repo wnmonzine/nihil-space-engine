@@ -4,8 +4,8 @@ The last dependency outside Nihil is gone: the browser test now drives Chrome it
 
 ## Highlights
 
-- **Browser test in Nihil** (, ): a WebSocket client and the Chrome DevTools protocol written in Nihil (page scripts, mouse wheel, full-page screenshots with base64 decoding, page exceptions including those during load). 37 checks and five screenshots, on Linux x86_64 and macOS arm64 (Google Chrome has no Linux arm64 build).  chooses the browser.
-- **No Node.js or npm**: , the Playwright configuration and its test are removed. The project needs only Nihil 4.20.0 (and Chrome for the browser test).
+- **Browser test in Nihil** (`tests/browser.nihil`, `tests/support/browser.nihil`): a WebSocket client and the Chrome DevTools protocol written in Nihil (page scripts, mouse wheel, full-page screenshots with base64 decoding, page exceptions including those during load). 37 checks and five screenshots, on Linux x86_64 and macOS arm64 (Google Chrome has no Linux arm64 build). `CHROME=path` chooses the browser.
+- **No Node.js or npm**: `web/package.json`, the Playwright configuration and its test are removed. The project needs only Nihil 4.20.0 (and Chrome for the browser test).
 - **Focus labels** (PR #14): scene names are small transparent HTML annotations (12 px) placed outside objects and the UI, at any zoom, instead of fixed-size 3D sprites that grew over the planets.
 
 ## Validation
