@@ -104,3 +104,7 @@ This is an independent community project, not an official Nihil distribution.
 ## Realistic rendering (v2.4.0)
 
 See [Realistic Rendering](docs/REALISTIC-RENDERING.md) and [texture attribution](docs/TEXTURE-CREDITS.md). Install the optional local texture pack once with `bash toolchain/install-textures.sh`; the renderer works offline thereafter. Add `--ultra` for optional high-resolution maps. The renderer can also run without the pack using procedural fallback. See the validation report for measured FPS and limitations.
+
+## Public demonstration (in preparation)
+
+[Public demo guide](docs/PUBLIC-DEMO.md): GitHub Pages build using native-generated snapshots and the shared renderer. The planned public demo is bounded to daily samples and ticks 0–4; arbitrary dates and live time remain available in the full local engine. Publication requires Pages activation, approved CI and a successful deployment.

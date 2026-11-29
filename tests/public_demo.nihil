@@ -1,0 +1,35 @@
+@ "support/harness.nihil";
+@ "support/visual_server.nihil";
+@ "support/browser.nihil";
+
+check_demo(name = "", expression = "") {
+    h_check(br_wait(expression, 20000), name, BR_EVAL_ERROR);
+}
+main() {
+    h_begin("Public snapshot demo");
+    server = H_TEMP + "/visual-server";
+    problem = h_compile("src/visual_server.nihil", server);
+    problem != "" { h_fail("compile demo server", problem); h_end(); }
+    !vs_start(server, "build/public-demo") { h_fail("start demo server", ""); h_end(); }
+    problem = br_start(1600, 1000);
+    problem != "" { h_fail("start browser", problem); vs_stop(); h_end(); }
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open static demo", "");
+    check_demo("native snapshot mode", "document.querySelector('#connection').textContent==='NATIVE SNAPSHOTS · ONLINE'");
+    check_demo("demo banner and honest restrictions", "!document.querySelector('#demo-banner').hidden && document.querySelector('#science-live').disabled && document.querySelector('#science-apply').disabled");
+    check_demo("current build epoch", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch");
+    check_demo("native catalog and vehicles", "document.querySelectorAll('#catalog button').length===10 && document.querySelectorAll('#fleet button').length===2");
+    check_demo("local maps decoded", "Number(document.querySelector('#texture-status').dataset.loaded)>=14");
+    br_eval("document.querySelector('#step').click()");
+    check_demo("native operational step", "document.querySelector('#tick').textContent==='0001'");
+    br_eval("document.querySelector('#orbit-step').click()");
+    check_demo("daily native snapshot", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch+86400 && document.querySelector('#tick').textContent==='0001'");
+    br_eval("document.querySelector('#science-j2000').click()");
+    check_demo("J2000 and no unsampled time", "document.querySelector('#orbit-time').dataset.seconds==='0' && document.querySelector('#orbit-step').disabled");
+    br_eval("document.querySelector('#science-now').click()");
+    check_demo("return to build date", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch");
+    br_eval("const s=document.querySelector('#scenario');s.value='aster';s.dispatchEvent(new Event('change'))");
+    check_demo("fictional scenario", "document.querySelectorAll('#catalog button').length===3");
+    h_check(#BR_ERRORS == 0, "no browser exceptions", "");
+    br_stop();vs_stop();h_end();
+}
+{ main(); }

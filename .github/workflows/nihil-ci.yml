@@ -140,6 +140,13 @@ jobs:
           done
           "$NIHILC" tests/render_performance.nihil build/test-render-performance
           build/test-render-performance
+      - name: Build and verify public snapshot demo
+        if: matrix.optimization == 'default' && matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          bash toolchain/build-demo.sh
+          "$NIHILC" tests/public_demo.nihil build/test-public-demo
+          build/test-public-demo
       - name: Upload browser screenshots
         if: always() && matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

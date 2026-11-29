@@ -4,6 +4,7 @@ import {initAssets,assetStatus,skyMap,createBody,refreshBodies,setLod,isSharedGe
 import {RenderBudget,gpuInfo} from './render-budget.js';
 
 const $ = id => document.getElementById(id);
+const demo=globalThis.NIHIL_DEMO??null, TICK_MAX=demo?4:1000;
 const colors = {Sun:0xffbe55,Mercury:0x9c968d,Venus:0xd9b987,Earth:0x367bb1,Mars:0xc46b49,Jupiter:0xd2a77f,Saturn:0xe0c58a,Uranus:0x80cfda,Neptune:0x496dc2,Moon:0xb2bbc1,Aster:0xffb85c,Nysa:0x4b8eaa,Echo:0xa1aab4};
 const fmt = n => Number(n).toLocaleString('en-US',{maximumFractionDigits:3});
 const sci = n => Number(n).toExponential(3);
@@ -19,24 +20,33 @@ const TT_MINUS_UTC_MS=69184;
 const nowSeconds=()=>Math.floor((Date.now()+TT_MINUS_UTC_MS-J2000_MS)/1000);
 const nowValid=()=>nowSeconds()>=SCI_MIN&&nowSeconds()<=SCI_MAX;
 const J2000_MS=Date.UTC(2000,0,1,12), SCI_MIN=-6311390400, SCI_MAX=1609415999;
-const orbitLimit=()=>scientific?SCI_MAX:ORBIT_MAX;
+const orbitLimit=()=>demo?demo.epoch+7*86400:scientific?SCI_MAX:ORBIT_MAX;
+const canAdvance=()=>!demo||(scientific&&Object.hasOwn(demo.orbits,String(orbitSeconds+86400)));
+const currentEpoch=()=>demo?demo.epoch:nowSeconds();
 function html(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
 function error(message){$('error').textContent=message;$('error').hidden=!message;}
 function setPlaying(on){playing=on;clearTimeout(timer);$('play').textContent=on?'❚❚ Pause':'▶ Play';if(on)schedule();}
-function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(async()=>{if(!data||data.summary.tick>=1000){setPlaying(false);return;}if(!busy)await request(data.summary.scenario,data.summary.tick+1);if(playing)schedule();},Number($('speed').value));}
+function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(async()=>{if(!data||data.summary.tick>=TICK_MAX){setPlaying(false);return;}if(!busy)await request(data.summary.scenario,data.summary.tick+1);if(playing)schedule();},Number($('speed').value));}
 function setOrbitPlaying(on){orbitGeneration++;orbitPlaying=on;if(!on){liveClock=false;if(view)advanceInterpolation(Infinity);}clearTimeout(orbitTimer);$('orbit-play').textContent=on?'❚❚ Orbit pause':'▶ Orbit play';$('science-live').textContent=liveClock?'❚❚ Live pause':'▶ Real time';$('science-live').setAttribute('aria-pressed',String(liveClock));controls();if(on)scheduleOrbit();}
-function scheduleOrbit(){clearTimeout(orbitTimer);const generation=++orbitGeneration;if(!orbitPlaying)return;const rate=Number($('orbit-rate').value),interval=liveClock||rate===1?1000:250;orbitTimer=setTimeout(async()=>{if(generation!==orbitGeneration||!orbitPlaying)return;if(!busy&&data){const next=liveClock?nowSeconds():Math.min(orbitLimit(),(orbitSeconds??0)+rate*interval/1000);if(liveClock&&!nowValid()){setOrbitPlaying(false);error('Current date is outside the JPL model interval.');return;}if(next!==(orbitSeconds??0))await request(data.summary.scenario,data.summary.tick,next,scientific,'playback');else if(!liveClock&&next===orbitLimit()){setOrbitPlaying(false);return;}}if(orbitPlaying&&generation===orbitGeneration)scheduleOrbit();},interval);}
-function controls(){for(const id of ['orbit-step','orbit-reset'])$(id).disabled=busy||!data;$('orbit-play').disabled=!data||orbitSeconds===orbitLimit();for(const id of ['science-apply','science-j2000','science-now'])$(id).disabled=busy||data?.summary.scenario!=='solar';$('science-live').disabled=data?.summary.scenario!=='solar'||(busy&&!liveClock);
+function scheduleOrbit(){clearTimeout(orbitTimer);const generation=++orbitGeneration;if(!orbitPlaying)return;const rate=Number($('orbit-rate').value),interval=demo||liveClock||rate===1?1000:250;orbitTimer=setTimeout(async()=>{if(generation!==orbitGeneration||!orbitPlaying)return;if(!busy&&data){if(!canAdvance()){setOrbitPlaying(false);return;}const next=liveClock?nowSeconds():Math.min(orbitLimit(),(orbitSeconds??0)+rate*interval/1000);if(liveClock&&!nowValid()){setOrbitPlaying(false);error('Current date is outside the JPL model interval.');return;}if(next!==(orbitSeconds??0))await request(data.summary.scenario,data.summary.tick,next,scientific,'playback');else if(!liveClock&&next===orbitLimit()){setOrbitPlaying(false);return;}}if(orbitPlaying&&generation===orbitGeneration)scheduleOrbit();},interval);}
+function controls(){for(const id of ['orbit-step','orbit-reset'])$(id).disabled=busy||!data;$('orbit-play').disabled=!data||orbitSeconds===orbitLimit()||(!orbitPlaying&&!canAdvance());$('orbit-step').disabled=busy||!data||!canAdvance();for(const id of ['science-apply','science-j2000','science-now'])$(id).disabled=busy||data?.summary.scenario!=='solar';$('science-live').disabled=data?.summary.scenario!=='solar'||(busy&&!liveClock);
  // Form fields stay enabled during the 1–4 Hz playback requests: disabling one closes its open picker.
- $('astro-date').disabled=data?.summary.scenario!=='solar';$('display-scale').disabled=!scientific;for(const id of ['step','reset','jump','horizon'])$(id).disabled=busy;$('step').disabled=busy||!data||data.summary.tick>=1000;$('play').disabled=!data||data.summary.tick>=1000;}
+ $('astro-date').disabled=!!demo||data?.summary.scenario!=='solar';if(demo){$('science-apply').disabled=true;$('science-live').disabled=true;$('orbit-rate').disabled=true;}$('display-scale').disabled=!scientific;for(const id of ['step','reset','jump','horizon'])$(id).disabled=busy;$('step').disabled=busy||!data||data.summary.tick>=TICK_MAX;$('play').disabled=!data||data.summary.tick>=TICK_MAX;}
 async function request(scenario,tick,seconds=orbitSeconds,science=scientific&&seconds!==null,animate=false){
  if(busy)return false;
  busy=true;controls();error('');
  try{
   const payload={protocol:1,scenario,tick};if(seconds!==null)payload.orbit_seconds=seconds;
-  const response=await fetch(seconds===null?'/api/world':science?'/api/scientific-world':'/api/orbital-world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(20000)});
-  const next=await response.json();
-  if(!response.ok||next.schema_version!==1||next.summary?.ok!==true||next.summary.scenario!==scenario||next.summary.tick!==tick||!['bodies','vehicles','telemetry','missions','events'].every(k=>Array.isArray(next[k])))throw new Error(next.error||'Invalid native response');
+  let next,ok=true;
+  if(demo){
+   const world=demo.worlds[scenario]?.[tick],sample=seconds===null?null:demo.orbits[String(seconds)];
+   if(!world||(seconds!==null&&(!science||scenario!=='solar'||!sample)))throw new Error('This state is outside the published demo snapshots.');
+   next=seconds===null?world:{...world,orbital:sample.orbital};
+  }else{
+   const response=await fetch(seconds===null?'/api/world':science?'/api/scientific-world':'/api/orbital-world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(20000)});
+   next=await response.json();ok=response.ok;
+  }
+  if(!ok||next.schema_version!==1||next.summary?.ok!==true||next.summary.scenario!==scenario||next.summary.tick!==tick||!['bodies','vehicles','telemetry','missions','events'].every(k=>Array.isArray(next[k])))throw new Error(next.error||'Invalid native response');
   if(seconds!==null&&(next.orbital?.seconds!==seconds||!Array.isArray(next.orbital.states)||!Array.isArray(next.orbital.paths)||next.orbital.states.length!==next.bodies.length))throw new Error('Invalid orbital response');
   if(science&&next.orbital?.model!=='jpl-table1-j2000')throw new Error('Invalid scientific response');
   const changed=data?.summary.scenario!==scenario, modeChanged=(orbitSeconds===null)!==(seconds===null)||scientific!==science;
@@ -47,11 +57,11 @@ async function request(scenario,tick,seconds=orbitSeconds,science=scientific&&se
   if(science){const date=new Date(J2000_MS+seconds*1000).toISOString().slice(0,19);if(!dateEdited&&document.activeElement!==$('astro-date'))$('astro-date').value=date;$('science-clock').textContent=date.replace('T',' ')+' TDB'+(liveClock?' · LIVE (approx. UTC + 69.184 s)':'');}else $('science-clock').textContent='—';
   $('orbit-time').textContent=seconds===null?'Reference':science?'JD '+Number(next.orbital.jd_tdb).toFixed(5):'Day '+fmt(seconds/86400);
   $('orbit-time').dataset.seconds=seconds===null?'':String(seconds);
-  $('connection').textContent='NATIVE HTTP · ONLINE';$('connection').classList.remove('offline');
+  $('connection').textContent=demo?'NATIVE SNAPSHOTS · ONLINE':'NATIVE HTTP · ONLINE';$('connection').classList.remove('offline');
   if(pendingScenario===null)$('scenario').value=scenario;$('view-title').textContent=scenario==='solar'?'Solar System':'Aster System · fictional';$('tick').textContent=String(tick).padStart(4,'0');$('horizon').value=tick;
   if(view){updateScene(smooth,oldSeconds,seconds);if(changed||modeChanged){if(view.focused&&objects.has(selected))focus();else overview();}}
   renderPanels();
-  if(tick>=1000)setPlaying(false);
+  if(tick>=TICK_MAX)setPlaying(false);
   return true;
  }catch(e){setPlaying(false);setOrbitPlaying(false);$('connection').textContent='REQUEST FAILED';$('connection').classList.add('offline');error(String(e.message||e));if(data&&pendingScenario===null)$('scenario').value=data.summary.scenario;return false;}
  finally{busy=false;controls();}
@@ -270,15 +280,22 @@ function renderPanels(){if(!data)return;if(!selected)selected='b'+data.bodies[0]
  $('events').replaceChildren();for(const e of [...data.events].reverse()){const tr=html('tr');for(const val of [e.tick,name(e.actor),e.kind,e.subject?name(e.subject):'—'])tr.append(html('td',String(val)));tr.append(html('td',e.accepted?'ACCEPTED':'REJECTED',e.accepted?'complete':'pending'));$('events').append(tr);}$('event-count').textContent=data.events.length+' EVENTS';
 }
 // A scenario chosen while a playback request is in flight is applied when that request ends.
-$('scenario').addEventListener('change',()=>{setPlaying(false);setOrbitPlaying(false);pendingScenario=$('scenario').value;const apply=()=>{if(busy){setTimeout(apply,50);return;}const next=pendingScenario;pendingScenario=null;if(next!==null){dateEdited=false;if(next==='solar'&&nowValid())request(next,0,nowSeconds(),true);else request(next,0,null,false);}};apply();});$('reset').onclick=()=>{setPlaying(false);if(data)request(data.summary.scenario,0);};$('step').onclick=()=>{setPlaying(false);if(data)request(data.summary.scenario,data.summary.tick+1);};$('play').onclick=()=>setPlaying(!playing);$('speed').onchange=()=>{if(playing)schedule();};$('jump').onclick=()=>{setPlaying(false);const n=$('horizon').valueAsNumber;if(!Number.isInteger(n)||n<0||n>1000){error('Tick must be an integer in 0..1000.');return;}if(data)request(data.summary.scenario,n);};$('overview').onclick=overview;$('focus').onclick=focus;
+$('scenario').addEventListener('change',()=>{setPlaying(false);setOrbitPlaying(false);pendingScenario=$('scenario').value;const apply=()=>{if(busy){setTimeout(apply,50);return;}const next=pendingScenario;pendingScenario=null;if(next!==null){dateEdited=false;if(next==='solar'&&(demo||nowValid()))request(next,0,currentEpoch(),true);else request(next,0,null,false);}};apply();});$('reset').onclick=()=>{setPlaying(false);if(data)request(data.summary.scenario,0);};$('step').onclick=()=>{setPlaying(false);if(data)request(data.summary.scenario,data.summary.tick+1);};$('play').onclick=()=>setPlaying(!playing);$('speed').onchange=()=>{if(playing)schedule();};$('jump').onclick=()=>{setPlaying(false);const n=$('horizon').valueAsNumber;if(!Number.isInteger(n)||n<0||n>TICK_MAX){error('Tick must be an integer in 0..'+TICK_MAX+'.');return;}if(data)request(data.summary.scenario,n);};$('overview').onclick=overview;$('focus').onclick=focus;
 $('orbit-play').onclick=()=>setOrbitPlaying(!orbitPlaying);$('orbit-rate').onchange=()=>{if(liveClock){liveClock=false;setOrbitPlaying(true);}else if(orbitPlaying)scheduleOrbit();};$('orbit-step').onclick=()=>{setOrbitPlaying(false);if(data)request(data.summary.scenario,data.summary.tick,Math.min(orbitLimit(),(orbitSeconds??0)+Number($('orbit-rate').value)),scientific,true);};$('orbit-reset').onclick=()=>{setOrbitPlaying(false);if(data)request(data.summary.scenario,data.summary.tick,null);};
 $('astro-date').addEventListener('input',()=>{dateEdited=true;});$('astro-date').addEventListener('change',()=>{dateEdited=true;});
 $('science-apply').onclick=()=>{setOrbitPlaying(false);if(!data||data.summary.scenario!=='solar')return;const seconds=(Date.parse($('astro-date').value+'Z')-J2000_MS)/1000;if(!Number.isInteger(seconds)||seconds<SCI_MIN||seconds>SCI_MAX){error('Select a TDB date in 1800–2050.');return;}dateEdited=false;request('solar',data.summary.tick,seconds,true);};
 $('science-j2000').onclick=()=>{setOrbitPlaying(false);dateEdited=false;if(data?.summary.scenario==='solar')request('solar',data.summary.tick,0,true);};
-async function currentDate(live){setOrbitPlaying(false);dateEdited=false;if(!data||data.summary.scenario!=='solar'||busy)return;if(!nowValid()){error('Current date is outside the JPL model interval.');return;}const generation=orbitGeneration;if(await request('solar',data.summary.tick,nowSeconds(),true)){if(live&&generation===orbitGeneration&&pendingScenario===null&&data?.summary.scenario==='solar'){liveClock=true;$('orbit-rate').value='1';setOrbitPlaying(true);}}}
+async function currentDate(live){setOrbitPlaying(false);dateEdited=false;if(!data||data.summary.scenario!=='solar'||busy)return;if(!demo&&!nowValid()){error('Current date is outside the JPL model interval.');return;}const generation=orbitGeneration;if(await request('solar',data.summary.tick,currentEpoch(),true)){if(live&&generation===orbitGeneration&&pendingScenario===null&&data?.summary.scenario==='solar'){liveClock=true;$('orbit-rate').value='1';setOrbitPlaying(true);}}}
 $('science-now').onclick=()=>currentDate(false);$('science-live').onclick=()=>{if(liveClock)setOrbitPlaying(false);else currentDate(true);};
 $('display-scale').onchange=()=>{if(!scientific||!view)return;realScale=$('display-scale').value==='real';updateScene();if(view.focused&&objects.has(selected))focus();else overview();};
 for(const id of ['render-quality','render-budget','venus-radar'])$(id).addEventListener('change',()=>{if(view)view.dirty=true;});
 initAssets();
 try{view=createScene();}catch(e){$('render-error').hidden=false;$('render-error').textContent='3D rendering unavailable: '+e.message+' — native telemetry remains accessible.';}
-controls();if(nowValid())request('solar',0,nowSeconds(),true);else request('solar',0,null,false);
+if(demo){
+ $('edition').textContent='PUBLIC DEMO';$('demo-banner').hidden=false;
+ $('demo-description').textContent='Native Nihil build snapshots · '+new Date(J2000_MS+demo.epoch*1000).toISOString().slice(0,10)+' TDB + 7 days · operational ticks 0–4. No live server.';
+ $('science-now').textContent='Build date';$('science-live').title='Real-time and arbitrary dates require the native server';$('science-apply').title=$('science-live').title;
+ $('science-note').textContent='Published daily native samples only. J2000 and reference are separate snapshots; use Build date to resume daily playback. Live time and arbitrary dates require the local native engine. Graphic vehicle markers are magnified.';
+ $('orbit-rate').value='86400';$('horizon').max='4';$('footer-mode').textContent='GITHUB PAGES / NATIVE BUILD SNAPSHOTS';
+}
+controls();if(demo||nowValid())request('solar',0,currentEpoch(),true);else request('solar',0,null,false);

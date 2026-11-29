@@ -12,7 +12,7 @@ function load(file,renderer,slot=cache){
  if(!available.has(file)||failed.has(file))return null;
  if(slot.has(file))return slot.get(file).texture;
  const entry={texture:null};slot.set(file,entry);
- loader.load('/textures/'+file,t=>{
+ loader.load('./textures/'+file,t=>{
    if(slot.get(file)!==entry){t.dispose();return;}
    const limit=Math.min(renderer.capabilities.maxTextureSize,file.endsWith('-hi.jpg')?8192:2048);
    if(t.image.width>limit||t.image.height>limit){
@@ -24,7 +24,7 @@ function load(file,renderer,slot=cache){
  return null;
 }
 export async function initAssets(){
- try{const r=await fetch('/textures/manifest.json',{cache:'no-store'});if(!r.ok)throw Error('manifest');const list=await r.json();for(const file of list.files??[])available.add(file);}catch{}
+ try{const r=await fetch('./textures/manifest.json',{cache:'no-store'});if(!r.ok)throw Error('manifest');const list=await r.json();for(const file of list.files??[])available.add(file);}catch{}
  ready=true;revision++;
 }
 export function assetStatus(){const base=[...cache.values()].filter(x=>x.texture),extra=high?[...high.slot.values()].filter(x=>x.texture):[];const bytes=[...base,...extra,...[...variants.values()].map(texture=>({texture}))].reduce((sum,e)=>sum+Math.ceil(e.texture.image.width*e.texture.image.height*4*4/3),0);return {ready,available:available.size,loaded:base.length,failed:failed.size,high:extra.length?high.file:null,bytes,variants:variants.size};}

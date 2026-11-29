@@ -60,6 +60,7 @@ visual_route(conn = 0, req = "") {
     path == "/health" { conn.respond(200, "application/json", "{\"ok\":true,\"service\":\"nihil-space-engine-visual\",\"transport\":\"native-http\",\"schema_version\":1}"); : true; }
     path == "/" { : visual_asset(conn, "index.html", "text/html; charset=utf-8"); }
     path == "/style.css" { : visual_asset(conn, "style.css", "text/css; charset=utf-8"); }
+    path == "/demo-data.js" { : visual_asset(conn, "demo-data.js", "text/javascript; charset=utf-8"); }
     path == "/app.js" { : visual_asset(conn, "app.js", "text/javascript; charset=utf-8"); }
     path == "/render-budget.js" { : visual_asset(conn, "render-budget.js", "text/javascript; charset=utf-8"); }
     path == "/realistic.js" { : visual_asset(conn, "realistic.js", "text/javascript; charset=utf-8"); }
