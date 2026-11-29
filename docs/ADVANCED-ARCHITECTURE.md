@@ -1,6 +1,6 @@
 # Advanced architecture — v0.6.0
 
-Status: implemented on a feature branch, pending CI. Run `nihil run src/advanced.nihil` with the pinned compiler. The Aster/Nysa/Echo system is fictional, not scientific reference data. Existing Solar System, vehicle, simulation and persistence entry points remain unchanged.
+Status: implemented and merged; [CI verified 140/140 checks](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46259678087). Run `nihil run src/advanced.nihil` with the pinned compiler. The Aster/Nysa/Echo system is fictional, not scientific reference data. Existing Solar System, vehicle, simulation and persistence entry points remain unchanged.
 
 ## Patterns and reasons
 
@@ -24,4 +24,4 @@ One root star per custom world, up to 64 bodies/vehicles, 128 missions; IDs and 
 
 ## Validation
 
-Seven positive probes (demo, builder, injected family, composite, specs/chain, decorator and memento/null observer) and four negative probes (abstract factory/spec/node and private memento) extend the existing suite. All pending CI at authoring.
+Seven positive probes (demo, builder, injected family, composite, specs/chain, decorator and memento/null observer) and four negative probes (abstract factory/spec/node and private memento) extend the existing suite. All passed in both compiler modes after the specification probe fix (1af3b807).

@@ -18,6 +18,8 @@ Repository: SAVE_REPOSITORY contract; Adapter: TABLE_REPOSITORY and JSON_REPOSIT
 
 [Validation evidence](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46258393723): 59 probes passed in each compiler mode.
 
-## v0.6.0 implementation (pending CI)
+## v0.6.0 implementation (verified by CI)
 
 Builder, Abstract Factory, Template Method, flat Composite, key-based Decorator, Specification, validation Chain of Responsibility, Null Object, replay Memento and explicit Dependency Injection are implemented for custom scenarios. See [Advanced architecture](ADVANCED-ARCHITECTURE.md) for SOLID review, constraints and test mapping.
+
+[Validation evidence](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46259678087): 70 probes passed in each compiler mode. Pattern behavior is verified within the tested scenarios, not a proof of universal SOLID compliance.

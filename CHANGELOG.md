@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.6.0 — unreleased
+## 0.6.0 — advanced architecture milestone
 - Add staged custom world builder, abstract vehicle families and template assembly.
 - Add flat fleet composite, validation specifications/chain, navigation decorator, null observer and replay memento; inject dependencies through abstract typed lists.
-- Preserve 59 probes; add seven positive and four negative probes. CI pending.
+- Preserve 59 probes; add seven positive and four negative probes. Initial CI passed 138/140 checks; fixed five missing fleet arguments in specification probes (1af3b807). All 140 checks passed in [CI run 46259678087](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46259678087); merged PR #7. No release/tag published.
 
 ## 0.5.0 — persistence engine milestone
 - Add native atomic checkpoint tables, keyed hash lookup and JSON adapters.
