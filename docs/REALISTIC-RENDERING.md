@@ -33,3 +33,7 @@ The integrated feature head `a7ea876671772c200f13e0638de6365071d165f4` passed [P
 | macOS arm64 / PR | 10.88 | 13.72 | 15.95 | 26.1% | 46.6% |
 | Linux x86_64 / push | 9.84 | 11.18 | 12.56 | 13.6% | 27.7% |
 | macOS arm64 / push | 17.03 | 20.78 | 25.71 | 22.0% | 51.0% |
+
+## Motion correction (pending CI)
+
+Native orbital/scientific DTOs expose additive spin_period_seconds. Display interpolation uses unwrapped scalar local-axis rotation with the native elapsed time and period to reconstruct full turns, rather than shortest-path quaternion interpolation; retrograde remains represented by the native obliquity. At high playback rates temporal sampling can still alias; no claim that every full turn is individually visible at arbitrary speed. Graphic vehicles use a stable nearest reference-body anchor and native displacement 1.8 × log1p(km) in display units, preserving movement direction. Markers remain schematic and hidden at real scale. The current-date snapshot and live wall-clock mode do not advance operational ticks. See USER-GUIDE.md.
