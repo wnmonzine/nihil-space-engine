@@ -9,4 +9,4 @@
 
 Do not commit generated binaries, checkpoint data or benchmark reports.
 
-History: v1.0.0 (2026-11-29, Linux x86_64, Nihil revision bc29d94); v1.1.0 (Linux and macOS, Nihil 4.19.0).
+History: v1.0.0 (2026-11-29, Linux x86_64, Nihil revision bc29d94); v1.1.0 (Linux and macOS, Nihil 4.19.0); v2.0.0 (native Nihil only, visual engine, Nihil 4.20.0).
