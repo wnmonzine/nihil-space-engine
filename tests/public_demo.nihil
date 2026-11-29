@@ -33,7 +33,7 @@ main() {
     !vs_start(server, "build/public-demo") { h_fail("start demo server", ""); h_end(); }
     problem = br_start(1600, 1000);
     problem != "" { h_fail("start browser", problem); vs_stop(); h_end(); }
-    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open static demo", "");
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/?strict-webgl=1"), "open static demo", "");
     check_demo("native snapshot mode", "document.querySelector('#connection').textContent==='NATIVE SNAPSHOTS · ONLINE'");
     check_demo("demo banner and honest restrictions", "!document.querySelector('#demo-banner').hidden && document.querySelector('#science-live').disabled && document.querySelector('#science-apply').disabled");
     check_demo("current build epoch", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch");
