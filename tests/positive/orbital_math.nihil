@@ -1,0 +1,20 @@
+@ "../../src/domain/orbits.nihil";
+
+near(a = 0.0, b = 0.0, eps = 0.00000001) { : absolute_float(a - b) <= eps; }
+{
+    !near(orbit_sin(ORBIT_PI / 2.0), 1.0) || !near(orbit_cos(ORBIT_PI), -1.0) || !near(orbit_sin(-ORBIT_PI / 2.0), -1.0) { :: 1; }
+    el = orbit_elements(101);
+    mean = 1.2;
+    e = orbit_eccentric(mean, el.eccentricity);
+    !near(e - el.eccentricity * orbit_sin(e), mean, 0.000000000001) { :: 2; }
+    p = orbit_relative(100.0, el, 0.0);
+    q = orbit_relative(100.0, el, ORBIT_PI);
+    !near(p.x_km(), 79.4) || !near(q.x_km(), -120.6) { :: 3; }
+    a = orbit_position(100.0, 1.0, el, 0);
+    b = orbit_position(100.0, 1.0, el, 86400);
+    c = orbit_position(100.0, 1.0, el, 21600);
+    a.distance_km(b) > 0.00000001 || a.distance_km(c) < 1.0 || absolute_float(c.z_km()) < 1.0 { :: 4; }
+    !orbit_time_valid(0) || !orbit_time_valid(ORBIT_MAX_SECONDS) || orbit_time_valid(-1) || orbit_time_valid(ORBIT_MAX_SECONDS + 1) { :: 5; }
+    !near(orbit_angle(100, 100), 0.0) || !near(orbit_angle(25, 100), ORBIT_PI / 2.0) { :: 6; }
+    >> "orbital math ok\n";
+}

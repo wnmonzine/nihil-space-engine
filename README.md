@@ -16,7 +16,7 @@ The project uses five modeling principles: abstraction, encapsulation, inheritan
 nihil run src/visual_server.nihil            # --port N to change 8760
 ```
 
-Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python, Node.js or npm. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation.
+Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python, Node.js or npm. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation. The v2.2.0 candidate adds [native orbital motion](docs/ORBITAL-ENGINE.md) (pending CI).
 
 ## Command line
 

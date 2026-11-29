@@ -5,3 +5,5 @@
 .scene-label{position:absolute;visibility:hidden;display:block;pointer-events:none;white-space:nowrap;max-width:144px;overflow:hidden;text-overflow:ellipsis;padding:2px 4px;font:600 12px/16px system-ui,-apple-system,sans-serif;color:#e2edf8;background:transparent;text-shadow:0 1px 3px #050a13,0 0 4px #050a13}
 .scene-label.selected{color:var(--cyan)}
 #viewport .overlay,#viewport .camera,#viewport .legend,#viewport #render-error{z-index:2}
+
+.orbital-controls{border-color:#305a61}.orbital-controls .tick strong{font-size:23px}.orbital-controls label{align-self:center}.orbital-controls .actions{align-items:center}

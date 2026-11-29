@@ -31,3 +31,7 @@ Successful runs capture five real 1600px-wide full-page screenshots in build/scr
 ## Focus labels
 
 Scene names use transparent HTML screen-space annotations (12 CSS px), not fixed-size 3D sprites. The camera culls off-frustum spheres, projects conservative object bounds with perspective extrema and places labels outside objects, UI and other visible annotations. Focus shows only the selected annotation when there is room; the catalog and inspector remain available at every zoom. The browser regression (tests/browser.nihil since v2.1.0; it was a Playwright test in PR #14) requires visible labels at ordinary Earth, Mars and Explorer focus, fixed size or safe hiding at close zoom, and cleanup on scenario change. The fix passed both browser tests with Nihil 4.20.0 (eba21d5e3a80df3fa4ee778c87cb43039e17204f), [CI 46277374637](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46277374637); five screenshots are in [artifact 15316847383](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46277374637/artifacts/15316847383). This change is rendering-only. The v2.0 reconciliation retains native Nihil CLI, test runners and benchmark harness; combined validation pending. Failure screenshots are uploaded for diagnosis.
+
+## Orbital preview (v2.2.0 candidate)
+
+See [Orbital engine](ORBITAL-ENGINE.md) for the separate native Kepler projection, independent clock, display transforms and limits. Reference mode retains the static fixture and all operational semantics. Pending CI.

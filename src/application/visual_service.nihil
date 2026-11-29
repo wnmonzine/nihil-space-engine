@@ -1,4 +1,5 @@
 @ "cli_service.nihil";
+@ "orbital_service.nihil";
 
 // Concrete read-only browser DTOs, not parent-typed record serialization.
 VISUAL_REQUEST = @[protocol: INT(6); scenario: STRING(16); tick: INT(20)];
@@ -9,7 +10,7 @@ VISUAL_MISSION = @[id: INT(20); actor: INT(20); target: INT(20); completed_tick:
 visual_valid(r = VISUAL_REQUEST()) {
     : r.protocol == 1 && (r.scenario == "solar" || r.scenario == "aster") && r.tick >= 0 && r.tick <= 1000;
 }
-visual_world(r = VISUAL_REQUEST()) {
+visual_world(r = VISUAL_REQUEST(), orbit_seconds = -1) {
     !visual_valid(r) { : ""; }
     clock = SIM_CLOCK(); queue = [SIM_COMMAND() ; *]; fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
     request = CLI_REQUEST(1, "run", r.scenario, r.tick, false, "", "");
@@ -27,5 +28,11 @@ visual_world(r = VISUAL_REQUEST()) {
     !cli_collect_telemetry(fleet, parts, navs, bindings, tt) { : ""; }
     last = snapshots[#snapshots - 1];
     summary = CLI_RESULT(1, true, "", r.scenario, last.tick(), last.vehicle_count(), last.body_count(), last.completed_missions(), #log, #snapshots);
-    : "{\"schema_version\":1,\"summary\":" + summary.to_json() + ",\"bodies\":" + bb.array().to_json() + ",\"vehicles\":" + vv.array().to_json() + ",\"telemetry\":" + tt.array().to_json() + ",\"missions\":" + mm.array().to_json() + ",\"events\":" + ee.array().to_json() + "}";
+    orbital = "";
+    orbit_seconds >= 0 {
+        od = orbital_data(bodies, orbit_seconds);
+        od == "" { : ""; }
+        orbital = ",\"orbital\":" + od;
+    }
+    : "{\"schema_version\":1,\"summary\":" + summary.to_json() + ",\"bodies\":" + bb.array().to_json() + ",\"vehicles\":" + vv.array().to_json() + ",\"telemetry\":" + tt.array().to_json() + ",\"missions\":" + mm.array().to_json() + ",\"events\":" + ee.array().to_json() + orbital + "}";
 }
