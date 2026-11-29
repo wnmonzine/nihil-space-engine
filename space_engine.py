@@ -13,7 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "toolchain"))
 import nihil_compiler  # noqa: E402
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PROTOCOL = 1
 SCENARIOS = {"solar": "Solar System (reference catalog, scenario v1 checkpoint)",
              "aster": "Aster System (fictional, in-memory only)"}

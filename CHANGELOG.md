@@ -1,15 +1,14 @@
 # Changelog
 
-## Unreleased — Nihil 4.19.0
-- Pin Nihil 4.19.0 (revision 814471c, package digests in toolchain/nihil-packages.sha256). No source changes were needed.
-
-## Linux and macOS (PR #10)
+## 1.1.0 — Linux and macOS
+- Pin Nihil 4.19.0 (revision 814471c, package digests in toolchain/nihil-packages.sha256). No source changes were needed. Merged PR #11.
 - Run the CLI, tests and benchmarks on Linux x86_64, Linux arm64 and macOS arm64 (Apple Silicon). No Nihil source changes were needed.
 - Add toolchain/nihil_compiler.py (NIHILC, NIHIL_ROOT as a source checkout or release package, or `nihil` on PATH, with version check) and toolchain/install-nihil.sh (pinned 4.18.1 package, SHA-256 verified against toolchain/nihil-packages.sha256).
 - Benchmarks measure the child with os.wait4 instead of GNU time and read host details on macOS; report schema 2.
-- CI matrix: Linux x86_64 (source build), Linux arm64 and macOS arm64 (packages), both compiler modes; benchmarks also on macOS.
+- CI matrix: Linux x86_64 (source build), Linux arm64 and macOS arm64 (packages), both compiler modes; benchmarks also on macOS. Merged PR #10.
+- [Functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46264857386): 72 probes and 8 CLI cases per mode on each of the three platforms; [benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46264857336): Linux x86_64 and macOS arm64.
 
-## 1.0.0 — validated release candidate (unreleased)
+## 1.0.0 — first stable release
 - Add unified CLI, built-in scenario selection, interactive replay-based shell, native Save/Load and versioned telemetry export.
 - Add structured error handling, overwrite protection and compatibility/user/developer guides.
 - Preserve 70 native probes and benchmark suite; add two native probes and eight black-box CLI integration tests per compiler mode. [Functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403): 160/160; [benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672411): 3/3 harness tests, 36/36 configurations. Merged PR #9. No release/tag published.
