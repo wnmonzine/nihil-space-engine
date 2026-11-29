@@ -53,6 +53,8 @@ POSITIVE = {
     "tests/positive/architecture_specs.nihil": "architecture_specs",
     "tests/positive/architecture_decorator.nihil": "architecture_decorator",
     "tests/positive/architecture_memento.nihil": "architecture_memento",
+    "tests/positive/cli_service.nihil": "cli_service",
+    "tests/positive/cli_request.nihil": "cli_request",
 }
 # Require relevant semantic diagnostics, not merely a failing compiler process.
 NEGATIVE = {

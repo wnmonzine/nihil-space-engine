@@ -2,13 +2,27 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Status:** v0.7.0 performance benchmarks complete (pre-alpha; measured on Linux CI).
+**Status:** v1.0.0 release candidate in development (pending CI and maintainer approval).
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
 See [test instructions](tests/README.md) for the pinned compiler and validation suite. [Regression CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46260523614): 140/140 checks passed (70 default, 70 O0). [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46260523899): 3/3 harness tests, 36/36 paired configurations and 216 measured samples.
 
 The project uses five modeling principles: abstraction, encapsulation, inheritance, polymorphism and composition. It favors Nihil's native models, methods, typed collections and indexed records over simulated class systems.
+
+## Unified CLI
+
+Linux x86_64 and the pinned Nihil compiler:
+
+```bash
+export NIHIL_ROOT=/path/to/nihil
+python3 space_engine.py --help
+python3 space_engine.py scenarios
+python3 space_engine.py run --ticks 4
+python3 space_engine.py interactive
+```
+
+See the [user guide](docs/USER-GUIDE.md), [developer guide](docs/DEVELOPER-GUIDE.md), [compatibility policy](docs/COMPATIBILITY.md) and [release checklist](docs/RELEASE-CHECKLIST.md). The Python standard-library adapter delegates simulation and persistence to native Nihil. Solar checkpoints retain schema v1; Aster remains in memory.
 
 ## Run performance benchmarks
 

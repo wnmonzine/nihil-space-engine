@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0 — release candidate (unreleased)
+- Add unified CLI, built-in scenario selection, interactive replay-based shell, native Save/Load and versioned telemetry export.
+- Add structured error handling, overwrite protection and compatibility/user/developer guides.
+- Preserve 70 native probes and benchmark suite; add two native probes and eight black-box CLI integration tests per compiler mode. CI pending; no release/tag published.
+
 ## 0.7.0 — performance milestone
 - Add 18 native benchmark workloads with two scales and paired default/O0 execution.
 - Capture measured time, peak RSS, executable/storage sizes and compiler/runner metadata in JSON; add benchmark CI artifact and harness tests.

@@ -1,0 +1,89 @@
+@ "persistence.nihil";
+@ "custom_scenario.nihil";
+
+// Versioned local process boundary. No user-supplied shell or file paths.
+CLI_REQUEST = @[protocol: INT(6); operation: STRING(16); scenario: STRING(16); horizon: INT(20); has_source: BOOL; source_format: STRING(16); output_format: STRING(16)];
+CLI_RESULT = @[protocol: INT(6); ok: BOOL; error: STRING(64); scenario: STRING(16); tick: INT(20); vehicles: INT(20); bodies: INT(20); missions: INT(20); events: INT(20); snapshots: INT(20)];
+
+cli_format_valid(name = "") { : name == "table" || name == "json"; }
+cli_request_valid(r = CLI_REQUEST()) {
+    r.protocol != 1 || (r.scenario != "solar" && r.scenario != "aster") || (r.operation != "run" && r.operation != "save" && r.operation != "telemetry") { : false; }
+    r.horizon < -1 || r.horizon > 1000 || (r.horizon == -1 && !r.has_source) { : false; }
+    r.has_source && (r.scenario != "solar" || !cli_format_valid(r.source_format)) { : false; }
+    r.operation == "save" && (r.scenario != "solar" || !cli_format_valid(r.output_format)) { : false; }
+    : true;
+}
+cli_load_source(format = "", queue = [SIM_COMMAND() ; *], log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    format == "table" { : load_checkpoint(TABLE_REPOSITORY(), "checkpoint.input", queue, log, snapshots); }
+    : load_checkpoint(JSON_REPOSITORY(), "checkpoint.input", queue, log, snapshots);
+}
+cli_save_output(format = "", queue = [SIM_COMMAND() ; *], tick = 0, log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    format == "table" { : save_checkpoint(TABLE_REPOSITORY(), "checkpoint.output", queue, tick, log, snapshots); }
+    : save_checkpoint(JSON_REPOSITORY(), "checkpoint.output", queue, tick, log, snapshots);
+}
+
+// Reconstruct a fresh live world for every call. Source checkpoints retain
+// the entire admitted queue (including future commands), not only the demo.
+cli_world(r = CLI_REQUEST(), clock = SIM_CLOCK(), queue = [SIM_COMMAND() ; *], fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bindings = [SIM_BINDING() ; *], bodies = [CELESTIAL_BODY() ; *], missions = [SCAN_MISSION() ; *], log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    !cli_request_valid(r) { : "invalid_request"; }
+    horizon = r.horizon;
+    r.scenario == "solar" {
+        r.has_source {
+            old_log = [SIM_EVENT() ; *]; old_snapshots = [WORLD_SNAPSHOT() ; *];
+            !cli_load_source(r.source_format, queue, old_log, old_snapshots) { : "invalid_checkpoint"; }
+            saved_tick = old_snapshots[#old_snapshots - 1].tick();
+            horizon == -1 { horizon = saved_tick; }
+            horizon < saved_tick { : "cannot_rewind_checkpoint"; }
+        } || {
+            !scenario_queue(clock, queue) { : "scenario_failed"; }
+        }
+        !rebuild_world(queue, horizon, clock, fleet, parts, navs, bindings, bodies, missions, log, snapshots) { : "scenario_failed"; }
+        : "";
+    }
+    recipes = [BODY_RECIPE() ; *]; vehicles = [VEHICLE_RECIPE() ; *]; objectives = [MISSION_RECIPE() ; *];
+    factories = [KIT_FACTORY() ; *]; rules = [COMMAND_SPEC() ; *]; observers = [SIM_OBSERVER() ; *]; input = [SIM_COMMAND() ; *];
+    custom_recipes(recipes, vehicles, objectives);
+    custom_dependencies(factories, rules, observers);
+    custom_commands(input);
+    builder = WORLD_BUILDER(2, "Aster System", 200);
+    !builder.build(recipes, vehicles, objectives, factories, fleet, parts, navs, bindings, bodies, missions) { : "scenario_failed"; }
+    input : c { submit_command(rules, clock, queue, fleet, c) != "" { : "scenario_failed"; } }
+    !simulation_start(clock, fleet, parts, navs, bodies, missions, snapshots) { : "scenario_failed"; }
+    * clock.tick() < horizon {
+        !simulation_tick(clock, queue, fleet, parts, navs, bindings, bodies, missions, log, observers, snapshots) { : "scenario_failed"; }
+    }
+    : "";
+}
+cli_collect_telemetry(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bindings = [SIM_BINDING() ; *], output = [TELEMETRY() ; *]) {
+    #output != 0 { : false; }
+    staged = [TELEMETRY() ; *];
+    navs : nav {
+        slot = binding_slot(bindings, nav.vehicle_id());
+        slot < 0 { : false; }
+        t = vehicle_telemetry(fleet, parts, nav, bindings[slot].kit());
+        !t.available { : false; }
+        staged[] = t;
+    }
+    staged : t { output[] = t; }
+    : true;
+}
+cli_emit(r = CLI_RESULT()) { >> r.to_json() + "\n"; }
+cli_error(code = "") { cli_emit(CLI_RESULT(1, false, code, "", 0, 0, 0, 0, 0, 0)); }
+cli_process() {
+    raw = @ "request.json";
+    r = CLI_REQUEST.from_json(raw);
+    clock = SIM_CLOCK(); queue = [SIM_COMMAND() ; *]; fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    error = cli_world(r, clock, queue, fleet, parts, navs, bindings, bodies, missions, log, snapshots);
+    error != "" { cli_error(error); : true; }
+    last = snapshots[#snapshots - 1];
+    r.operation == "save" {
+        !cli_save_output(r.output_format, queue, clock.tick(), log, snapshots) { cli_error("save_failed"); : true; }
+    }
+    r.operation == "telemetry" {
+        output = [TELEMETRY() ; *];
+        !cli_collect_telemetry(fleet, parts, navs, bindings, output) { cli_error("telemetry_failed"); : true; }
+        @>> "telemetry.output", output.array().to_json();
+    }
+    cli_emit(CLI_RESULT(1, true, "", r.scenario, last.tick(), last.vehicle_count(), last.body_count(), last.completed_missions(), #log, #snapshots));
+    : true;
+}

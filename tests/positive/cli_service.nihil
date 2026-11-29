@@ -1,0 +1,12 @@
+@ "../../src/application/cli_service.nihil";
+{
+    r = CLI_REQUEST(1, "run", "solar", 4, false, "", "");
+    clock = SIM_CLOCK(); queue = [SIM_COMMAND() ; *]; fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    cli_world(r, clock, queue, fleet, parts, navs, bindings, bodies, missions, log, snapshots) != "" { :: 1; }
+    clock.tick() != 4 || #log != 8 || #snapshots != 5 || #bodies != 10 { :: 1; }
+    output = [TELEMETRY() ; *];
+    !cli_collect_telemetry(fleet, parts, navs, bindings, output) || #output != 2 { :: 1; }
+    output[0].energy_j != 90 || output[0].battery_j != 17 || output[0].fuel_g != 19 || output[0].mode != "idle" { :: 1; }
+    cli_collect_telemetry(fleet, parts, navs, bindings, output) { :: 1; }
+    >> "cli service ok\n";
+}
