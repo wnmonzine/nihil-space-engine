@@ -4,6 +4,7 @@ import {initAssets,assetStatus,skyMap,createBody,refreshBodies,setLod,isSharedGe
 import {RenderBudget,gpuInfo} from './render-budget.js';
 
 const $ = id => document.getElementById(id);
+const strictWebGL=new URLSearchParams(location.search).has('strict-webgl');
 const profileEnabled=new URLSearchParams(location.search).has('profile');
 const profileTotals=Object.create(null);
 function timed(name,fn){if(!profileEnabled)return fn();const start=performance.now();try{return fn();}finally{const s=profileTotals[name]??(profileTotals[name]={calls:0,ms:0,maxMs:0});const dt=performance.now()-start;s.calls++;s.ms+=dt;s.maxMs=Math.max(s.maxMs,dt);}}
@@ -85,8 +86,10 @@ function createScene(){
  let lastWidth=0,lastHeight=0;
  const observer=new ResizeObserver(()=>{const w=host.clientWidth,h=Math.max(1,host.clientHeight);if(w===lastWidth&&h===lastHeight)return;lastWidth=w;lastHeight=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(view){view.dirty=true;view.labelsDirty=true;}});observer.observe(host);
  const ray=new THREE.Raycaster();let down=null;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const hit=ray.intersectObjects(group.children,true).find(h=>{let o=h.object;while(o&&o!==group){if(o.userData.key)return true;o=o.parent;}return false;});if(hit){let o=hit.object;while(o&&!o.userData.key)o=o.parent;if(o)select(o.userData.key,true);}});
+ renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(view){view.glError=renderer.getContext().CONTEXT_LOST_WEBGL;$('texture-status').dataset.glError=String(view.glError);}});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{if(view){view.dirty=true;view.lastGlCheck=null;}});
  renderer.setAnimationLoop(now=>{if(view)renderFrame(now);});
- return {renderer,scene,camera,controls,group,labelLayer,labels:new Map(),focused:false,light,starPoints,paths:new Map(),scenario:null,budget:new RenderBudget(),gpu:gpuInfo(renderer),dirty:true,labelsDirty:true,materialKey:'',lastStats:0,transition:null,shaderErrors:0,glError:0};
+ return {renderer,scene,camera,controls,group,labelLayer,labels:new Map(),focused:false,light,starPoints,paths:new Map(),scenario:null,budget:new RenderBudget(),gpu:gpuInfo(renderer),dirty:true,labelsDirty:true,materialKey:'',lastStats:0,transition:null,shaderErrors:0,glError:0,lastGlCheck:null,glChecks:0,glPending:false};
 }
 function scaled(v){if(realScale)return v.multiplyScalar(1/149597870.7);const len=v.length();return len?v.multiplyScalar(13*Math.log1p(len/100000)/len):v;}
 function visualRadius(b){if(realScale)return b.radius_km/149597870.7;return b.kind==='star'?5.8:Math.max(.75,Math.min(3.6,Math.pow(b.radius_km/6371,.45)*1.35));}
@@ -223,7 +226,13 @@ function renderFrame(now){
  const draw=view.dirty||cameraChanged||moving;
  if(draw){timed('lodAndMaterials',refreshRendering);timed('webglSubmit',()=>view.renderer.render(view.scene,view.camera));view.dirty=false;
   view.shaderErrors=Math.max(view.shaderErrors,(view.renderer.info.programs??[]).filter(p=>p.diagnostics?.runnable===false).length);
-  const error=timed('webglErrorCheck',()=>view.renderer.getContext().getError());if(error)view.glError=error;
+  view.glPending=true;
+ }
+ // Drain pending errors on the first draw, periodically even after drawing stops,
+ // and after every draw in strict browser tests. Error state stays latched.
+ if(view.glPending&&(strictWebGL||view.lastGlCheck===null||now-view.lastGlCheck>=1000)){
+  timed('webglErrorCheck',()=>{const gl=view.renderer.getContext();for(let i=0;i<32;i++){const code=gl.getError();if(!code){view.glPending=false;break;}view.glError=code;} });
+  view.lastGlCheck=now;view.glChecks++;$('texture-status').dataset.glError=String(view.glError);$('texture-status').dataset.glChecks=String(view.glChecks);
  }
  if(view.labelsDirty||cameraChanged||moving){timed('labels',updateLabels);view.labelsDirty=false;}
  const oldLevel=b.level;b.sample(now,draw,adaptive);if(oldLevel!==b.level)view.dirty=true;
