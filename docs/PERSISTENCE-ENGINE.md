@@ -1,6 +1,6 @@
 # Persistence engine — v0.5.0
 
-Status: implemented, pending CI. Run `nihil run src/persistence.nihil` from a writable scratch directory (the demo overwrites nihil-world.dat and nihil-world.json in its working directory). The CLI demonstration is not a general save-file editor.
+Status: implemented and merged; [CI verified 118/118 checks](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46258393723). Run `nihil run src/persistence.nihil` from a writable scratch directory (the demo overwrites nihil-world.dat and nihil-world.json in its working directory). The CLI demonstration is not a general save-file editor.
 
 ## Native storage and patterns
 

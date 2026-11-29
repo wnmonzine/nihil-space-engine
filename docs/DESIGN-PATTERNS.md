@@ -12,6 +12,8 @@ Strategy: NAV_STRATEGY with ECO_NAV and BOOST_NAV; State: OP_STATE with concrete
 
 Command: SIM_COMMAND with four concrete actions; Observer: SIM_OBSERVER with count and mission subscribers; Facade: simulation_start and simulation_tick coordinate services. See [Simulation engine](SIMULATION-ENGINE.md). [Validation evidence](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46219062350): all 51 probes passed in each compiler mode.
 
-## v0.5.0 implementation (pending CI)
+## v0.5.0 implementation (verified by CI)
 
 Repository: SAVE_REPOSITORY contract; Adapter: TABLE_REPOSITORY and JSON_REPOSITORY provide native storage mechanisms behind it. Concrete DTOs preserve command payloads and schema versioning. See [Persistence engine](PERSISTENCE-ENGINE.md).
+
+[Validation evidence](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46258393723): 59 probes passed in each compiler mode.

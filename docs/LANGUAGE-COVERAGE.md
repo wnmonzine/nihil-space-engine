@@ -14,11 +14,11 @@ D = documented; V = verified by executed probe; U = unsupported per specificatio
 | Override and dynamic dispatch | D/V | §20.10 / polymorphism, override_parameter, override_return |
 | Abstract methods | D/V | §20.11 / abstraction, abstract_instance, abstract_child |
 | Composition via keys | D/V | §20.6 / composition (ownership transfer and detach) |
-| Indexed fixed-width records | D | §20.3–5 |
+| Indexed fixed-width records | D/V | §20.3–5 |
 | Queries on records and methods | D/V | §21.1 |
-| JSON | D | §21.2, 26 |
+| JSON | D/V | §21.2, 26 |
 | MAP / LIST | D/V | §22, 28 |
-| Optionals / protected calls | D | §5, 25 |
+| Optionals / protected calls | D/V | §5, 25 |
 | File inclusion | D/V | §16 |
 | Garbage collection | D | §12.4 |
 | Multiple inheritance / fieldless interfaces | U | §20.11 |
@@ -47,6 +47,6 @@ New probes cover virtual component capabilities, abstract Strategy and State con
 
 New probes exercise abstract void observer methods, Command dispatch with typed LIST parameters, reference-based observer state, immutable-by-API input records and deterministic history. [CI run 46219062350](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46219062350) verified 51/51 probes in each mode (102/102 total), commit fbb43d97e0e982820273013ab4a5edcbe0e37ff3, pinned compiler revision bc29d94d85066f239442179a10a6f4abebb2a6ae, Linux x86_64. Both jobs reported compiler SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. Replay verification covers fresh fixture worlds and in-memory commands, not persisted state or arbitrary external mutations.
 
-## v0.5.0 persistence coverage (pending CI)
+## v0.5.0 persistence coverage (verified)
 
-Probes cover fixed-width tables, primary keys, on-disk hash indexes, JSON conversion, protected calls, and concrete DTO projection from polymorphic commands. See PERSISTENCE-ENGINE.md. No execution claim before CI.
+Probes cover fixed-width tables, primary keys, on-disk hash indexes, JSON conversion, protected calls, and concrete DTO projection from polymorphic commands. See PERSISTENCE-ENGINE.md. [CI run 46258393723](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46258393723) verified 59/59 probes in each mode (118/118 total), commit e4618b90db178af00af37f8ab2975542e4a79e55, pinned compiler revision bc29d94d85066f239442179a10a6f4abebb2a6ae, Linux x86_64. Both jobs reported compiler SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. Verification covers the versioned fixture, single-writer checkpoints and explicit fallback; not arbitrary worlds, concurrent writes or crash durability.

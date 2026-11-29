@@ -1,6 +1,6 @@
 # Architecture
 
-Status: v0.1.0 verified; v0.2.0 universe verified; v0.3.0 vehicle system verified; v0.4.0 simulation engine verified; v0.5.0 persistence engine pending CI. See [Object model](OBJECT-MODEL.md). The first engine is a deterministic CLI, not a physics-accurate simulator.
+Status: v0.1.0 verified; v0.2.0 universe verified; v0.3.0 vehicle system verified; v0.4.0 simulation engine verified; v0.5.0 persistence engine verified by CI. See [Object model](OBJECT-MODEL.md). The first engine is a deterministic CLI, not a physics-accurate simulator.
 
 ## Layers
 - Domain: models and invariants; no terminal or file I/O in resource methods.

@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.5.0 — unreleased
+## 0.5.0 — persistence engine milestone
 - Add native atomic checkpoint tables, keyed hash lookup and JSON adapters.
 - Add versioned scenario save/load, persistent events, replay, integrity validation and explicit fallback.
-- Preserve 51 probes; add seven positive and one negative probe. CI pending.
+- Preserve 51 probes; add seven positive and one negative probe. All 118 checks passed in [CI run 46258393723](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46258393723); merged PR #6. No release/tag published.
 
 ## 0.4.0 — simulation engine milestone
 - Add fixed-step simulation clock, scheduled command queue, event dispatch and history, scan missions and detached world snapshots.
