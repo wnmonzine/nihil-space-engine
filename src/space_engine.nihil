@@ -6,7 +6,7 @@
 @ "application/cli_service.nihil";
 @ "std:env.nihil";
 
-SE_VERSION = "2.1.0";
+SE_VERSION = "2.3.0";
 SE_PROG = "space-engine";
 SE_SCENARIOS = "{\"aster\": \"Aster System (fictional, in-memory only)\", \"solar\": \"Solar System (reference catalog, scenario v1 checkpoint)\"}";
 SE_HELP_SHELL = "scenarios | use NAME | status | run TICK | step N | reset | save PATH [--force] | load PATH | telemetry PATH [--force] | quit";
