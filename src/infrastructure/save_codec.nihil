@@ -1,0 +1,53 @@
+@ "save_schema.nihil";
+@ "../application/simulation_scenario.nihil";
+
+// Concrete DTO projection through native virtual dispatch. Unknown command
+// types are refused; never serialize a SIM_COMMAND parent directly.
+SIM_COMMAND.save_record(c = SIM_COMMAND()) { : SAVE_COMMAND(); }
+MOVE_COMMAND.save_record(c = MOVE_COMMAND()) {
+    : SAVE_COMMAND(c.command_id(), c.due_tick(), c.actor_id(), "move", c._x, c._y, c._z, c._policy, "", 0, 0, 0);
+}
+SCAN_COMMAND.save_record(c = SCAN_COMMAND()) {
+    : SAVE_COMMAND(c.command_id(), c.due_tick(), c.actor_id(), "scan", 0.0, 0.0, 0.0, "", "", 0, 0, 0);
+}
+CONTROL_COMMAND.save_record(c = CONTROL_COMMAND()) {
+    : SAVE_COMMAND(c.command_id(), c.due_tick(), c.actor_id(), "control", 0.0, 0.0, 0.0, "", c._action, 0, 0, 0);
+}
+TRANSFER_COMMAND.save_record(c = TRANSFER_COMMAND()) {
+    : SAVE_COMMAND(c.command_id(), c.due_tick(), c.actor_id(), "transfer", 0.0, 0.0, 0.0, "", "", c._source, c._target, c._quantity);
+}
+// Reconstruct a concrete command and reject unused noncanonical fields.
+decode_command(r = SAVE_COMMAND(), clock = SIM_CLOCK(), queue = [SIM_COMMAND() ; *]) {
+    r.kind == "move" {
+        c = MOVE_COMMAND(r.id, r.due, r.actor, r.x, r.y, r.z, r.policy);
+        c.save_record().to_json() != r.to_json() { : false; }
+        : enqueue_command(clock, queue, c);
+    }
+    r.kind == "scan" {
+        scan = SCAN_COMMAND(r.id, r.due, r.actor);
+        scan.save_record().to_json() != r.to_json() { : false; }
+        : enqueue_command(clock, queue, scan);
+    }
+    r.kind == "control" {
+        control = CONTROL_COMMAND(r.id, r.due, r.actor, r.action);
+        control.save_record().to_json() != r.to_json() { : false; }
+        : enqueue_command(clock, queue, control);
+    }
+    r.kind == "transfer" {
+        transfer = TRANSFER_COMMAND(r.id, r.due, r.actor, r.source, r.target, r.quantity);
+        transfer.save_record().to_json() != r.to_json() { : false; }
+        : enqueue_command(clock, queue, transfer);
+    }
+    : false;
+}
+event_record(e = SIM_EVENT()) {
+    : SAVE_EVENT(e.sequence(), e.tick(), e.command_id(), e.actor_id(), e.event_kind(), e.subject_id(), e.accepted());
+}
+snapshot_record(s = WORLD_SNAPSHOT()) {
+    : SAVE_SNAPSHOT(s.tick(), s.seconds(), s.vehicle_count(), s.body_count(), s.completed_missions(), s.signature());
+}
+append_save_row(rows = [SAVE_ROW() ; *], section = "", payload = "") {
+    #payload == 0 || #payload > 65535 || payload.contains("\n") || payload.contains("\r") { : false; }
+    rows[] = SAVE_ROW(#rows + 1, section, payload);
+    : true;
+}

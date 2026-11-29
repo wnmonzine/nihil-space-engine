@@ -39,6 +39,13 @@ POSITIVE = {
     "tests/positive/simulation_replay.nihil": "simulation_replay",
     "tests/positive/simulation_missions.nihil": "simulation_missions",
     "tests/positive/simulation_transfer.nihil": "simulation_transfer",
+    "src/persistence.nihil": "persistence_demo",
+    "tests/positive/persistence_roundtrip.nihil": "persistence_roundtrip",
+    "tests/positive/persistence_restore.nihil": "persistence_restore",
+    "tests/positive/persistence_integrity.nihil": "persistence_integrity",
+    "tests/positive/persistence_recovery.nihil": "persistence_recovery",
+    "tests/positive/persistence_index.nihil": "persistence_index",
+    "tests/positive/persistence_transfer_codec.nihil": "persistence_transfer_codec",
 }
 # Require relevant semantic diagnostics, not merely a failing compiler process.
 NEGATIVE = {
@@ -64,6 +71,7 @@ NEGATIVE = {
     "simulation_abstract_observer": r"abstract",
     "simulation_private_clock": r"private",
     "simulation_private_command": r"private",
+    "persistence_abstract_repository": r"abstract",
 }
 
 def invoke(args, cwd):

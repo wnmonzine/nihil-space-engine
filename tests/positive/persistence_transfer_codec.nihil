@@ -1,0 +1,14 @@
+@ "../support/persistence_fixture.nihil";
+{
+    queue = [SIM_COMMAND() ; *]; clock = SIM_CLOCK();
+    persist_check(enqueue_command(clock, queue, TRANSFER_COMMAND(42, 1, 1, 11, 21, 3)), "queue");
+    log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    persist_check(run_scenario(queue, 1, log, snapshots), "run");
+    persist_check(save_checkpoint(JSON_REPOSITORY(), "transfer.json", queue, 1, log, snapshots), "save");
+    q = [SIM_COMMAND() ; *]; l = [SIM_EVENT() ; *]; s = [WORLD_SNAPSHOT() ; *];
+    persist_check(load_checkpoint(JSON_REPOSITORY(), "transfer.json", q, l, s), "load");
+    dto = q[0].save_record();
+    persist_check(dto.id == 42 && dto.source == 11 && dto.target == 21 && dto.quantity == 3 && dto.kind == "transfer", "payload");
+    persist_check(same_replay(snapshots, s, log, l), "replay");
+    >> "transfer codec ok\n";
+}

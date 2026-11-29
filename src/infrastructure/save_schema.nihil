@@ -1,0 +1,8 @@
+// Versioned, concrete wire records; no serialization of abstract parents.
+SAVE_HEADER = @[schema_version: INT(6); scenario_version: INT(6); horizon: INT(20); commands: INT(20); events: INT(20); snapshots: INT(20)];
+SAVE_COMMAND = @[#id: INT(20); due: INT(20); actor: INT(20); kind: STRING(16); x: FLOAT(40); y: FLOAT(40); z: FLOAT(40); policy: STRING(16); action: STRING(16); source: INT(20); target: INT(20); quantity: INT(20)];
+SAVE_EVENT = @[#sequence: INT(20); tick: INT(20); command: INT(20); actor: INT(20); kind: STRING(32); subject: INT(20); accepted: BOOL];
+SAVE_SNAPSHOT = @[#tick: INT(20); seconds: INT(20); vehicles: INT(20); bodies: INT(20); missions: INT(20); state: STRING(65535)];
+// One physical table commits all sections atomically. Payloads are canonical
+// single-line JSON: snapshot newlines are escaped rather than stored literally.
+SAVE_ROW = @[#key: INT(20); section: STRING(16); payload: STRING(65535)];

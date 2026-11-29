@@ -46,3 +46,7 @@ New probes cover virtual component capabilities, abstract Strategy and State con
 ## v0.4.0 simulation coverage (verified)
 
 New probes exercise abstract void observer methods, Command dispatch with typed LIST parameters, reference-based observer state, immutable-by-API input records and deterministic history. [CI run 46219062350](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46219062350) verified 51/51 probes in each mode (102/102 total), commit fbb43d97e0e982820273013ab4a5edcbe0e37ff3, pinned compiler revision bc29d94d85066f239442179a10a6f4abebb2a6ae, Linux x86_64. Both jobs reported compiler SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. Replay verification covers fresh fixture worlds and in-memory commands, not persisted state or arbitrary external mutations.
+
+## v0.5.0 persistence coverage (pending CI)
+
+Probes cover fixed-width tables, primary keys, on-disk hash indexes, JSON conversion, protected calls, and concrete DTO projection from polymorphic commands. See PERSISTENCE-ENGINE.md. No execution claim before CI.

@@ -1,0 +1,20 @@
+@ "../support/persistence_fixture.nihil";
+{
+    queue = [SIM_COMMAND() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    persist_check(scenario_queue(SIM_CLOCK(), queue) && run_scenario(queue, 4, log, snapshots), "scenario");
+    persist_check(save_checkpoint(TABLE_REPOSITORY(), "indexed.dat", queue, 4, log, snapshots), "save");
+    row? = read_indexed_row("indexed.dat", 8);
+    persist_check(row != _, "indexed event exists");
+    value = row || SAVE_ROW();
+    persist_check(value.section == "event" && value.payload == event_record(log[0]).to_json(), "event lookup");
+    missing? = read_indexed_row("indexed.dat", 999);
+    persist_check(missing == _, "missing key");
+    @>> "indexed.dat.nihil-idx", "bad cache";
+    // Rewrite the authoritative table atomically, invalidating the runtime cache.
+    persist_check(save_checkpoint(TABLE_REPOSITORY(), "indexed.dat", queue, 4, log, snapshots), "rewrite");
+    again? = read_indexed_row("indexed.dat", 8);
+    persist_check(again != _, "rebuilt");
+    recovered = again || SAVE_ROW();
+    persist_check(recovered.payload == value.payload, "cache rebuild");
+    >> "index ok\n";
+}

@@ -1,0 +1,16 @@
+@ "../support/persistence_fixture.nihil";
+{
+    queue = [SIM_COMMAND() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    persist_check(scenario_queue(SIM_CLOCK(), queue) && run_scenario(queue, 4, log, snapshots), "scenario");
+    table = TABLE_REPOSITORY(); json = JSON_REPOSITORY();
+    persist_check(save_checkpoint(table, "recovery-good.dat", queue, 4, log, snapshots), "known good");
+    @>> "recovery-bad.dat", "truncated";
+    @>> "recovery-bad.json", "[{";
+    q = [SIM_COMMAND() ; *]; l = [SIM_EVENT() ; *]; s = [WORLD_SNAPSHOT() ; *];
+    persist_check(!load_checkpoint(table, "recovery-bad.dat", q, l, s), "truncated table");
+    persist_check(!load_checkpoint(json, "recovery-bad.json", q, l, s), "truncated JSON");
+    persist_check(!load_checkpoint(table, "no-such-checkpoint.dat", q, l, s), "missing");
+    persist_check(#q == 0 && #l == 0 && #s == 0, "no partial publication");
+    persist_check(load_checkpoint(table, "recovery-good.dat", q, l, s) && same_replay(snapshots, s, log, l), "fallback");
+    >> "recovery ok\n";
+}

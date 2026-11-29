@@ -1,0 +1,94 @@
+@ "../infrastructure/save_codec.nihil";
+@ "../infrastructure/repository.nihil";
+
+// Reconstruct the version-1 scenario, its live world and observers. Call only
+// on fresh collections. External mutations are outside the checkpoint contract.
+rebuild_world(queue = [SIM_COMMAND() ; *], horizon = 0, clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bindings = [SIM_BINDING() ; *], bodies = [CELESTIAL_BODY() ; *], missions = [SCAN_MISSION() ; *], log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    horizon < 0 || horizon > 1000 || #log != 0 || #snapshots != 0 { : false; }
+    !simulation_fixture(clock, fleet, parts, navs, bindings, bodies, missions) { : false; }
+    observers = [SIM_OBSERVER() ; *]; observers[] = MISSION_OBSERVER();
+    !simulation_start(clock, fleet, parts, navs, bodies, missions, snapshots) { : false; }
+    * clock.tick() < horizon {
+        !simulation_tick(clock, queue, fleet, parts, navs, bindings, bodies, missions, log, observers, snapshots) { : false; }
+    }
+    : true;
+}
+
+// Preflight by independent replay. This refuses an externally altered world.
+make_checkpoint(queue = [SIM_COMMAND() ; *], horizon = 0, log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *], rows = [SAVE_ROW() ; *]) {
+    horizon < 0 || horizon > 1000 || #queue > 2000 || #log > 10000 || #snapshots != horizon + 1 || #rows != 0 { : false; }
+    checked = [SIM_COMMAND() ; *]; clock = SIM_CLOCK();
+    queue : cmd {
+        dto = cmd.save_record();
+        dto.id != cmd.command_id() || dto.due != cmd.due_tick() || dto.actor != cmd.actor_id() || dto.kind != cmd.command_kind() || !decode_command(dto, clock, checked) { : false; }
+    }
+    expected_log = [SIM_EVENT() ; *]; expected_snapshots = [WORLD_SNAPSHOT() ; *];
+    !run_scenario(checked, horizon, expected_log, expected_snapshots) || !same_replay(snapshots, expected_snapshots, log, expected_log) { : false; }
+    header = SAVE_HEADER(1, 1, horizon, #queue, #log, #snapshots);
+    staged = [SAVE_ROW() ; *];
+    !append_save_row(staged, "header", header.to_json()) { : false; }
+    checked : cmd { !append_save_row(staged, "command", cmd.save_record().to_json()) { : false; } }
+    log : e { !append_save_row(staged, "event", event_record(e).to_json()) { : false; } }
+    snapshots : s { !append_save_row(staged, "snapshot", snapshot_record(s).to_json()) { : false; } }
+    staged : row { rows[] = row; }
+    : true;
+}
+save_checkpoint_inner(repo = SAVE_REPOSITORY(), path = "", queue = [SIM_COMMAND() ; *], horizon = 0, log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    rows = [SAVE_ROW() ; *];
+    !make_checkpoint(queue, horizon, log, snapshots, rows) { : false; }
+    : repo.write_rows(path, rows.array());
+}
+save_checkpoint(repo = SAVE_REPOSITORY(), path = "", queue = [SIM_COMMAND() ; *], horizon = 0, log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    : (?save_checkpoint_inner(repo, path, queue, horizon, log, snapshots)) || false;
+}
+
+// Decode and validate in scratch lists, publishing outputs only after success.
+// Compare regenerated canonical rows byte for byte, including all event and
+// snapshot payloads. Reject unknown versions, malformed rows and tampering.
+validate_checkpoint(rows = [SAVE_ROW()], queue = [SIM_COMMAND() ; *], log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    #rows == 0 || #rows > 13002 || #queue != 0 || #log != 0 || #snapshots != 0 { : false; }
+    rows[0].key != 1 || rows[0].section != "header" { : false; }
+    h = SAVE_HEADER.from_json(rows[0].payload);
+    h.schema_version != 1 || h.scenario_version != 1 || h.horizon < 0 || h.horizon > 1000 || h.commands < 0 || h.commands > 2000 || h.events < 0 || h.events > 10000 || h.snapshots != h.horizon + 1 { : false; }
+    #rows != 1 + h.commands + h.events + h.snapshots || rows[0].payload != h.to_json() { : false; }
+    staged = [SIM_COMMAND() ; *]; clock = SIM_CLOCK();
+    rows : row, i {
+        row.key != i + 1 || #row.payload > 65535 { : false; }
+        i > 0 && i <= h.commands {
+            row.section != "command" { : false; }
+            dto = SAVE_COMMAND.from_json(row.payload);
+            dto.to_json() != row.payload || !decode_command(dto, clock, staged) { : false; }
+        }
+    }
+    staged_log = [SIM_EVENT() ; *]; staged_snapshots = [WORLD_SNAPSHOT() ; *];
+    !run_scenario(staged, h.horizon, staged_log, staged_snapshots) || #staged_log != h.events || #staged_snapshots != h.snapshots { : false; }
+    staged_log : e, i {
+        row = rows[1 + h.commands + i];
+        row.section != "event" || row.payload != event_record(e).to_json() { : false; }
+    }
+    staged_snapshots : s, i {
+        row = rows[1 + h.commands + h.events + i];
+        row.section != "snapshot" || row.payload != snapshot_record(s).to_json() { : false; }
+    }
+    staged : cmd { queue[] = cmd; }
+    staged_log : e { log[] = e; }
+    staged_snapshots : s { snapshots[] = s; }
+    : true;
+}
+load_checkpoint_inner(repo = SAVE_REPOSITORY(), path = "", queue = [SIM_COMMAND() ; *], log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    rows = repo.read_rows(path);
+    : validate_checkpoint(rows, queue, log, snapshots);
+}
+load_checkpoint(repo = SAVE_REPOSITORY(), path = "", queue = [SIM_COMMAND() ; *], log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    : (?load_checkpoint_inner(repo, path, queue, log, snapshots)) || false;
+}
+restore_checkpoint(repo = SAVE_REPOSITORY(), path = "", clock = SIM_CLOCK(), queue = [SIM_COMMAND() ; *], fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bindings = [SIM_BINDING() ; *], bodies = [CELESTIAL_BODY() ; *], missions = [SCAN_MISSION() ; *], log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    clock.tick() != 0 || clock.cursor() != 0 || #queue != 0 || #fleet != 0 || #parts != 0 || #navs != 0 || #bindings != 0 || #bodies != 0 || #missions != 0 || #log != 0 || #snapshots != 0 { : false; }
+    validated_queue = [SIM_COMMAND() ; *]; validated_log = [SIM_EVENT() ; *]; validated_snapshots = [WORLD_SNAPSHOT() ; *];
+    !load_checkpoint(repo, path, validated_queue, validated_log, validated_snapshots) { : false; }
+    horizon = validated_snapshots[#validated_snapshots - 1].tick();
+    !rebuild_world(validated_queue, horizon, clock, fleet, parts, navs, bindings, bodies, missions, log, snapshots) { : false; }
+    !same_replay(snapshots, validated_snapshots, log, validated_log) { : false; }
+    validated_queue : c { queue[] = c; }
+    : true;
+}

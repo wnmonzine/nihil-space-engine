@@ -1,0 +1,30 @@
+@ "save_schema.nihil";
+
+// Repository contract with two storage adapters. Paths are explicit and
+// trusted by the caller; no global repository and no implicit directory writes.
+SAVE_REPOSITORY = @[_marker: INT(1)];
+SAVE_REPOSITORY.read_rows(r = SAVE_REPOSITORY(), path = "") { ... : [SAVE_ROW()]; }
+SAVE_REPOSITORY.write_rows(r = SAVE_REPOSITORY(), path = "", rows = [SAVE_ROW()]) { ... : false; }
+
+TABLE_REPOSITORY = @[SAVE_REPOSITORY];
+TABLE_REPOSITORY.read_rows(r = TABLE_REPOSITORY(), path = "") { : SAVE_ROW @ path; }
+TABLE_REPOSITORY.write_rows(r = TABLE_REPOSITORY(), path = "", rows = [SAVE_ROW()]) {
+    @>> path, rows;
+    : true;
+}
+
+JSON_REPOSITORY = @[SAVE_REPOSITORY];
+JSON_REPOSITORY.read_rows(r = JSON_REPOSITORY(), path = "") {
+    raw = @ path;
+    : SAVE_ROW.from_json_items(raw);
+}
+JSON_REPOSITORY.write_rows(r = JSON_REPOSITORY(), path = "", rows = [SAVE_ROW()]) {
+    @>> path, rows.to_json();
+    : true;
+}
+
+// Native on-disk hash lookup. The runtime creates/rebuilds .nihil-idx.
+// This is a raw lookup; whole checkpoint validation must precede trusted use.
+read_indexed_row(path = "", key = 0) {
+    : SAVE_ROW @?{key} path;
+}
