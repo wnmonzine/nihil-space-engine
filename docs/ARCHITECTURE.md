@@ -51,3 +51,7 @@ src/domain/orbits.nihil implements bounded Kepler propagation and rotation; src/
 ## Scientific projection (v2.3.0)
 
 The additive scientific endpoint uses native scientific_orbits.nihil and scientific_service.nihil; independent TDB clock, no mutation of operational state. See [Scientific Solar System](SCIENTIFIC-SOLAR-SYSTEM.md). Verified in [PR #21](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46289225645).
+
+## Rendering resources (v2.4.0 candidate)
+
+web/realistic.js manages shared rendering resources, LOD and presentation shaders; app.js updates stable object roots from native data. The native server serves only explicitly allowed local image assets. No orbital or mission calculation changes. See REALISTIC-RENDERING.md.

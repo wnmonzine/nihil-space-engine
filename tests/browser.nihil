@@ -172,6 +172,41 @@ playback_selects() {
     expect("scenario stays Aster", "document.querySelector('#scenario').value === 'aster'", 100);
 }
 
+realistic_browser() {
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open realistic renderer", "");
+    expect("realistic page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    local = H_ROOT + "/web/textures/moon.jpg";
+    local.is_file() {
+        expect("local image pack decoded", "Number(document.querySelector('#texture-status').dataset.loaded)>=15 && document.querySelector('#texture-status').dataset.failed==='0'", 90000);
+    } || {
+        expect("offline procedural fallback", text_has("#texture-status", "Procedural fallback"), 20000);
+    }
+    click("#science-j2000");
+    expect("realistic scientific mode", text_is("#scientific-status", "JPL / TDB"));
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
+    br_frames();
+    local.is_file() { expect("Earth observation map", "document.querySelector('#texture-status').dataset.source==='Solar System Scope'"); }
+    expect("focus geometry LOD", "document.querySelector('#texture-status').dataset.lod==='2'");
+    shot("realistic-earth");
+    br_eval("window.__meshBuilds=document.querySelector('#texture-status').dataset.builds");
+    click("#orbit-step");
+    expect("native time advances with persistent meshes", "document.querySelector('#orbit-time').dataset.seconds==='86400'");
+    br_frames();
+    expect("no geometry rebuild on orbital tick", "document.querySelector('#texture-status').dataset.builds===window.__meshBuilds");
+    choose("#render-quality", "low");
+    expect("low geometry LOD", "document.querySelector('#texture-status').dataset.lod==='0'");
+    choose("#render-quality", "auto");
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Saturn')?.click()");
+    shot("realistic-saturn");
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Moon')?.click()");
+    local.is_file() { expect("NASA lunar map", "document.querySelector('#texture-status').dataset.source==='NASA SVS'"); }
+    shot("realistic-moon");
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Venus')?.click();document.querySelector('#venus-radar').click()");
+    local.is_file() { expect("JPL USGS radar map", "document.querySelector('#texture-status').dataset.source==='JPL/USGS radar'"); }
+    shot("realistic-venus-radar");
+    expect("realistic WebGL remains available", "document.querySelector('#render-error').hidden");
+}
+
 shot(name = "") {
     br_frames();
     path = SHOTS + "/" + name + ".png";
@@ -227,6 +262,7 @@ main() {
     orbital_browser();
     scientific_browser();
     playback_selects();
+    realistic_browser();
 
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }

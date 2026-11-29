@@ -61,6 +61,40 @@ visual_route(conn = 0, req = "") {
     path == "/" { : visual_asset(conn, "index.html", "text/html; charset=utf-8"); }
     path == "/style.css" { : visual_asset(conn, "style.css", "text/css; charset=utf-8"); }
     path == "/app.js" { : visual_asset(conn, "app.js", "text/javascript; charset=utf-8"); }
+    path == "/realistic.js" { : visual_asset(conn, "realistic.js", "text/javascript; charset=utf-8"); }
+    path == "/texture-credits" { : visual_asset(conn, "texture-credits.txt", "text/plain; charset=utf-8"); }
+    path == "/textures/manifest.json" {
+        files = ["" ; *];
+        ["sun.jpg", "mercury.jpg", "venus.jpg", "earth.jpg", "mars.jpg", "jupiter.jpg", "saturn.jpg", "uranus.jpg", "neptune.jpg", "clouds.jpg", "night.jpg", "rings.png", "stars.jpg", "moon.jpg", "venus-radar.jpg", "sun-hi.jpg", "mercury-hi.jpg", "mars-hi.jpg", "jupiter-hi.jpg", "saturn-hi.jpg", "moon-hi.jpg", "earth-hi.jpg", "venus-hi.jpg"] : name {
+            asset = VISUAL_ROOT + "/textures/" + name;
+            asset.is_file() && (asset.size() || 0) > 0 && (asset.size() || 0) <= 25000000 { files[] = name; }
+        }
+        conn.respond(200, "application/json", "{\"files\":" + files.array().to_json() + "}");
+        : true;
+    }
+    path == "/textures/sun.jpg" { : visual_asset(conn, "textures/sun.jpg", "image/jpeg"); }
+    path == "/textures/mercury.jpg" { : visual_asset(conn, "textures/mercury.jpg", "image/jpeg"); }
+    path == "/textures/venus.jpg" { : visual_asset(conn, "textures/venus.jpg", "image/jpeg"); }
+    path == "/textures/earth.jpg" { : visual_asset(conn, "textures/earth.jpg", "image/jpeg"); }
+    path == "/textures/mars.jpg" { : visual_asset(conn, "textures/mars.jpg", "image/jpeg"); }
+    path == "/textures/jupiter.jpg" { : visual_asset(conn, "textures/jupiter.jpg", "image/jpeg"); }
+    path == "/textures/saturn.jpg" { : visual_asset(conn, "textures/saturn.jpg", "image/jpeg"); }
+    path == "/textures/uranus.jpg" { : visual_asset(conn, "textures/uranus.jpg", "image/jpeg"); }
+    path == "/textures/neptune.jpg" { : visual_asset(conn, "textures/neptune.jpg", "image/jpeg"); }
+    path == "/textures/clouds.jpg" { : visual_asset(conn, "textures/clouds.jpg", "image/jpeg"); }
+    path == "/textures/night.jpg" { : visual_asset(conn, "textures/night.jpg", "image/jpeg"); }
+    path == "/textures/rings.png" { : visual_asset(conn, "textures/rings.png", "image/png"); }
+    path == "/textures/stars.jpg" { : visual_asset(conn, "textures/stars.jpg", "image/jpeg"); }
+    path == "/textures/moon.jpg" { : visual_asset(conn, "textures/moon.jpg", "image/jpeg"); }
+    path == "/textures/venus-radar.jpg" { : visual_asset(conn, "textures/venus-radar.jpg", "image/jpeg"); }
+    path == "/textures/sun-hi.jpg" { : visual_asset(conn, "textures/sun-hi.jpg", "image/jpeg"); }
+    path == "/textures/mercury-hi.jpg" { : visual_asset(conn, "textures/mercury-hi.jpg", "image/jpeg"); }
+    path == "/textures/mars-hi.jpg" { : visual_asset(conn, "textures/mars-hi.jpg", "image/jpeg"); }
+    path == "/textures/jupiter-hi.jpg" { : visual_asset(conn, "textures/jupiter-hi.jpg", "image/jpeg"); }
+    path == "/textures/saturn-hi.jpg" { : visual_asset(conn, "textures/saturn-hi.jpg", "image/jpeg"); }
+    path == "/textures/moon-hi.jpg" { : visual_asset(conn, "textures/moon-hi.jpg", "image/jpeg"); }
+    path == "/textures/earth-hi.jpg" { : visual_asset(conn, "textures/earth-hi.jpg", "image/jpeg"); }
+    path == "/textures/venus-hi.jpg" { : visual_asset(conn, "textures/venus-hi.jpg", "image/jpeg"); }
     path == "/vendor/three.module.js" { : visual_asset(conn, "vendor/three/three.module.js", "text/javascript; charset=utf-8"); }
     path == "/vendor/OrbitControls.js" { : visual_asset(conn, "vendor/three/OrbitControls.js", "text/javascript; charset=utf-8"); }
     : visual_error(conn, 404, "not_found");

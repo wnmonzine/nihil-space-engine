@@ -68,6 +68,10 @@ jobs:
           mkdir -p build
           "$NIHILC" tests/cli_integration.nihil build/test-cli_integration
           build/test-cli_integration
+      - name: Install observation-derived texture pack for graphical verification
+        if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
+        shell: bash
+        run: bash toolchain/install-textures.sh
       - name: Run native visual HTTP integration tests
         shell: bash
         run: |
@@ -92,6 +96,14 @@ jobs:
         with:
           name: visual-engine-screenshots-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/screenshots/*.png
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload offline texture pack with attribution
+        if: matrix.optimization == 'default' && matrix.os == 'ubuntu-24.04'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: offline-textures-${{ github.run_id }}-${{ github.run_attempt }}
+          path: web/textures/
           if-no-files-found: error
           retention-days: 30
       - name: Compare native scientific vectors against NASA JPL Horizons

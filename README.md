@@ -99,3 +99,7 @@ This is an independent community project, not an official Nihil distribution.
 ## v1.0.0 validation
 
 [Functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403): 160/160 checks. [Benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672411): 3/3 harness tests, 36/36 configurations, 216 measured samples. See [release notes draft](docs/RELEASE-NOTES-1.0.0.md). Historical v1.0.0 validation; see [published releases](https://github.com/wnmonzine/nihil-space-engine/releases).
+
+## Realistic rendering preview (v2.4.0 candidate)
+
+See [Realistic Rendering](docs/REALISTIC-RENDERING.md) and [texture attribution](docs/TEXTURE-CREDITS.md). Install the optional local texture pack once with `bash toolchain/install-textures.sh`; the renderer works offline thereafter. Pending CI.

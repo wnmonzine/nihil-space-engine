@@ -9,3 +9,5 @@
 .orbital-controls{border-color:#305a61}.orbital-controls .tick strong{font-size:23px}.orbital-controls label{align-self:center}.orbital-controls .actions{align-items:center}
 
 #astro-date{max-width:220px}#science-note{letter-spacing:0;line-height:1.5}#distance-target{max-width:100%}
+
+.texture-toggle{display:flex;align-items:center;gap:6px;font-size:11px}.texture-credit{display:block;line-height:1.45;color:#9aacbd;font-size:10px}.texture-credit a{color:#80c8da}#texture-status{margin:4px 0 8px}
