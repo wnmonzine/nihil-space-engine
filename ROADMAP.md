@@ -12,5 +12,9 @@
 | 0.6.0 | Patterns | Introduce patterns only when justified by tests and use cases |
 | 0.7.0 | Performance | Repeatable benchmarks with compiler and machine metadata |
 | 1.0.0 | Stable | Documented CLI, tested scenarios, compatibility policy |
+| 1.1.0 | Native platforms | Linux x86_64/ARM64 and macOS ARM64 |
+| 1.2.0 | Visual engine | Three.js, native HTTP, camera, telemetry, missions and integration tests |
 
 Milestones 0.0.1 and 0.0.2 are complete. [Validation evidence](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46214199482). v0.1.0 is complete and merged. [Object model validation](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46216211278). v0.2.0 is complete and merged. [Space universe validation](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46217588144). v0.3.0 is complete and merged. [Vehicle system validation](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46218268006). v0.4.0 is complete and merged. [Simulation engine validation](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46219062350). v0.5.0 is complete and merged. [Persistence engine validation](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46258393723). v0.6.0 is complete and merged. [Advanced architecture validation](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46259678087). v0.7.0 is complete and merged. [Benchmark validation](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46260523899). v1.0.0 release candidate is validated and merged; public release pending maintainer approval. Later versions are proposals, not promises.
+
+Visual engine candidate is pending validation. Published v1.0.0 and v1.1.0 remain unchanged.

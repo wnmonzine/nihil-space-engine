@@ -39,3 +39,7 @@ Native workloads in benchmarks/workloads depend on existing domain and infrastru
 ## Unified terminal boundary (v1.0.0 candidate)
 
 space_engine.py is a standard-library terminal adapter; src/cli.nihil and src/application/cli_service.nihil perform native simulation, validated checkpoint restoration and telemetry through a versioned local JSON request protocol. Each request uses an isolated working directory and reconstructs the deterministic world. See [Developer guide](DEVELOPER-GUIDE.md). Verified by [functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46261672403).
+
+## Visual boundary (v1.2.0 candidate)
+
+Native src/visual_server.nihil serves local static assets and read-only world JSON from visual_service.nihil, which delegates to existing CLI world reconstruction. Three.js is presentation only; Python is a launcher, not a network server. See [Visual engine](VISUAL-ENGINE.md). Pending CI.

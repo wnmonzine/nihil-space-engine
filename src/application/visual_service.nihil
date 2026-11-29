@@ -1,0 +1,31 @@
+@ "cli_service.nihil";
+
+// Concrete read-only browser DTOs, not parent-typed record serialization.
+VISUAL_REQUEST = @[protocol: INT(6); scenario: STRING(16); tick: INT(20)];
+VISUAL_BODY = @[id: INT(20); name: STRING(32); kind: STRING(16); family: STRING(16); primary: INT(20); x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40); radius_km: FLOAT(40); mass_kg: FLOAT(40); gravity_mps2: FLOAT(40); temperature_k: FLOAT(40); orbit_km: FLOAT(40); period_days: FLOAT(40)];
+VISUAL_VEHICLE = @[id: INT(20); name: STRING(32); kind: STRING(16); capacity_j: INT(20)];
+VISUAL_MISSION = @[id: INT(20); actor: INT(20); target: INT(20); completed_tick: INT(20)];
+
+visual_valid(r = VISUAL_REQUEST()) {
+    : r.protocol == 1 && (r.scenario == "solar" || r.scenario == "aster") && r.tick >= 0 && r.tick <= 1000;
+}
+visual_world(r = VISUAL_REQUEST()) {
+    !visual_valid(r) { : ""; }
+    clock = SIM_CLOCK(); queue = [SIM_COMMAND() ; *]; fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *]; bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *]; log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    request = CLI_REQUEST(1, "run", r.scenario, r.tick, false, "", "");
+    cli_world(request, clock, queue, fleet, parts, navs, bindings, bodies, missions, log, snapshots) != "" { : ""; }
+    bb = [VISUAL_BODY() ; *]; vv = [VISUAL_VEHICLE() ; *]; mm = [VISUAL_MISSION() ; *]; ee = [SAVE_EVENT() ; *]; tt = [TELEMETRY() ; *];
+    bodies : b {
+        b.is_active() {
+            p = b.position();
+            bb[] = VISUAL_BODY(b.entity_id(), b.entity_name(), b.kind(), b.family(), b.primary_id(), p.x_km(), p.y_km(), p.z_km(), b.radius_km(), b.mass_kg(), b.gravity_mps2(), b.temperature_k(), b.orbit_km(), b.period_days());
+        }
+    }
+    fleet : v { v.is_active() { vv[] = VISUAL_VEHICLE(v.entity_id(), v.entity_name(), v.kind(), v.capacity()); } }
+    missions : m { mm[] = VISUAL_MISSION(m.mission_id(), m.actor_id(), m.target_id(), m.completed_tick()); }
+    log : e { ee[] = event_record(e); }
+    !cli_collect_telemetry(fleet, parts, navs, bindings, tt) { : ""; }
+    last = snapshots[#snapshots - 1];
+    summary = CLI_RESULT(1, true, "", r.scenario, last.tick(), last.vehicle_count(), last.body_count(), last.completed_missions(), #log, #snapshots);
+    : "{\"schema_version\":1,\"summary\":" + summary.to_json() + ",\"bodies\":" + bb.array().to_json() + ",\"vehicles\":" + vv.array().to_json() + ",\"telemetry\":" + tt.array().to_json() + ",\"missions\":" + mm.array().to_json() + ",\"events\":" + ee.array().to_json() + "}";
+}
