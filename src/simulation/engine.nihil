@@ -1,0 +1,79 @@
+@ "commands.nihil";
+@ "snapshot.nihil";
+
+// Facade uses explicit typed collections rather than globals or nested records.
+// Kits are bound to vehicle IDs, not positional correspondence with navs.
+SIM_BINDING = @[_actor: INT(20); _engine: INT(20); _battery: INT(20); _tank: INT(20); _sensor: INT(20)];
+SIM_BINDING.actor_id(b = SIM_BINDING()) { : b._actor; }
+SIM_BINDING.kit(b = SIM_BINDING()) { : FLIGHT_KIT(b._engine, b._battery, b._tank, b._sensor); }
+navigation_slot(navs = [NAVIGATION() ; *], actor = 0) {
+    navs : n, i { n.vehicle_id() == actor { : i; } }
+    : -1;
+}
+binding_slot(bindings = [SIM_BINDING() ; *], actor = 0) {
+    bindings : b, i { b.actor_id() == actor { : i; } }
+    : -1;
+}
+bind_vehicle(fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bindings = [SIM_BINDING() ; *], actor = 0, kit = FLIGHT_KIT()) {
+    ni = navigation_slot(navs, actor);
+    ni < 0 || binding_slot(bindings, actor) >= 0 { : false; }
+    flight_readiness(fleet, parts, navs[ni], kit, ECO_NAV()) == 2 { : false; }
+    si = component_index(parts, kit.sensor_id());
+    si < 0 { : false; }
+    !usable_part(parts[si], actor, "sensor") { : false; }
+    bindings[] = SIM_BINDING(actor, kit.engine_id(), kit.battery_id(), kit.tank_id(), kit.sensor_id());
+    : true;
+}
+register_mission(clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *], navs = [NAVIGATION() ; *], bodies = [CELESTIAL_BODY() ; *], missions = [SCAN_MISSION() ; *], id = 0, actor = 0, target = 0) {
+    clock.tick() != 0 || id <= 0 || !active_owner(fleet, actor) { : false; }
+    ni = navigation_slot(navs, actor);
+    ni < 0 { : false; }
+    missions : m { m.mission_id() == id { : false; } }
+    bodies : b {
+        b.entity_id() == target && b.is_active() && b.system_id() == navs[ni].system_id() {
+            missions[] = SCAN_MISSION(id, actor, target, 0);
+            : true;
+        }
+    }
+    : false;
+}
+simulation_start(clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bodies = [CELESTIAL_BODY() ; *], missions = [SCAN_MISSION() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    clock.tick() != 0 || clock.cursor() != 0 || #snapshots != 0 { : false; }
+    snapshots[] = capture_world(clock, fleet, parts, navs, bodies, missions);
+    : true;
+}
+command_due(clock = SIM_CLOCK(), queue = [SIM_COMMAND() ; *]) {
+    clock.cursor() >= #queue { : false; }
+    : queue[clock.cursor()].due_tick() == clock.tick();
+}
+simulation_tick(clock = SIM_CLOCK(), queue = [SIM_COMMAND() ; *], fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bindings = [SIM_BINDING() ; *], bodies = [CELESTIAL_BODY() ; *], missions = [SCAN_MISSION() ; *], log = [SIM_EVENT() ; *], observers = [SIM_OBSERVER() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    #snapshots == 0 || clock.cursor() < 0 || clock.cursor() > #queue { : false; }
+    snapshots[#snapshots - 1].tick() != clock.tick() { : false; }
+    clock.cursor() < #queue { queue[clock.cursor()].due_tick() <= clock.tick() { : false; } }
+    !clock.advance() { : false; }
+    * command_due(clock, queue) {
+        cmd = queue[clock.cursor()];
+        ni = navigation_slot(navs, cmd.actor_id());
+        bi = binding_slot(bindings, cmd.actor_id());
+        hits = [0 ; *];
+        ok = false;
+        ni >= 0 && bi >= 0 && active_owner(fleet, cmd.actor_id()) {
+            ok = cmd.execute(fleet, parts, navs[ni], bindings[bi].kit(), bodies, hits);
+        }
+        publish_event(log, observers, missions, clock.tick(), cmd.command_id(), cmd.actor_id(), cmd.command_kind(), 0, ok);
+        ok { hits : id { publish_event(log, observers, missions, clock.tick(), cmd.command_id(), cmd.actor_id(), "detected", id, true); } }
+        clock.consume();
+    }
+    // Celestial positions remain static in this version; step is the native contract.
+    bodies : b { b.step(); }
+    snapshots[] = capture_world(clock, fleet, parts, navs, bodies, missions);
+    : true;
+}
+
+// Replay uses the same immutable queue with fresh world and observer instances.
+same_replay(left = [WORLD_SNAPSHOT() ; *], right = [WORLD_SNAPSHOT() ; *], a = [SIM_EVENT() ; *], b = [SIM_EVENT() ; *]) {
+    #left != #right || #a != #b || #left == 0 { : false; }
+    left : s, i { s.signature() != right[i].signature() || s.tick() != right[i].tick() || s.seconds() != right[i].seconds() || s.vehicle_count() != right[i].vehicle_count() || s.body_count() != right[i].body_count() || s.completed_missions() != right[i].completed_missions() { : false; } }
+    a : e, i { e.signature() != b[i].signature() { : false; } }
+    : true;
+}

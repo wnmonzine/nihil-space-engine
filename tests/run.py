@@ -33,6 +33,12 @@ POSITIVE = {
     "tests/positive/vehicle_sensors.nihil": "vehicle_sensors",
     "tests/positive/vehicle_factories.nihil": "vehicle_factories",
     "tests/positive/vehicle_strategy_dispatch.nihil": "vehicle_strategy_dispatch",
+    "src/simulation.nihil": "simulation_demo",
+    "tests/positive/simulation_queue.nihil": "simulation_queue",
+    "tests/positive/simulation_ticks.nihil": "simulation_ticks",
+    "tests/positive/simulation_replay.nihil": "simulation_replay",
+    "tests/positive/simulation_missions.nihil": "simulation_missions",
+    "tests/positive/simulation_transfer.nihil": "simulation_transfer",
 }
 # Require relevant semantic diagnostics, not merely a failing compiler process.
 NEGATIVE = {
@@ -54,6 +60,10 @@ NEGATIVE = {
     "vehicle_abstract_strategy": r"abstract",
     "vehicle_abstract_state": r"abstract",
     "vehicle_private_navigation": r"private",
+    "simulation_abstract_command": r"abstract",
+    "simulation_abstract_observer": r"abstract",
+    "simulation_private_clock": r"private",
+    "simulation_private_command": r"private",
 }
 
 def invoke(args, cwd):

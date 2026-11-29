@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 — unreleased
+- Add fixed-step simulation clock, scheduled command queue, event dispatch and history, scan missions and detached world snapshots.
+- Implement Command, Observer and Facade; deterministic scenario replay.
+- Preserve 41 probes and add six positive and four negative probes. CI pending.
+
 ## 0.3.0 — vehicle system milestone
 - Add coordinated propulsion, 3D movement, sensor scans, telemetry and same-unit resource transfers.
 - Implement native Strategy and State hierarchies and validated factories.

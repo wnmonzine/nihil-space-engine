@@ -1,6 +1,6 @@
 # Architecture
 
-Status: v0.1.0 verified; v0.2.0 universe verified; v0.3.0 vehicle system verified by CI. See [Object model](OBJECT-MODEL.md). The first engine is a deterministic CLI, not a physics-accurate simulator.
+Status: v0.1.0 verified; v0.2.0 universe verified; v0.3.0 vehicle system verified; v0.4.0 simulation engine pending CI. See [Object model](OBJECT-MODEL.md). The first engine is a deterministic CLI, not a physics-accurate simulator.
 
 ## Layers
 - Domain: models and invariants; no terminal or file I/O in resource methods.
@@ -19,3 +19,7 @@ src/domain, src/simulation, src/application, src/infrastructure, tests, examples
 ## Vehicle subsystem
 
 NAVIGATION and FLIGHT_KIT compose registered vehicles with live component IDs; vehicle_system coordinates atomic preflight/commit of built-in resources, scans and telemetry. NAV_STRATEGY and OP_STATE are native abstract models; factories register validated concrete instances. See [Vehicle system](VEHICLE-SYSTEM.md).
+
+## Simulation layer
+
+SIM_CLOCK and an ordered typed Command LIST coordinate the domain; a synchronous Observer dispatcher maintains event history and scan missions. WORLD_SNAPSHOT captures detached observable state, and fresh scenario runs compare snapshots/events for replay. See [Simulation engine](SIMULATION-ENGINE.md).

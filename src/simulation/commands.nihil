@@ -1,0 +1,65 @@
+@ "../domain/vehicle_system.nihil";
+@ "clock.nihil";
+
+// Command objects are immutable through their public API.
+SIM_COMMAND = @[_id: INT(20); _due: INT(20); _actor: INT(20)];
+SIM_COMMAND.command_id(c = SIM_COMMAND()) { : c._id; }
+SIM_COMMAND.due_tick(c = SIM_COMMAND()) { : c._due; }
+SIM_COMMAND.actor_id(c = SIM_COMMAND()) { : c._actor; }
+SIM_COMMAND.command_kind(c = SIM_COMMAND()) { ... : ""; }
+SIM_COMMAND.valid_command(c = SIM_COMMAND()) { ... : false; }
+SIM_COMMAND.execute(c = SIM_COMMAND(), fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], nav = NAVIGATION(), kit = FLIGHT_KIT(), bodies = [CELESTIAL_BODY() ; *], hits = [0 ; *]) { ... : false; }
+SIM_COMMAND.valid_header(c = SIM_COMMAND()) { : c._id > 0 && c._due > 0 && c._due <= 1000000000 && c._actor > 0; }
+
+MOVE_COMMAND = @[SIM_COMMAND; _x: FLOAT(40); _y: FLOAT(40); _z: FLOAT(40); _policy: STRING(16)];
+MOVE_COMMAND.command_kind(c = MOVE_COMMAND()) { : "move"; }
+MOVE_COMMAND.valid_command(c = MOVE_COMMAND()) {
+    p = POSITION3(c._x, c._y, c._z);
+    : c.valid_header() && p.valid() && (c._policy == "eco" || c._policy == "boost");
+}
+MOVE_COMMAND.execute(c = MOVE_COMMAND(), fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], nav = NAVIGATION(), kit = FLIGHT_KIT(), bodies = [CELESTIAL_BODY() ; *], hits = [0 ; *]) {
+    !c.valid_command() || nav.vehicle_id() != c.actor_id() { : false; }
+    p = POSITION3(c._x, c._y, c._z);
+    c._policy == "eco" { : move_vehicle(fleet, parts, nav, kit, ECO_NAV(), p); }
+    : move_vehicle(fleet, parts, nav, kit, BOOST_NAV(), p);
+}
+SCAN_COMMAND = @[SIM_COMMAND];
+SCAN_COMMAND.command_kind(c = SCAN_COMMAND()) { : "scan"; }
+SCAN_COMMAND.valid_command(c = SCAN_COMMAND()) { : c.valid_header(); }
+SCAN_COMMAND.execute(c = SCAN_COMMAND(), fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], nav = NAVIGATION(), kit = FLIGHT_KIT(), bodies = [CELESTIAL_BODY() ; *], hits = [0 ; *]) {
+    !c.valid_command() || nav.vehicle_id() != c.actor_id() { : false; }
+    : scan_bodies(fleet, parts, nav, kit, bodies, hits);
+}
+CONTROL_COMMAND = @[SIM_COMMAND; _action: STRING(16)];
+CONTROL_COMMAND.command_kind(c = CONTROL_COMMAND()) { : "control"; }
+CONTROL_COMMAND.valid_command(c = CONTROL_COMMAND()) {
+    : c.valid_header() && (c._action == "stop" || c._action == "damage" || c._action == "repair" || c._action == "recover");
+}
+CONTROL_COMMAND.execute(c = CONTROL_COMMAND(), fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], nav = NAVIGATION(), kit = FLIGHT_KIT(), bodies = [CELESTIAL_BODY() ; *], hits = [0 ; *]) {
+    !c.valid_command() || nav.vehicle_id() != c.actor_id() { : false; }
+    c._action == "recover" { : recover_vehicle(fleet, parts, nav, kit, ECO_NAV()); }
+    : control_vehicle(fleet, nav, c._action);
+}
+TRANSFER_COMMAND = @[SIM_COMMAND; _source: INT(20); _target: INT(20); _quantity: INT(20)];
+TRANSFER_COMMAND.command_kind(c = TRANSFER_COMMAND()) { : "transfer"; }
+TRANSFER_COMMAND.valid_command(c = TRANSFER_COMMAND()) {
+    : c.valid_header() && c._source > 0 && c._target > 0 && c._source != c._target && c._quantity > 0;
+}
+TRANSFER_COMMAND.execute(c = TRANSFER_COMMAND(), fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], nav = NAVIGATION(), kit = FLIGHT_KIT(), bodies = [CELESTIAL_BODY() ; *], hits = [0 ; *]) {
+    !c.valid_command() || nav.vehicle_id() != c.actor_id() { : false; }
+    i = component_index(parts, c._source);
+    i < 0 { : false; }
+    parts[i].owner_id() != c.actor_id() { : false; }
+    : transfer_resource(fleet, parts, c._source, c._target, c._quantity);
+}
+
+// Append-only queue also retains the replay input; cursor is held in SIM_CLOCK.
+enqueue_command(clock = SIM_CLOCK(), queue = [SIM_COMMAND() ; *], cmd = SIM_COMMAND()) {
+    !cmd.valid_command() || cmd.due_tick() <= clock.tick() { : false; }
+    #queue > 0 { cmd.due_tick() < queue[#queue - 1].due_tick() { : false; } }
+    queue : old {
+        old.command_id() == cmd.command_id() || (old.due_tick() == cmd.due_tick() && old.actor_id() == cmd.actor_id()) { : false; }
+    }
+    queue[] = cmd;
+    : true;
+}

@@ -42,3 +42,7 @@ New probes cover FLOAT geometry, physical bounds, MAP index lookup, LIST of abst
 ## v0.3.0 vehicle coverage (verified)
 
 New probes cover virtual component capabilities, abstract Strategy and State contracts, typed LIST dispatch, factories and coordinated resource operations. See VEHICLE-SYSTEM.md. [CI run 46218268006](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46218268006) verified 41/41 probes in each mode (82/82 total), commit 78e3f9600cd5aa487ada768da4421bd70da0baa6, pinned compiler revision bc29d94d85066f239442179a10a6f4abebb2a6ae, Linux x86_64. Both jobs reported compiler SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. Verification is limited to tested serial operations and illustrative movement rules.
+
+## v0.4.0 simulation coverage (pending CI)
+
+New probes exercise abstract void observer methods, Command dispatch with typed LIST parameters, reference-based observer state, immutable-by-API input records and deterministic history. No execution claim before CI.

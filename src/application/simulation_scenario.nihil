@@ -1,0 +1,48 @@
+@ "../simulation/engine.nihil";
+@ "solar_catalog.nihil";
+
+simulation_fixture(clock = SIM_CLOCK(), fleet = [SPACE_VEHICLE() ; *], parts = [COMPONENT() ; *], navs = [NAVIGATION() ; *], bindings = [SIM_BINDING() ; *], bodies = [CELESTIAL_BODY() ; *], missions = [SCAN_MISSION() ; *]) {
+    #fleet != 0 || #parts != 0 || #navs != 0 || #bindings != 0 || #bodies != 0 || #missions != 0 || clock.tick() != 0 || clock.cursor() != 0 { : false; }
+    slots = {0: 0 ; 16};
+    !seed_solar_catalog(solar_system(), bodies, slots) { : false; }
+    !create_ship(fleet, 1, "Explorer", 100, 100, 3) || !create_rover(fleet, 2, "Pathfinder", 30, 30, 6) { : false; }
+    !create_engine(fleet, parts, 10, 1, 30) || !create_battery(fleet, parts, 11, 1, 20, 20) || !create_tank(fleet, parts, 12, 1, 20, 20) || !create_sensor(fleet, parts, 13, 1, 10000) { : false; }
+    !create_engine(fleet, parts, 20, 2, 5) || !create_battery(fleet, parts, 21, 2, 20, 20) || !create_tank(fleet, parts, 22, 2, 20, 20) || !create_sensor(fleet, parts, 23, 2, 5000) { : false; }
+    !create_navigation(fleet, navs, 1, 1, POSITION3(149600000.0, 0.0, 0.0)) || !create_navigation(fleet, navs, 2, 1, POSITION3(228000000.0, 0.0, 0.0)) { : false; }
+    !bind_vehicle(fleet, parts, navs, bindings, 1, FLIGHT_KIT(10, 11, 12, 13)) || !bind_vehicle(fleet, parts, navs, bindings, 2, FLIGHT_KIT(20, 21, 22, 23)) { : false; }
+    : register_mission(clock, fleet, navs, bodies, missions, 1, 1, 103) && register_mission(clock, fleet, navs, bodies, missions, 2, 2, 104);
+}
+scenario_queue(clock = SIM_CLOCK(), queue = [SIM_COMMAND() ; *]) {
+    : enqueue_command(clock, queue, MOVE_COMMAND(1, 1, 1, 149600001.0, 0.0, 0.0, "eco")) && enqueue_command(clock, queue, MOVE_COMMAND(2, 1, 2, 228000001.0, 0.0, 0.0, "eco")) && enqueue_command(clock, queue, SCAN_COMMAND(3, 2, 1)) && enqueue_command(clock, queue, SCAN_COMMAND(4, 2, 2)) && enqueue_command(clock, queue, CONTROL_COMMAND(5, 3, 1, "stop")) && enqueue_command(clock, queue, MOVE_COMMAND(6, 3, 2, 228000020.0, 0.0, 0.0, "boost"));
+}
+// Build independent worlds for deterministic replay; queue contains only immutable inputs.
+run_scenario(queue = [SIM_COMMAND() ; *], ticks = 0, log = [SIM_EVENT() ; *], snapshots = [WORLD_SNAPSHOT() ; *]) {
+    ticks < 0 || ticks > 10000 || #log != 0 || #snapshots != 0 { : false; }
+    clock = SIM_CLOCK();
+    fleet = [SPACE_VEHICLE() ; *]; parts = [COMPONENT() ; *]; navs = [NAVIGATION() ; *];
+    bindings = [SIM_BINDING() ; *]; bodies = [CELESTIAL_BODY() ; *]; missions = [SCAN_MISSION() ; *];
+    observers = [SIM_OBSERVER() ; *];
+    observers[] = MISSION_OBSERVER();
+    !simulation_fixture(clock, fleet, parts, navs, bindings, bodies, missions) { : false; }
+    !simulation_start(clock, fleet, parts, navs, bodies, missions, snapshots) { : false; }
+    * clock.tick() < ticks {
+        !simulation_tick(clock, queue, fleet, parts, navs, bindings, bodies, missions, log, observers, snapshots) { : false; }
+    }
+    : true;
+}
+run_simulation_demo() {
+    queue = [SIM_COMMAND() ; *];
+    !scenario_queue(SIM_CLOCK(), queue) { :: 1; }
+    log = [SIM_EVENT() ; *]; snapshots = [WORLD_SNAPSHOT() ; *];
+    replay_log = [SIM_EVENT() ; *]; replay_snapshots = [WORLD_SNAPSHOT() ; *];
+    !run_scenario(queue, 4, log, snapshots) || !run_scenario(queue, 4, replay_log, replay_snapshots) { :: 1; }
+    last = snapshots[#snapshots - 1];
+    >> "Nihil Space Engine 0.4.0 - Simulation Engine\n";
+    >> "Seconds: " + $last.seconds() + "\n";
+    >> "Vehicles: " + $last.vehicle_count() + "\n";
+    >> "Bodies: " + $last.body_count() + "\n";
+    >> "Missions completed: " + $last.completed_missions() + "\n";
+    >> "Events: " + $#log + "\n";
+    >> "Snapshots: " + $#snapshots + "\n";
+    >> "Replay matches: " + $same_replay(snapshots, replay_snapshots, log, replay_log) + "\n";
+}
