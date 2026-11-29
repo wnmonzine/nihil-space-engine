@@ -1,6 +1,6 @@
 # Vehicle system — v0.3.0
 
-Status: implemented, pending CI. Run `nihil run src/vehicles.nihil` with the pinned compatible compiler. Prior demos remain unchanged.
+Status: implemented and merged; [CI verified 82/82 checks](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46218268006). Run `nihil run src/vehicles.nihil` with the pinned compatible compiler. Prior demos remain unchanged.
 
 ## Architecture and patterns
 

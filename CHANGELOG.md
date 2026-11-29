@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.3.0 — unreleased
+## 0.3.0 — vehicle system milestone
 - Add coordinated propulsion, 3D movement, sensor scans, telemetry and same-unit resource transfers.
 - Implement native Strategy and State hierarchies and validated factories.
-- Preserve previous tests; add seven positive and three negative probes. CI pending.
+- Preserve previous tests; add seven positive and three negative probes. All 82 checks passed in [CI run 46218268006](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46218268006); merged PR #4. No release/tag published.
 
 ## 0.2.0 — space universe milestone
 - Add celestial hierarchy, single-star system catalog, 3D FLOAT positions and distances.
