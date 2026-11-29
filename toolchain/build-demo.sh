@@ -24,7 +24,11 @@ test "$epoch" -ge 0 && test "$((epoch+7*86400))" -le 1609415999
 request() {
   local endpoint=$1 payload=$2 response
   response=$(curl -fsS --max-time 30 -H 'Content-Type: application/json' -d "$payload" "$base/api/$endpoint")
-  [[ "$response" == *'"schema_version":1'* && "$response" == *'"ok":true'* ]] || { echo 'Invalid native response' >&2; return 1; }
+  # Parse JSON structurally; native serialization may include whitespace.
+  if ! printf '%s' "$response" | jq -e '.schema_version == 1 and .summary.ok == true and (.bodies | type == "array") and (.vehicles | type == "array")' >/dev/null; then
+    printf 'Invalid native response (%s, %s): %.400s\n' "$endpoint" "$payload" "$response" >&2
+    return 1
+  fi
   printf '%s' "$response"
 }
 {
