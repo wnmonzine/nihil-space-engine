@@ -1,0 +1,18 @@
+@ "../../src/application/solar_catalog.nihil";
+{
+    sys = solar_system();
+    bodies = [CELESTIAL_BODY() ; *];
+    slots = {0: 0 ; 16};
+    !seed_solar_catalog(sys, bodies, slots) { :: 1; }
+    rows = bodies.array();
+    >> rows.count(kind() == "planet"); >> "\n";
+    >> rows.count(family() == "terrestrial"); >> "\n";
+    >> rows.count(family() == "gas_giant"); >> "\n";
+    >> rows.count(family() == "ice_giant"); >> "\n";
+    planets = rows.where(kind() == "planet").sort(-mass_kg());
+    >> planets[0].entity_name() + "\n";
+    total = planets.sum(mass_kg());
+    >> total > 2.6e27 && total < 2.7e27; >> "\n";
+    >> rows.where(kind() == "unknown").sum(mass_kg()) == 0.0; >> "\n";
+    >> rows.first(kind() == "unknown") == _; >> "\n";
+}

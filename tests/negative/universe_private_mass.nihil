@@ -1,0 +1,2 @@
+@ "../../src/domain/celestial.nihil";
+{ p = PLANET(); p._mass = 0.0; }

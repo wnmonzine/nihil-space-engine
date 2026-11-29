@@ -20,6 +20,12 @@ POSITIVE = {
     "tests/positive/domain_resources.nihil": "domain_resources",
     "tests/positive/domain_lifecycle.nihil": "domain_lifecycle",
     "tests/positive/domain_dispatch.nihil": "domain_dispatch",
+    "src/universe.nihil": "universe_demo",
+    "tests/positive/universe_geometry.nihil": "universe_geometry",
+    "tests/positive/universe_catalog.nihil": "universe_catalog",
+    "tests/positive/universe_queries.nihil": "universe_queries",
+    "tests/positive/universe_lifecycle.nihil": "universe_lifecycle",
+    "tests/positive/universe_dispatch.nihil": "universe_dispatch",
 }
 # Require relevant semantic diagnostics, not merely a failing compiler process.
 NEGATIVE = {
@@ -35,6 +41,9 @@ NEGATIVE = {
     "domain_private_owner": r"private",
     "domain_abstract_entity": r"abstract",
     "domain_abstract_component": r"abstract",
+    "universe_abstract": r"abstract",
+    "universe_private_mass": r"private",
+    "universe_private_position": r"private",
 }
 
 def invoke(args, cwd):

@@ -1,0 +1,16 @@
+@ "../../src/domain/position.nihil";
+{
+    a = POSITION3(0.0, 0.0, 0.0);
+    b = POSITION3(3.0, 4.0, 12.0);
+    d = a.distance_km(b);
+    >> d > 12.999999 && d < 13.000001; >> "\n";
+    >> a.distance_km(a) == 0.0; >> "\n";
+    >> b.distance_km(a) == d; >> "\n";
+    tiny = POSITION3(1.0e-200, 0.0, 0.0);
+    >> a.distance_km(tiny) == 1.0e-200; >> "\n";
+    invalid = POSITION3(1.0e13, 0.0, 0.0);
+    >> invalid.valid(); >> "\n";
+    >> a.distance_km(invalid) == -1.0; >> "\n";
+    nanpos = POSITION3(0.0 / 0.0, 0.0, 0.0);
+    >> nanpos.valid(); >> "\n";
+}

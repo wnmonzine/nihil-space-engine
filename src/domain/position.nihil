@@ -1,0 +1,27 @@
+// Cartesian positions in km; bounded to a single system's demonstration frame.
+POSITION3 = @[_x: FLOAT(40); _y: FLOAT(40); _z: FLOAT(40)];
+POSITION3.x_km(p = POSITION3()) { : p._x; }
+POSITION3.y_km(p = POSITION3()) { : p._y; }
+POSITION3.z_km(p = POSITION3()) { : p._z; }
+POSITION3.valid(p = POSITION3()) {
+    : p._x >= -1.0e12 && p._x <= 1.0e12 && p._y >= -1.0e12 && p._y <= 1.0e12 && p._z >= -1.0e12 && p._z <= 1.0e12;
+}
+absolute_float(n = 0.0) { n < 0.0 { : -n; } : n; }
+// Scale before squaring; Newton iteration on a number between 1 and 3.
+POSITION3.distance_km(p = POSITION3(), q = POSITION3()) {
+    !p.valid() || !q.valid() { : -1.0; }
+    dx = absolute_float(p._x - q._x);
+    dy = absolute_float(p._y - q._y);
+    dz = absolute_float(p._z - q._z);
+    scale = dx;
+    dy > scale { scale = dy; }
+    dz > scale { scale = dz; }
+    scale == 0.0 { : 0.0; }
+    a = dx / scale;
+    b = dy / scale;
+    c = dz / scale;
+    square = a * a + b * b + c * c;
+    root = 1.0;
+    12 { root = (root + square / root) / 2.0; }
+    : scale * root;
+}

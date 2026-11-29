@@ -1,0 +1,12 @@
+Nihil Space Engine 0.2.0 - Solar System
+Bodies: 10
+Planets: 8
+Mercury (terrestrial)
+Venus (terrestrial)
+Earth (terrestrial)
+Mars (terrestrial)
+Jupiter (gas_giant)
+Saturn (gas_giant)
+Uranus (ice_giant)
+Neptune (ice_giant)
+Schematic Earth-Moon distance (km): 384400.0

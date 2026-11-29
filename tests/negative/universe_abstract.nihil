@@ -1,0 +1,2 @@
+@ "../../src/domain/celestial.nihil";
+{ body = CELESTIAL_BODY(); >> body.entity_id(); }

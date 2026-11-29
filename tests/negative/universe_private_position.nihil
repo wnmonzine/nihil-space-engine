@@ -1,0 +1,2 @@
+@ "../../src/domain/position.nihil";
+{ p = POSITION3(); p._x = 1.0; }

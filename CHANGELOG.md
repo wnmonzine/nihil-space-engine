@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 — unreleased
+- Add celestial hierarchy, single-star system catalog, 3D FLOAT positions and distances.
+- Seed Sun, eight planets and Moon from NASA/JPL reference data; schematic positions only.
+- Add native LIST/MAP registry, queries and aggregate probes; preserve previous tests. CI pending.
+
 ## 0.1.0 — object model milestone
 - Add native abstract entity and component hierarchies, ships, rovers, batteries, fuel tanks, engines and sensors.
 - Add bounded resources, ownership registry, transfer and cascade retirement.

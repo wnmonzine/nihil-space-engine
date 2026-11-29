@@ -1,0 +1,22 @@
+@ "../../src/application/solar_catalog.nihil";
+{
+    sys = solar_system();
+    bodies = [CELESTIAL_BODY() ; *];
+    slots = {0: 0 ; 16};
+    >> seed_solar_catalog(sys, bodies, slots); >> "\n";
+    >> #bodies; >> "\n";
+    >> #slots; >> "\n";
+    >> seed_solar_catalog(sys, bodies, slots); >> "\n";
+    >> catalog_slot(bodies, slots, 999); >> "\n";
+    earth = bodies[catalog_slot(bodies, slots, 103)];
+    moon = bodies[catalog_slot(bodies, slots, 109)];
+    >> earth.entity_name() + "\n";
+    >> moon.primary_id(); >> "\n";
+    >> earth.mass_kg() == 5.97217e24; >> "\n";
+    >> earth.radius_km() == 6371.0084; >> "\n";
+    >> earth.gravity_mps2() == 9.80; >> "\n";
+    >> earth.temperature_k() == 288.15; >> "\n";
+    >> earth.separation_km(moon) == 384400.0; >> "\n";
+    >> earth.relocate(POSITION3(1.0e13, 0.0, 0.0)); >> "\n";
+    >> earth.separation_km(moon) == 384400.0; >> "\n";
+}

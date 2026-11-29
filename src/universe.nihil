@@ -1,0 +1,17 @@
+@ "application/solar_catalog.nihil";
+
+{
+    system = solar_system();
+    bodies = [CELESTIAL_BODY() ; *];
+    slots = {0: 0 ; 16};
+    !seed_solar_catalog(system, bodies, slots) { !>> "catalog initialization failed\n"; :: 1; }
+    rows = bodies.array();
+    >> "Nihil Space Engine 0.2.0 - " + system.system_name() + "\n";
+    >> "Bodies: " + $#bodies + "\n";
+    >> "Planets: " + $rows.count(kind() == "planet") + "\n";
+    planets = rows.where(kind() == "planet").sort(orbit_km());
+    planets : p { >> p.entity_name() + " (" + p.family() + ")\n"; }
+    earth = bodies[catalog_slot(bodies, slots, 103)];
+    moon = bodies[catalog_slot(bodies, slots, 109)];
+    >> "Schematic Earth-Moon distance (km): " + $earth.separation_km(moon) + "\n";
+}

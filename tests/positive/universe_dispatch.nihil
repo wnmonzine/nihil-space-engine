@@ -1,0 +1,13 @@
+@ "../../src/application/solar_catalog.nihil";
+{
+    sys = solar_system();
+    bodies = [CELESTIAL_BODY() ; *];
+    slots = {0: 0 ; 16};
+    !seed_solar_catalog(sys, bodies, slots) { :: 1; }
+    mixed = [SPACE_ENTITY() ; *];
+    mixed[] = bodies[0];
+    mixed[] = bodies[1];
+    mixed[] = bodies[9];
+    mixed[] = SHIP(1, "Explorer", true, 20, 20, 1);
+    mixed : e { >> e.kind() + "\n"; >> e.step(); >> "\n"; }
+}

@@ -1,0 +1,19 @@
+@ "../domain/universe_registry.nihil";
+
+// Rounded physical data: NASA NSSDCA and JPL; see docs/SOLAR-CATALOG.md.
+// Positions are intentionally schematic, not an observation or ephemeris.
+solar_system() { : SOLAR_SYSTEM(1, "Solar System", 100); }
+seed_solar_catalog(system = SOLAR_SYSTEM(), bodies = [CELESTIAL_BODY() ; *], slots = {0: 0}) {
+    #bodies != 0 || #slots != 0 || system.system_id() != 1 || system.root_id() != 100 { : false; }
+    !register_body(system, bodies, slots, STAR(100, "Sun", true, 1, 0, 1.9884e30, 695700.0, 274.0, 5772.0, 0.0, 0.0, 0.0, 0.0, 0.0, "G2 V")) { : false; }
+    !register_body(system, bodies, slots, PLANET(101, "Mercury", true, 1, 100, 3.30103e23, 2439.4, 3.70, 440.15, 57900000.0, 88.0, 57900000.0, 0.0, 0.0, "terrestrial")) { : false; }
+    !register_body(system, bodies, slots, PLANET(102, "Venus", true, 1, 100, 4.86731e24, 6051.8, 8.87, 737.15, 108200000.0, 224.7, 108200000.0, 0.0, 0.0, "terrestrial")) { : false; }
+    !register_body(system, bodies, slots, PLANET(103, "Earth", true, 1, 100, 5.97217e24, 6371.0084, 9.80, 288.15, 149600000.0, 365.2, 149600000.0, 0.0, 0.0, "terrestrial")) { : false; }
+    !register_body(system, bodies, slots, PLANET(104, "Mars", true, 1, 100, 6.41691e23, 3389.50, 3.71, 208.15, 228000000.0, 687.0, 228000000.0, 0.0, 0.0, "terrestrial")) { : false; }
+    !register_body(system, bodies, slots, PLANET(105, "Jupiter", true, 1, 100, 1.898125e27, 69911.0, 24.79, 163.15, 778500000.0, 4331.0, 778500000.0, 0.0, 0.0, "gas_giant")) { : false; }
+    !register_body(system, bodies, slots, PLANET(106, "Saturn", true, 1, 100, 5.68317e26, 58232.0, 10.44, 133.15, 1432000000.0, 10747.0, 1432000000.0, 0.0, 0.0, "gas_giant")) { : false; }
+    !register_body(system, bodies, slots, PLANET(107, "Uranus", true, 1, 100, 8.68099e25, 25362.0, 8.87, 78.15, 2867000000.0, 30589.0, 2867000000.0, 0.0, 0.0, "ice_giant")) { : false; }
+    !register_body(system, bodies, slots, PLANET(108, "Neptune", true, 1, 100, 1.024092e26, 24622.0, 11.15, 73.15, 4515000000.0, 59800.0, 4515000000.0, 0.0, 0.0, "ice_giant")) { : false; }
+    !register_body(system, bodies, slots, MOON(109, "Moon", true, 1, 103, 7.346e22, 1737.4, 1.62, 253.15, 384400.0, 27.3217, 149600000.0, 384400.0, 0.0)) { : false; }
+    : true;
+}
