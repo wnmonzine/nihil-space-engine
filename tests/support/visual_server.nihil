@@ -1,0 +1,35 @@
+// Starts the compiled visual server on a free port of its own, for tests/visual_http.nihil and
+// tests/browser.nihil. Include after harness.nihil. Names start with vs_ / VS_.
+
+VS_PORT = 0;
+VS_PROC = -1;
+
+// true when /health answers from this very process (another local server could hold a port)
+vs_start(binary = "") {
+    id = ((@? "/proc/sys/kernel/random/uuid") || "0").replace("-", "");
+    seed = 0;
+    i = 0;
+    * i < 6 && i < #id { seed = seed * 16 + ("0123456789abcdef".find(id.slice(i, i + 1)) || 0); i = i + 1; }
+    attempt = 0;
+    * attempt < 20 {
+        VS_PORT = 20000 + (seed + attempt * 7919) % 30000;
+        p? = [binary, "--port", $VS_PORT].start(H_TEMP + "/server.log", H_TEMP + "/server.err", H_ROOT);
+        VS_PROC = p || -1;
+        waited = 0;
+        * waited < 10000 && VS_PROC.done() == _ {
+            r? = ("http://127.0.0.1:" + $VS_PORT + "/health").http_get();
+            r != _ && ((r || "").http_status() || 0) == 200 && ((r || "").http_body().json("service") || "") == "\"nihil-space-engine-visual\"" &&
+                VS_PROC.done() == _ { : true; }
+            ... 50;
+            waited = waited + 50;
+        }
+        VS_PROC.done() == _ { VS_PROC.kill(); VS_PROC.wait(); }
+        attempt = attempt + 1;                  // the port was taken: another one
+    }
+    : false;
+}
+
+vs_stop() {
+    VS_PROC >= 0 && VS_PROC.done() == _ { VS_PROC.kill(); VS_PROC.wait(); }
+    VS_PROC = -1;
+}

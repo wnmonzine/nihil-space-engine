@@ -79,28 +79,18 @@ jobs:
           mkdir -p build
           "$NIHILC" tests/visual_http.nihil build/test-visual_http
           build/test-visual_http
-      - name: Install browser test dependencies
-        if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
-        run: npm --prefix web install --ignore-scripts --no-package-lock --no-audit --no-fund
-      - name: Build the native visual server
-        if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
+      - name: Browser test in headless Chrome, over the DevTools protocol from Nihil
+        if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
+        shell: bash
         run: |
           mkdir -p build
-          "$NIHILC" src/visual_server.nihil build/visual-server
-          echo "VISUAL_SERVER=$PWD/build/visual-server" >> "$GITHUB_ENV"
-      - name: Install browser
-        if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
-        run: cd web && npx playwright install --with-deps chromium
-      - name: Test browser against native HTTP server
-        if: matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
-        run: npm --prefix web test
-      - name: Upload real browser screenshots
-        if: always() && matrix.os == 'ubuntu-24.04' && matrix.optimization == 'default'
+          "$NIHILC" tests/browser.nihil build/test-browser
+          build/test-browser
+      - name: Upload browser screenshots
+        if: matrix.optimization == 'default' && matrix.os != 'ubuntu-24.04-arm'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: visual-engine-screenshots-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            web/test-results/screenshots/*.png
-            web/test-results/**/test-failed-*.png
+          name: visual-engine-screenshots-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/screenshots/*.png
           if-no-files-found: error
           retention-days: 30
