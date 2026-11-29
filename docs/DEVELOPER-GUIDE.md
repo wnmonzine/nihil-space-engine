@@ -6,11 +6,14 @@ The solar service reuses scenario_queue, load_checkpoint, rebuild_world and save
 
 ## Validation
 
-    NIHILC=/path/to/nihil/nihilc1.sh python3 tests/run.py
-    NIHILC=/path/to/nihil/nihilc1.sh python3 tests/cli_integration.py
-    NIHIL_O0=1 NIHILC=/path/to/nihil/nihilc1.sh python3 tests/run.py
-    NIHIL_O0=1 NIHILC=/path/to/nihil/nihilc1.sh python3 tests/cli_integration.py
+    export NIHIL_ROOT="$(toolchain/install-nihil.sh)"
+    python3 tests/run.py
+    python3 tests/cli_integration.py
+    NIHIL_O0=1 python3 tests/run.py
+    NIHIL_O0=1 python3 tests/cli_integration.py
     python3 -m unittest discover -s benchmarks -p 'test_*.py'
-    python3 benchmarks/run.py --compiler-root /path/to/nihil
+    python3 benchmarks/run.py
+
+The compiler is resolved by toolchain/nihil_compiler.py: NIHILC (explicit command taking SOURCE OUTPUT), then NIHIL_ROOT / --compiler-root (pinned source checkout or release package), then `nihil` on PATH. CI runs the suite on Linux x86_64 (built from source), Linux arm64 and macOS arm64 (pinned release packages), in both compiler modes. Keep Python host code POSIX-portable: no /proc, GNU-only flags or Linux-only paths without a macOS branch.
 
 The previous 70 native probes are unchanged; two new positive native probes exercise CLI validation and live telemetry. Eight black-box integration cases run in each compiler mode. Benchmarks retain all 18 workloads, two scales and both modes. Integration tests compile the native worker once per job and exercise the actual CLI in independent temporary working directories. CI is the source of execution evidence. Do not fabricate timing or publish a release without maintainer approval.

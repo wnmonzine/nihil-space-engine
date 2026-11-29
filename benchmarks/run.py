@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Run deterministic native workloads; measure entire child processes on Linux."""
+"""Run deterministic native workloads; measure entire child processes on Linux or macOS."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,10 +8,14 @@ import platform
 import shutil
 import statistics
 import subprocess
+import sys
 import tempfile
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "toolchain"))
+import nihil_compiler  # noqa: E402
 MODES = ("default", "O0")
 # name: (module, function, sizes, unit, fixture)
 CASES = {
@@ -83,6 +86,42 @@ def prepare_fixture(source_root, compiler, n, mode, directory, kind):
     if kind == "table" and (directory / "bench.dat.nihil-idx").exists():
         raise RuntimeError("cold fixture unexpectedly indexed")
 
+def measured_run(binary, directory, timeout):
+    """Run binary once; return its CompletedProcess and its own rusage (os.wait4, POSIX)."""
+    out, err = directory / "stdout.txt", directory / "stderr.txt"
+    with open(out, "wb") as stdout, open(err, "wb") as stderr:
+        process = subprocess.Popen([str(binary)], cwd=directory, stdout=stdout, stderr=stderr)
+        expired = threading.Event()
+        timer = threading.Timer(timeout, lambda: (expired.set(), process.kill()))
+        timer.start()
+        try:
+            _, status, usage = os.wait4(process.pid, 0)
+        finally:
+            timer.cancel()
+    process.returncode = os.waitstatus_to_exitcode(status)
+    if expired.is_set():
+        raise subprocess.TimeoutExpired([str(binary)], timeout)
+    result = subprocess.CompletedProcess([str(binary)], process.returncode,
+                                         out.read_bytes(), err.read_bytes())
+    out.unlink()
+    err.unlink()
+    return result, usage
+
+def host_hardware():
+    if sys.platform == "darwin":
+        def sysctl(name):
+            result = subprocess.run(["sysctl", "-n", name], capture_output=True, text=True)
+            return result.stdout.strip() or "unknown"
+        memory = sysctl("hw.memsize")
+        return sysctl("machdep.cpu.brand_string"), (f"{int(memory) // 1024} kB" if memory.isdigit() else memory)
+    def field(path, key):
+        try:
+            lines = Path(path).read_text().splitlines()
+        except OSError:
+            return "unknown"
+        return next((line.split(":", 1)[1].strip() for line in lines if line.startswith(key)), "unknown")
+    return field("/proc/cpuinfo", "model name"), field("/proc/meminfo", "MemTotal:")
+
 def timed_sample(binary, directory, checksum, fixture=None):
     directory.mkdir()
     if fixture:
@@ -91,13 +130,13 @@ def timed_sample(binary, directory, checksum, fixture=None):
         for path in fixture.glob("bench.dat*"):
             if path.is_file() and (path.name == "bench.dat" or path.name.endswith(".nihil-idx")):
                 shutil.copy2(path, directory / path.name)
-    timing = directory / "time.txt"
     start = time.perf_counter_ns()
-    result = subprocess.run(["/usr/bin/time", "-f", "%M %U %S", "-o", str(timing), str(binary)],
-                            cwd=directory, capture_output=True, timeout=120)
+    result, usage = measured_run(binary, directory, 120)
     wall = (time.perf_counter_ns() - start) / 1e9
     validate_output(result, checksum)
-    rss, user, system = timing.read_text().split()
+    # ru_maxrss is in KiB on Linux and in bytes on macOS
+    rss = usage.ru_maxrss // 1024 if sys.platform == "darwin" else usage.ru_maxrss
+    user, system = usage.ru_utime, usage.ru_stime
     storage = {p.name: p.stat().st_size for p in directory.iterdir()
                if p.is_file() and (p.suffix == ".dat" or p.name.endswith(".nihil-idx"))}
     return {"wall_seconds": wall, "user_seconds": float(user), "system_seconds": float(system),
@@ -111,27 +150,20 @@ def summarize(samples):
 def git_revision(directory):
     return subprocess.check_output(["git", "-C", str(directory), "rev-parse", "HEAD"], text=True).strip()
 
-def metadata(compiler_root):
-    revision = (ROOT / "toolchain/nihil-revision.txt").read_text().strip()
-    if git_revision(compiler_root) != revision:
-        raise RuntimeError("compiler source revision does not match toolchain pin")
-    compiler = compiler_root / "build/nihilc1"
-    cpu = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
-                if line.startswith("model name")), "unknown")
-    mem = next((line.split(":", 1)[1].strip() for line in Path("/proc/meminfo").read_text().splitlines()
-                if line.startswith("MemTotal:")), "unknown")
-    return {"project_commit": git_revision(ROOT), "compiler_revision": revision,
-            "compiler_sha256": hashlib.sha256(compiler.read_bytes()).hexdigest(),
+def metadata(compiler):
+    cpu, mem = host_hardware()
+    return {"project_commit": git_revision(ROOT), "pinned_version": nihil_compiler.PINNED_VERSION,
+            "pinned_revision": nihil_compiler.PINNED_REVISION, **compiler.metadata(),
             "platform": platform.platform(), "machine": platform.machine(), "cpu": cpu,
             "logical_cpus": os.cpu_count(), "memory_total": mem, "python": platform.python_version(),
-            "gnu_time": subprocess.check_output(["/usr/bin/time", "--version"], text=True).splitlines()[0],
+            "process_accounting": "os.wait4 rusage of the workload process",
             "github_run_id": os.getenv("GITHUB_RUN_ID"), "github_run_attempt": os.getenv("GITHUB_RUN_ATTEMPT"),
             "runner_image": os.getenv("ImageVersion"), "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
 
 def execute(args):
-    compiler_root = args.compiler_root.resolve()
-    compiler = compiler_root / "nihilc1.sh"
-    report = {"schema_version": 1, "metadata": metadata(compiler_root),
+    resolved = nihil_compiler.resolve(args.compiler_root)
+    compiler = resolved.command
+    report = {"schema_version": 2, "metadata": metadata(resolved),
               "settings": {"warmups": args.warmups, "repeats": args.repeats, "quick": args.quick,
                            "modes": {"default": "NIHIL_O0=0", "O0": "NIHIL_O0=1"}},
               "results": []}
@@ -181,7 +213,8 @@ def execute(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--compiler-root", type=Path, required=True)
+    parser.add_argument("--compiler-root", type=Path, default=os.getenv("NIHIL_ROOT"),
+                        help="pinned source checkout or release package (default: NIHILC, NIHIL_ROOT or nihil on PATH)")
     parser.add_argument("--output", type=Path, default=ROOT / "build/benchmarks/report.json")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--warmups", type=int, default=1)

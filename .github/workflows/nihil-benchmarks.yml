@@ -7,16 +7,22 @@ permissions:
   contents: read
 jobs:
   benchmarks:
-    runs-on: ubuntu-24.04
+    name: benchmarks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-14]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Build pinned Nihil stage 1
+      - name: Build pinned Nihil stage 1 from source (Linux x86_64)
+        if: matrix.os == 'ubuntu-24.04'
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y nasm binutils make time
+          sudo apt-get install -y nasm binutils make
           revision="$(cat toolchain/nihil-revision.txt)"
           upstream="$RUNNER_TEMP/nihil"
           git init "$upstream"
@@ -26,14 +32,19 @@ jobs:
           test "$(git -C "$upstream" rev-parse HEAD)" = "$revision"
           make -C "$upstream" build/nihilc1
           sha256sum "$upstream/build/nihilc1"
+          echo "NIHIL_ROOT=$upstream" >> "$GITHUB_ENV"
+      - name: Install pinned Nihil release package (macOS arm64)
+        if: matrix.os != 'ubuntu-24.04'
+        shell: bash
+        run: echo "NIHIL_ROOT=$(toolchain/install-nihil.sh "$RUNNER_TEMP/nihil")" >> "$GITHUB_ENV"
       - name: Validate benchmark harness
         run: python3 -m unittest discover -s benchmarks -p 'test_*.py'
       - name: Run both compiler modes on the same runner
-        run: python3 benchmarks/run.py --compiler-root "$RUNNER_TEMP/nihil" --repeats 3 --warmups 1 --output build/benchmarks/report.json
+        run: python3 benchmarks/run.py --repeats 3 --warmups 1 --output build/benchmarks/report.json
       - name: Upload measured JSON
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nihil-benchmarks-${{ github.run_id }}-${{ github.run_attempt }}
+          name: nihil-benchmarks-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/benchmarks/report.json
           if-no-files-found: error
           retention-days: 30

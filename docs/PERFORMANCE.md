@@ -4,11 +4,11 @@ Status: implemented, measured and merged. The 70 existing Nihil probes and their
 
 ## Reproduce
 
-Linux x86_64, GNU time (/usr/bin/time), Python 3, Git, nasm, binutils and make. Build the exact upstream revision in toolchain/nihil-revision.txt following tests/README.md, then run:
+Linux (x86_64 or arm64) or macOS on Apple Silicon, Python 3 and the pinned compiler (see tests/README.md; `toolchain/install-nihil.sh` prints a compiler root). Then run:
 
     python3 -m unittest discover -s benchmarks -p 'test_*.py'
-    python3 benchmarks/run.py --compiler-root /absolute/path/to/nihil
-    python3 benchmarks/run.py --compiler-root /absolute/path/to/nihil --quick --repeats 1 --warmups 0
+    python3 benchmarks/run.py --compiler-root "$(toolchain/install-nihil.sh)"
+    python3 benchmarks/run.py --quick --repeats 1 --warmups 0
 
 Use --case NAME (repeatable) to isolate workloads, --output PATH for the report. The default output is build/benchmarks/report.json. The harness checks the upstream Git revision and records the compiler binary SHA-256, project commit, OS, CPU, logical CPU count, total memory, Python and runner metadata. Build and workload binaries, fixture files and samples are temporary; do not commit generated data. GitHub Actions runs the benchmarks on PRs and manual dispatch and uploads the JSON artifact. Existing regression CI remains independent.
 
@@ -34,11 +34,11 @@ All checksums are independently computed by Python and checked for every warmup 
 
 ## Methodology and limits
 
-The same runner compiles each workload twice using NIHIL_O0=0 and NIHIL_O0=1. Record compile elapsed time and binary bytes separately. Each sample runs in an isolated temporary directory; modes alternate in order between repetitions and never execute concurrently. Wall time uses a monotonic host clock around GNU time and the child, including process startup, setup performed inside the workload, and exit. GNU time reports child user/system CPU seconds and maximum resident set size (KiB on Linux), not heap allocations or total allocated bytes. Very short samples may be dominated by startup and CPU-time/RSS resolution. JSON includes raw samples and min/median/max, file bytes, and O0/default median wall-time ratio (above 1 means default faster in that sample set). Do not subtract one workload's time from another and claim an isolated dispatch or allocation cost.
+The same runner compiles each workload twice using NIHIL_O0=0 and NIHIL_O0=1. Record compile elapsed time and binary bytes separately. Each sample runs in an isolated temporary directory; modes alternate in order between repetitions and never execute concurrently. Wall time uses a monotonic host clock around the child, including process startup, setup performed inside the workload, and exit. The harness collects the child's own resource usage with os.wait4 (POSIX): user/system CPU seconds and maximum resident set size, normalized to KiB (Linux reports KiB, macOS bytes); not heap allocations or total allocated bytes. Until schema 1 this came from GNU time (/usr/bin/time), which macOS lacks. On macOS the first execution of a fresh executable also pays for code-signature checks (about 0.2 s), so keep at least one warmup there. Very short samples may be dominated by startup and CPU-time/RSS resolution. JSON includes raw samples and min/median/max, file bytes, and O0/default median wall-time ratio (above 1 means default faster in that sample set). Do not subtract one workload's time from another and claim an isolated dispatch or allocation cost.
 
 Indexed fixtures are created separately by the native program, copied before each measured sample (including sidecar for prebuilt index). The runtime may validate or rebuild a copied index; warm means pre-existing index, not guaranteed cache hit. Cold means no index file, not a cold OS page cache. Neither disk caches nor CPU frequency are controlled; linear baseline loads once and scans in memory, whereas keyed lookup includes disk/runtime I/O, so this is an end-to-end access-pattern comparison, not a pure algorithm comparison. GitHub-hosted runners are shared and results vary; no absolute speed thresholds or cross-machine speed claims. Report raw samples with hardware/compiler metadata; investigate bottlenecks before changing production code. No memory profiler, allocation counter, durability benchmark or statistical significance claim.
 
-Report schema version 1: metadata, settings, results (case, size/unit, expected checksum, modes with compile time, executable size, samples and summaries, ratio). Generated report is published only after all configurations complete correctly. The benchmark workflow is an additional correctness check; timing itself does not gate success.
+Report schema version 2: metadata (compiler kind, command, version, revision and SHA-256 of the compiler binary, pinned version and revision, host and runner details), settings, results (case, size/unit, expected checksum, modes with compile time, executable size, samples and summaries, ratio). Schema 2 replaced the metadata fields compiler_revision/gnu_time of schema 1 with the fields above and process_accounting. Generated report is published only after all configurations complete correctly. The benchmark workflow is an additional correctness check; timing itself does not gate success.
 
 ## Recorded results — 2026-11-29
 

@@ -11,6 +11,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "toolchain"))
+import nihil_compiler  # noqa: E402
 VERSION = "1.0.0"
 PROTOCOL = 1
 SCENARIOS = {"solar": "Solar System (reference catalog, scenario v1 checkpoint)",
@@ -82,18 +84,11 @@ class Engine:
             if not self.binary.is_file():
                 raise CliError("Engine executable does not exist.")
             return
-        if not compiler_root:
-            raise CliError("Set --compiler-root or NIHIL_ROOT to the pinned upstream checkout.")
-        upstream = Path(compiler_root).resolve()
-        revision = (ROOT / "toolchain/nihil-revision.txt").read_text().strip()
-        result = subprocess.run(["git", "-C", str(upstream), "rev-parse", "HEAD"],
-                                capture_output=True, text=True, timeout=15)
-        if result.returncode or result.stdout.strip() != revision:
-            raise CliError("Compiler source revision does not match toolchain/nihil-revision.txt.")
-        compiler = upstream / "nihilc1.sh"
-        if not compiler.is_file() or not (upstream / "build/nihilc1").is_file():
-            raise CliError("Build the pinned compiler first (make build/nihilc1).")
-        result = subprocess.run([str(compiler), str(ROOT / "src/cli.nihil"), str(self.binary)],
+        try:
+            compiler = nihil_compiler.resolve(compiler_root).command
+        except nihil_compiler.CompilerError as error:
+            raise CliError(str(error)) from None
+        result = subprocess.run([compiler, str(ROOT / "src/cli.nihil"), str(self.binary)],
                                 cwd=self.work, capture_output=True, timeout=90)
         if result.returncode or not self.binary.is_file():
             raise CliError("Native compilation failed: " + result.stderr.decode(errors="replace").strip())

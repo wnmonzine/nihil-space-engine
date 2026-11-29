@@ -8,6 +8,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "toolchain"))
+import nihil_compiler  # noqa: E402
 CLI = ROOT / "space_engine.py"
 
 class Integration(unittest.TestCase):
@@ -17,7 +19,7 @@ class Integration(unittest.TestCase):
         cls.addClassCleanup(cls.temp.cleanup)
         cls.work = Path(cls.temp.name)
         cls.binary = cls.work / "engine"
-        compiler = os.getenv("NIHILC", "nihilc1.sh")
+        compiler = nihil_compiler.resolve(os.getenv("NIHIL_ROOT")).command
         result = subprocess.run([compiler, str(ROOT / "src/cli.nihil"), str(cls.binary)],
                                 cwd=cls.work, capture_output=True, timeout=90)
         if result.returncode or not cls.binary.is_file():

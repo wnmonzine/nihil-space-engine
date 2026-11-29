@@ -12,10 +12,10 @@ The project uses five modeling principles: abstraction, encapsulation, inheritan
 
 ## Unified CLI
 
-Linux x86_64 and the pinned Nihil compiler:
+Linux (x86_64, arm64) or macOS (Apple Silicon), Python 3 and the pinned Nihil compiler (`toolchain/nihil-version.txt`):
 
 ```bash
-export NIHIL_ROOT=/path/to/nihil
+export NIHIL_ROOT="$(toolchain/install-nihil.sh)"   # downloads and verifies the pinned package
 python3 space_engine.py --help
 python3 space_engine.py scenarios
 python3 space_engine.py run --ticks 4
@@ -26,7 +26,7 @@ See the [user guide](docs/USER-GUIDE.md), [developer guide](docs/DEVELOPER-GUIDE
 
 ## Run performance benchmarks
 
-`python3 benchmarks/run.py --compiler-root /path/to/nihil` — see [methodology and report schema](docs/PERFORMANCE.md).
+`python3 benchmarks/run.py` (with `NIHIL_ROOT` set) — see [methodology and report schema](docs/PERFORMANCE.md).
 
 ## Run the custom scenario
 
