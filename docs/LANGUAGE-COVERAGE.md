@@ -54,3 +54,7 @@ Probes cover fixed-width tables, primary keys, on-disk hash indexes, JSON conver
 ## v0.6.0 advanced architecture coverage (verified)
 
 New probes exercise inherited template methods invoking virtual hooks, custom descendants, abstract typed dependency lists, parent-ID composite, strategy delegation and replay mementos. See ADVANCED-ARCHITECTURE.md. [CI run 46259678087](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46259678087) verified 70/70 probes in each mode (140/140 total), commit 1af3b807d4a470206b1f8c24676a817e8d479d5e, pinned compiler revision bc29d94d85066f239442179a10a6f4abebb2a6ae, Linux x86_64. Both jobs reported compiler SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. Verification is limited to the covered contracts and scenarios.
+
+## v0.7.0 performance coverage (pending CI)
+
+Benchmarks exercise previously validated native models, typed collections, numeric types, queries, indexed persistence, JSON and simulation at two scales. See PERFORMANCE.md. Timing and memory measurements are external, not native profiling features. No execution or performance claim before CI.

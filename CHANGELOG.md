@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 — unreleased
+- Add 18 native benchmark workloads with two scales and paired default/O0 execution.
+- Capture measured time, peak RSS, executable/storage sizes and compiler/runner metadata in JSON; add benchmark CI artifact and harness tests.
+- Preserve all 70 regression probes unchanged. Benchmark results pending CI; no performance claims yet.
+
 ## 0.6.0 — advanced architecture milestone
 - Add staged custom world builder, abstract vehicle families and template assembly.
 - Add flat fleet composite, validation specifications/chain, navigation decorator, null observer and replay memento; inject dependencies through abstract typed lists.

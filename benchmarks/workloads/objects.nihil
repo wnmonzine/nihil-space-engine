@@ -1,0 +1,35 @@
+@ "../../src/domain/entities.nihil";
+
+bench_allocate(n = 0) {
+    fleet = [SHIP() ; *]; i = 0;
+    n { i = i + 1; fleet[] = SHIP(i, "Bench", true, 100, 100, 3); }
+    total = 0;
+    fleet : v { total = total + v.entity_id(); }
+    : total;
+}
+// Same concrete instances, count, reserve, loop and checksum. Static receiver
+// type differs. The compiler may still dispatch virtually in the first case.
+bench_concrete(n = 0) {
+    fleet = [SHIP() ; *]; i = 0;
+    n { i = i + 1; fleet[] = SHIP(i, "Bench", true, 100, 100, 3); }
+    total = 0;
+    32 { fleet : v { total = total + v.step_cost(); } }
+    : total;
+}
+bench_polymorphic(n = 0) {
+    fleet = [SPACE_VEHICLE() ; *]; i = 0;
+    n { i = i + 1; fleet[] = SHIP(i, "Bench", true, 100, 100, 3); }
+    total = 0;
+    32 { fleet : v { total = total + v.step_cost(); } }
+    : total;
+}
+bench_mixed(n = 0) {
+    fleet = [SPACE_VEHICLE() ; *]; i = 0;
+    n {
+        i = i + 1;
+        i % 2 == 0 { fleet[] = ROVER(i, "Bench", true, 100, 100, 6); } || { fleet[] = SHIP(i, "Bench", true, 100, 100, 3); }
+    }
+    total = 0;
+    32 { fleet : v { total = total + v.step_cost(); } }
+    : total;
+}

@@ -1,0 +1,32 @@
+// All workloads return an independently checkable INT checksum.
+bench_int(n = 0) {
+    i = 0; value = 0;
+    n { i = i + 1; value = value + i; }
+    : value;
+}
+bench_float(n = 0) {
+    i = 0.0; value = 0.0;
+    n { i = i + 1.0; value = value + i; }
+    : #value;
+}
+bench_list(n = 0) {
+    values = [0 ; *]; i = 0;
+    n { i = i + 1; values[] = i; }
+    total = 0;
+    values : v { total = total + v; }
+    : total;
+}
+bench_array(n = 0) {
+    values = [0 ; n]; i = 0;
+    n { values[i] = i + 1; i = i + 1; }
+    total = 0;
+    values : v { total = total + v; }
+    : total;
+}
+bench_map(n = 0) {
+    values = {0: 0 ; n}; i = 0;
+    n { i = i + 1; values[i] = i; }
+    total = 0; i = 0;
+    n { i = i + 1; total = total + (values[i] || 0); }
+    : total;
+}
