@@ -1,0 +1,34 @@
+# Nihil Space Engine
+
+An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
+
+**Status:** v0.0.1 foundation (pre-alpha; not a working engine yet).
+
+The project uses five modeling principles: abstraction, encapsulation, inheritance, polymorphism and composition. It favors Nihil's native models, methods, typed collections and indexed records over simulated class systems.
+
+## First milestone
+
+- Verify the upstream compiler and record its version.
+- Demonstrate each OOP mechanism in isolated executable probes.
+- Build a deterministic, terminal-based spacecraft simulation.
+- Preserve explicit identity, units, resource invariants and concrete persistence schemas.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Object-oriented programming](docs/OOP.md)
+- [Language coverage](docs/LANGUAGE-COVERAGE.md)
+- [Design patterns](docs/DESIGN-PATTERNS.md)
+- [Roadmap](ROADMAP.md)
+- [Contributing](CONTRIBUTING.md)
+- [Agent instructions](AGENTS.md)
+
+## Upstream
+
+[Compiler and examples](https://github.com/nihillang/nihil) · [Language specification](https://github.com/nihillang/nihil/blob/main/SPEC.md)
+
+This is an independent community project, not an official Nihil distribution.
+
+## License
+
+[MIT](LICENSE).
