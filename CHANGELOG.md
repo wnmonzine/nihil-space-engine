@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — space universe milestone
 - Add celestial hierarchy, single-star system catalog, 3D FLOAT positions and distances.
 - Seed Sun, eight planets and Moon from NASA/JPL reference data; schematic positions only.
-- Add native LIST/MAP registry, queries and aggregate probes; preserve previous tests. CI pending.
+- Add native LIST/MAP registry, queries and aggregate probes; preserve previous tests. All 62 checks passed in [CI run 46217588144](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46217588144); merged PR #3. No release/tag published.
 
 ## 0.1.0 — object model milestone
 - Add native abstract entity and component hierarchies, ships, rovers, batteries, fuel tanks, engines and sensors.

@@ -19,4 +19,4 @@ POSITION3 supplies bounded FLOAT coordinates and scaled Euclidean distance. Inva
 
 ## Run
 
-`nihil run src/universe.nihil` (compatible compiler). The previous vehicle demo remains at src/main.nihil. Query examples exercise method dispatch in where/count/sort/sum and optional first; tests compare exact stdout and reject private writes/abstract instantiation. Pending CI at authoring.
+`nihil run src/universe.nihil` (compatible compiler). The previous vehicle demo remains at src/main.nihil. Query examples exercise method dispatch in where/count/sort/sum and optional first; tests compare exact stdout and reject private writes/abstract instantiation. [CI verified 62/62 software checks](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46217588144). These checks do not independently certify the scientific source data.

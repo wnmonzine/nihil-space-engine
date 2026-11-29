@@ -1,6 +1,6 @@
 # OOP validation (v0.2.0)
 
-The v0.2.0 suite compiles 16 positive probes and 15 isolated negative probes (31 per mode, 62 total). New probes cover celestial catalog, geometry, queries, registry lifecycle, cross-hierarchy dispatch and CLI. Pending CI; historical v0.1.0 results follow. Positive binaries must exit zero, emit exact expected stdout and no stderr. Negative probes must fail compilation with relevant stderr and produce no executable. Each test runs in a temporary directory, with a 90-second per-process timeout. A diagnostic mismatch is a failure, not an automatic pass.
+The v0.2.0 suite compiles 16 positive probes and 15 isolated negative probes (31 per mode, 62 total). New probes cover celestial catalog, geometry, queries, registry lifecycle, cross-hierarchy dispatch and CLI. All 62 checks passed in [CI run 46217588144](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46217588144); historical v0.1.0 results follow. Positive binaries must exit zero, emit exact expected stdout and no stderr. Negative probes must fail compilation with relevant stderr and produce no executable. Each test runs in a temporary directory, with a 90-second per-process timeout. A diagnostic mismatch is a failure, not an automatic pass.
 
 Linux x86_64 setup: clone https://github.com/nihillang/nihil, check out the exact commit in toolchain/nihil-revision.txt, install nasm, binutils and make, run make build/nihilc1, then set NIHILC to the absolute path of upstream nihilc1.sh. Run from this repository:
 

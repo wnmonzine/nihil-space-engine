@@ -15,11 +15,11 @@ D = documented; V = verified by executed probe; U = unsupported per specificatio
 | Abstract methods | D/V | §20.11 / abstraction, abstract_instance, abstract_child |
 | Composition via keys | D/V | §20.6 / composition (ownership transfer and detach) |
 | Indexed fixed-width records | D | §20.3–5 |
-| Queries on records and methods | D | §21.1 |
+| Queries on records and methods | D/V | §21.1 |
 | JSON | D | §21.2, 26 |
-| MAP / LIST | D | §22, 28 |
+| MAP / LIST | D/V | §22, 28 |
 | Optionals / protected calls | D | §5, 25 |
-| File inclusion | D | §16 |
+| File inclusion | D/V | §16 |
 | Garbage collection | D | §12.4 |
 | Multiple inheritance / fieldless interfaces | U | §20.11 |
 | super | U | §20.10 |
@@ -35,6 +35,6 @@ OOP additions are documented from v4.11. Verification: [CI run 46214199482](http
 
 Additional probes exercise multi-level abstract dispatch, file inclusion, typed LIST ownership and lifecycle, resource invariants and domain-specific compile-time errors. Full physical deletion, persistence and MAP subtyping remain unverified.
 
-## v0.2.0 universe coverage (pending CI)
+## v0.2.0 universe coverage (verified)
 
-New probes cover FLOAT geometry, physical bounds, MAP index lookup, LIST of abstract bodies, optional query first, method-based count/where/sort/sum and polymorphic dispatch across celestial and vehicle entities. MAP values are integer slots, not subtype records. No claims of verified execution until CI completes.
+New probes cover FLOAT geometry, physical bounds, MAP index lookup, LIST of abstract bodies, optional query first, method-based count/where/sort/sum and polymorphic dispatch across celestial and vehicle entities. MAP values are integer slots, not subtype records. [CI run 46217588144](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46217588144) verified 31/31 probes in each mode (62/62 total), commit 6be32bf35109d13408c837ac59f5ef22cfefaedb, pinned compiler revision bc29d94d85066f239442179a10a6f4abebb2a6ae, Linux x86_64. Both jobs reported compiler SHA-256 6b8edb745fa7c44de1e0d3334cb912bc65bbc7131d0ffd5eeeb130ab637b92df. Scientific reference accuracy and orbital propagation are not established by these software probes.
