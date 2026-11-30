@@ -34,7 +34,7 @@ expect(name = "", js = "", ms = 10000) {
     h_check(ok, name, why);
 }
 
-// the label named name: whether it is visible, 12 px, transparent, inert, the only one placed, at most
+// the label named name: whether it is visible, 12 px, transparent, inert, clear of every other placed label, at most
 // 144 x 20 px, more than 14 px from the viewport's centre and inside it; "ok WIDTH" or what failed
 LABEL_JS = "(name => { const layer = document.querySelector('.scene-label-layer'); if (!layer) return 'no label layer';" +
     " const el = [...layer.querySelectorAll('.scene-label')].find(e => e.textContent === name); if (!el) return 'no label ' + name;" +
@@ -42,7 +42,7 @@ LABEL_JS = "(name => { const layer = document.querySelector('.scene-label-layer'
     " if (s.visibility === 'hidden' || s.display === 'none' || b.width === 0 || b.height === 0) return 'hidden';" +
     " if (s.fontSize !== '12px') return 'font ' + s.fontSize; if (s.backgroundColor !== 'rgba(0, 0, 0, 0)') return 'background ' + s.backgroundColor;" +
     " if (s.pointerEvents !== 'none') return 'pointer-events ' + s.pointerEvents;" +
-    " const placed = layer.querySelectorAll('.scene-label.placed').length; if (placed !== 1) return placed + ' labels placed';" +
+    " const others = [...layer.querySelectorAll('.scene-label.placed')].filter(e => e !== el).map(e => e.getBoundingClientRect()); if (others.some(o => o.left < b.right && b.left < o.right && o.top < b.bottom && b.top < o.bottom)) return 'overlaps another label';" +
     " const x = v.left + v.width / 2, y = v.top + v.height / 2;" +
     " const clearance = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));" +
     " if (b.width > 144 || b.height > 20) return 'size ' + b.width + 'x' + b.height; if (clearance <= 14) return 'clearance ' + clearance;" +
@@ -161,6 +161,37 @@ sunlit(date = "", place = "", lon = 0.0, lat = 0.0, min = -2.0, max = 2.0) {
     br_frames();
     value = br_eval("window.__nihilSunlit('Earth', " + $lon + ", " + $lat + ")").float() || -9.0;
     h_check(value > min && value < max, place + " at " + date + " TDB", "sun cosine " + $value + " not in (" + $min + ", " + $max + ")");
+}
+
+// In focus the other objects keep their labels (to find them), and the Moon stays on its drawn orbit
+// while playback slides Earth and Moon between native states.
+moon_path_and_focus_labels() {
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open for the Moon path", "");
+    expect("Moon path page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    click("#science-j2000");
+    expect("scientific for the Moon path", text_is("#scientific-status", "JPL / TDB"));
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
+    click("#focus");
+    br_frames();
+    expect("Moon labelled while Earth is in focus", "[...document.querySelectorAll('.scene-label.placed')].some(e => e.textContent === 'Moon')");
+    label_check("Earth label in focus with others shown", "Earth");
+    expect("Moon on its orbit at rest", "window.__nihilPathGap('Moon') < 0.02");
+    ["86400", "2592000"] : rate {
+        choose("#orbit-rate", rate);
+        click("#orbit-play");
+        worst = 0.0;
+        i = 0;
+        * i < 12 {
+            ... 120;
+            gap = br_eval("window.__nihilPathGap('Moon')").float() || 9.0;
+            gap > worst { worst = gap; }
+            i = i + 1;
+        }
+        click("#orbit-play");
+        expect("orbit paused at rate " + rate, text_has("#orbit-play", "Orbit play"));
+        h_check(worst < 0.06, "Moon stays on its orbit during playback at " + rate + " s/s", "largest gap " + $worst + " of the orbit radius");
+    }
+    click("#orbit-reset");
 }
 
 earth_daylight() {
@@ -385,6 +416,7 @@ main() {
     orbital_browser();
     scientific_browser();
     earth_daylight();
+    moon_path_and_focus_labels();
     playback_selects();
     realistic_browser();
     motion_and_live();
