@@ -214,14 +214,14 @@ function updateDiagnostics(now){
 function advanceInterpolation(now){
  const t=view?.transition;if(!t)return false;
  const alpha=Math.min(1,Math.max(0,(now-t.start)/t.duration)),prev=objects.get(selected)?.position.clone();
- // Planets move along the chord; a moon turns around its planet's interpolated position (a chord would
- // cut inside its orbit), and its orbit line follows that planet every frame.
+ // A body turns around the interpolated position of what it orbits (a chord would cut inside its
+ // orbit line), parents first; a moon's orbit line follows its planet every frame.
  const place=(key,s)=>{const root=objects.get(key);if(!root)return;const parent=s.parent&&objects.get(s.parent);
   if(parent){const a=s.relFrom.clone().normalize(),turn=new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(),new THREE.Quaternion().setFromUnitVectors(a,s.relTo.clone().normalize()),alpha);root.position.copy(a.applyQuaternion(turn).multiplyScalar(s.relFrom.length()+(s.relTo.length()-s.relFrom.length())*alpha)).add(parent.position);}
   else root.position.lerpVectors(s.from,s.to,alpha);
   const d=root.userData;if(d.surface&&Number.isFinite(s.spinFrom)){d.surface.rotation.y=s.spinFrom+(s.spinTo-s.spinFrom)*alpha;if(d.clouds)d.clouds.rotation.y=d.surface.rotation.y;}view.labels.get(key).sphere.center.copy(root.position);};
- for(const [key,s] of t.states)if(!s.parent)place(key,s);
- for(const [key,s] of t.states)if(s.parent)place(key,s);
+ const done=new Set(),visit=key=>{if(done.has(key))return;done.add(key);const s=t.states.get(key);if(!s)return;if(s.parent)visit(s.parent);place(key,s);};
+ for(const key of t.states.keys())visit(key);
  for(const line of view.paths.values()){const parent=line.userData.parentKey&&objects.get(line.userData.parentKey);if(parent)line.position.copy(parent.position);}
  if(view.focused&&prev&&objects.has(selected)){const delta=objects.get(selected).position.clone().sub(prev);view.controls.target.add(delta);view.camera.position.add(delta);}
  if(alpha>=1)view.transition=null;
@@ -278,7 +278,8 @@ function updateScene(smooth=false,oldSeconds=orbitSeconds,newSeconds=orbitSecond
   const radius=visualRadius(b);let root=objects.get(key);
   if(!root){root=createBody(b,planetTexture(b));root.userData.key=key;view.group.add(root);objects.set(key,root);registerLabel(root,b.name,b.name==='Saturn'?radius*2.05:radius);geometryBuilds++;}
   live.add(key);root.position.copy(p);root.scale.setScalar(radius);root.userData.radius=radius;
-  root.userData.parentKey=b.kind==='moon'&&positions.has(b.primary)?'b'+b.primary:null;
+  // what it orbits: playback turns it around that body (planets around the star, moons around planets)
+  root.userData.parentKey=b.primary&&positions.has(b.primary)?'b'+b.primary:null;
   // IAU frame when the native state has one: local x = equator node, local y = north pole; the spin
   // below turns the prime meridian eastward from the node. Otherwise a schematic tilt about x.
   const d=root.userData;
@@ -363,6 +364,6 @@ if(demo){
 // sees; null without those bodies.
 window.__nihilSunlit=(name,lon,lat,target)=>{const b=data?.bodies.find(b=>b.name===name),sun=data?.bodies.find(b=>target?b.name===target:b.kind==='star'),root=b&&objects.get('b'+b.id),star=sun&&objects.get('b'+sun.id);if(!root||!star)return null;root.updateWorldMatrix(true,true);const phi=(lon+180)/360*2*Math.PI,theta=(90-lat)/180*Math.PI,local=new THREE.Vector3(-Math.cos(phi)*Math.sin(theta),Math.cos(theta),Math.sin(phi)*Math.sin(theta));const point=root.userData.surface.localToWorld(local.clone()),center=root.userData.surface.localToWorld(new THREE.Vector3());return point.sub(center).normalize().dot(star.getWorldPosition(new THREE.Vector3()).sub(center).normalize());};
 // Read-only check for tests: how far a rendered body is from its drawn orbit line, as a fraction of
-// that orbit's mean radius around its centre; null without a line.
-window.__nihilPathGap=name=>{const b=data?.bodies.find(b=>b.name===name),root=b&&objects.get('b'+b.id),line=b&&view?.paths.get('b'+b.id);if(!root||!line)return null;line.updateMatrixWorld();const p=line.geometry.attributes.position,pts=[];for(let i=0;i<p.count;i++)pts.push(new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(line.matrixWorld));const centre=pts.reduce((s,v)=>s.add(v),new THREE.Vector3()).multiplyScalar(1/pts.length),radius=pts.reduce((s,v)=>s+v.distanceTo(centre),0)/pts.length;let gap=Infinity;for(let i=1;i<pts.length;i++)gap=Math.min(gap,new THREE.Line3(pts[i-1],pts[i]).closestPointToPoint(root.position,true,new THREE.Vector3()).distanceTo(root.position));return gap/radius;};
+// that orbit's mean radius around its centre (or of the body's drawn radius: unit 'body'); null without a line.
+window.__nihilPathGap=(name,unit)=>{const b=data?.bodies.find(b=>b.name===name),root=b&&objects.get('b'+b.id),line=b&&view?.paths.get('b'+b.id);if(!root||!line)return null;line.updateMatrixWorld();const p=line.geometry.attributes.position,pts=[];for(let i=0;i<p.count;i++)pts.push(new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(line.matrixWorld));const centre=pts.reduce((s,v)=>s.add(v),new THREE.Vector3()).multiplyScalar(1/pts.length),radius=pts.reduce((s,v)=>s+v.distanceTo(centre),0)/pts.length;let gap=Infinity;for(let i=1;i<pts.length;i++)gap=Math.min(gap,new THREE.Line3(pts[i-1],pts[i]).closestPointToPoint(root.position,true,new THREE.Vector3()).distanceTo(root.position));return gap/(unit==='body'?root.userData.radius:radius);};
 controls();if(demo||nowValid())request('solar',0,currentEpoch(),true);else request('solar',0,null,false);

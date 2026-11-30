@@ -191,6 +191,29 @@ moon_path_and_focus_labels() {
         expect("orbit paused at rate " + rate, text_has("#orbit-play", "Orbit play"));
         h_check(worst < 0.06, "Moon stays on its orbit during playback at " + rate + " s/s", "largest gap " + $worst + " of the orbit radius");
     }
+    // Earth in real scale, in focus: its orbit line through its centre, measured in Earth radii
+    // (the barycenter ellipse sat 0.7 radii off; 5.6° straight segments up to 28 radii)
+    click("#science-j2000");
+    expect("back to J2000", "document.querySelector('#orbit-time').dataset.seconds === '0'");
+    choose("#display-scale", "real");
+    br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
+    click("#focus");
+    br_frames();
+    expect("Earth on its orbit line at rest (real scale)", "window.__nihilPathGap('Earth', 'body') < 0.05");
+    choose("#orbit-rate", "86400");
+    click("#orbit-play");
+    worst = 0.0;
+    i = 0;
+    * i < 12 {
+        ... 120;
+        gap = br_eval("window.__nihilPathGap('Earth', 'body')").float() || 99.0;
+        gap > worst { worst = gap; }
+        i = i + 1;
+    }
+    click("#orbit-play");
+    expect("orbit paused in real scale", text_has("#orbit-play", "Orbit play"));
+    h_check(worst < 0.3, "Earth stays on its orbit line during playback (real scale)", "largest gap " + $worst + " Earth radii");
+    choose("#display-scale", "graphic");
     click("#orbit-reset");
 }
 

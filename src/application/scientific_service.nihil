@@ -33,13 +33,37 @@ scientific_data(bodies = [CELESTIAL_BODY() ; *], seconds = 0) {
             } || id != 100 { : ""; }
             !p.valid() || !velocity.valid() { : ""; }
             parent > 0 {
-                pts = [ORBIT_POINT() ; *]; j = 0;
-                * j <= 64 {
-                    q = sci_relative(el, ORBIT_TAU * .j / 64.0);
-                    // the Moon: its real path around Earth over one sidereal month centred on now
-                    id == 109 { q = lunar_position(seconds + (j - 32) * 36883); }
-                    pts[] = ORBIT_POINT(q.x_km(), q.y_km(), q.z_km());
-                    j = j + 1;
+                // The drawn orbit is a polyline: dense where the body is (straight segments 5.6° long
+                // pass up to 0.12% of the orbit radius off the curve, many body radii in real scale),
+                // coarse elsewhere. It starts and ends at the same point.
+                pts = [ORBIT_POINT() ; *];
+                id == 109 {
+                    // the Moon's real track around Earth over one sidereal month centred on now:
+                    // every 36883 s, and every 1200 s from 12 h before now to 10 h after
+                    k = -32;
+                    * k <= 32 {
+                        k == -1 {} || k == 0 {
+                            f = -43200;
+                            * f <= 36000 { q = lunar_position(seconds + f); pts[] = ORBIT_POINT(q.x_km(), q.y_km(), q.z_km()); f = f + 1200; }
+                        } || { q = lunar_position(seconds + k * 36883); pts[] = ORBIT_POINT(q.x_km(), q.y_km(), q.z_km()); }
+                        k = k + 1;
+                    }
+                } || {
+                    // Earth's ellipse is the barycenter's: shift it to Earth's center so Earth sits on it
+                    shift = origin;
+                    id == 103 { b0 = sci_position(103, seconds); shift = POSITION3(p.x_km() - b0.x_km(), p.y_km() - b0.y_km(), p.z_km() - b0.z_km()); }
+                    // eccentric anomaly now; every 0.1° from 10° behind (where playback comes from) to
+                    // 3° ahead, then 60 steps around the rest
+                    e0 = orbit_eccentric(el.mean_deg * ORBIT_PI / 180.0, el.eccentricity);
+                    step = 0.1 * ORBIT_PI / 180.0;
+                    i = -100;
+                    * i <= 90 {
+                        anomaly = e0 + .i * step;
+                        i > 30 { anomaly = e0 + 30.0 * step + .(i - 30) * (ORBIT_TAU - 130.0 * step) / 60.0; }
+                        q = sci_relative(el, anomaly);
+                        pts[] = ORBIT_POINT(q.x_km() + shift.x_km(), q.y_km() + shift.y_km(), q.z_km() + shift.z_km());
+                        i = i + 1;
+                    }
                 }
                 !first { paths = paths + ","; }
                 first = false;
