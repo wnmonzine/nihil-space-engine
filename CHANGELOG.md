@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased Earth and Moon orientation
+- Earth turns by Greenwich mean sidereal time in scientific mode (sidereal day 86164 s), so day and night fall on the right places; moons are tidally locked with the near side toward their planet (libration in longitude from the eccentric orbit). The scene mapping is now a proper rotation instead of a mirror, which also points the axial tilts (and seasons) the right way. Browser checks: noon and night in Brasília, London and Tokyo, both poles at the solstices, the Moon's near side.
+
 ## Unreleased public demo
 - Refine mission control layout, navigation, grouped rendering settings and responsive controls; add a bounded native-snapshot public demo build, browser validation and explicit GitHub Pages deployment workflow. Pending CI and publication.
 

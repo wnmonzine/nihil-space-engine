@@ -69,3 +69,9 @@ orbit_position(a = 0.0, period_days = 0.0, el = ORBIT_ELEMENTS(), seconds = 0) {
     period = #(period_days * 86400.0 + 0.5);
     : orbit_relative(a, el, orbit_eccentric(orbit_angle(seconds, period) + el.phase_rad, el.eccentricity));
 }
+// A tidally locked moon turns once per orbit with its prime meridian (longitude 0, the near side)
+// toward the parent. Uniform spin against the eccentric orbit gives the libration in longitude.
+orbit_locked_spin(period_days = 0.0, el = ORBIT_ELEMENTS(), seconds = 0) {
+    period = #(period_days * 86400.0 + 0.5);
+    : orbit_wrap(orbit_angle(seconds, period) + el.phase_rad + ORBIT_PI);
+}

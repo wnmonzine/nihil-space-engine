@@ -151,6 +151,43 @@ scientific_browser() {
     expect("scientific reset", text_is("#scientific-status", "Off"));
 }
 
+// Day and night on the rendered Earth: at a TDB date, the cosine of the Sun's zenith angle at a place
+// (longitude east, latitude north) is above min or below max. Checks GMST, the axial tilt's direction
+// and that the scene is not mirrored.
+sunlit(date = "", place = "", lon = 0.0, lat = 0.0, min = -2.0, max = 2.0) {
+    choose("#astro-date", date);
+    click("#science-apply");
+    expect("date " + date, "document.querySelector('#orbit-time').dataset.seconds === String((Date.parse(" + date.json_quote() + " + 'Z') - Date.UTC(2000, 0, 1, 12)) / 1000)");
+    br_frames();
+    value = br_eval("window.__nihilSunlit('Earth', " + $lon + ", " + $lat + ")").float() || -9.0;
+    h_check(value > min && value < max, place + " at " + date + " TDB", "sun cosine " + $value + " not in (" + $min + ", " + $max + ")");
+}
+
+earth_daylight() {
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open for Earth daylight", "");
+    expect("daylight page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    click("#science-j2000");
+    expect("scientific for daylight", text_is("#scientific-status", "JPL / TDB"));
+    sunlit("2026-11-29T15:10", "Brasília noon", -47.9, -15.8, 0.9);
+    sunlit("2026-11-29T22:31", "Brasília after sunset", -47.9, -15.8, -2.0, -0.1);
+    sunlit("2026-11-29T22:31", "London night", 0.0, 51.5, -2.0, -0.3);
+    sunlit("2026-11-30T03:10", "Brasília midnight", -47.9, -15.8, -2.0, -0.7);   // Sun about 52.6° below
+    sunlit("2026-11-30T03:10", "Tokyo noon", 139.7, 35.7, 0.5);
+    sunlit("2026-06-21T12:00", "North Pole in June", 0.0, 90.0, 0.3);
+    sunlit("2026-12-21T12:00", "North Pole in December", 0.0, 90.0, -2.0, -0.3);
+    // The Moon is locked to Earth: the near side (longitude 0) faces it within the libration
+    // (about 6.3° in longitude, plus the schematic 11.8° tilt), the far side never does.
+    ["2026-11-29T22:31", "2026-12-06T08:00", "2026-12-13T16:00", "2026-12-21T12:00"] : date {
+        choose("#astro-date", date);
+        click("#science-apply");
+        expect("moon date " + date, "document.querySelector('#orbit-time').dataset.seconds === String((Date.parse(" + date.json_quote() + " + 'Z') - Date.UTC(2000, 0, 1, 12)) / 1000)");
+        br_frames();
+        near = br_eval("window.__nihilSunlit('Moon', 0, 0, 'Earth')").float() || -9.0;
+        h_check(near > 0.95, "Moon near side faces Earth at " + date, "cosine " + $near);
+    }
+    click("#orbit-reset");
+}
+
 // Selects keep working while orbital playback refreshes the page several times a second: the
 // body-pair selector keeps its element and choice, and a scenario chosen mid-playback is applied.
 playback_selects() {
@@ -264,13 +301,16 @@ motion_and_live() {
     click("#science-j2000");
     expect("manual epoch stops real time", "document.querySelector('#orbit-time').dataset.seconds==='0'");
     br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth').click()");
-    expect("initial spin diagnostic", "document.querySelector('#selected-name').textContent==='Earth' && document.querySelector('#render-diagnostics').dataset.spinTarget==='0'");
+    // Earth turns by Greenwich mean sidereal time: 280.46061837° at J2000 (UT1 = TDB - 69 s), eastward
+    // (positive) at 360.98564736629° per day.
+    sidereal = "(360.98564736629/86400*Math.PI/180)";
+    expect("initial spin diagnostic", "(()=>{const t=Number(document.querySelector('#render-diagnostics').dataset.spinTarget),g=(280.46061837-360.98564736629*69/86400)*Math.PI/180;window.__spin0=t;return document.querySelector('#selected-name').textContent==='Earth'&&Math.abs(Math.cos(t)-Math.cos(g))<1e-6&&Math.abs(Math.sin(t)-Math.sin(g))<1e-6})()");
     choose("#orbit-rate", "2592000");
     click("#orbit-step");
-    expect("thirty day advance retains all Earth rotations", "document.querySelector('#orbit-time').dataset.seconds==='2592000' && Math.abs(Number(document.querySelector('#render-diagnostics').dataset.spinTarget)+2592000*2*Math.PI/86040)<0.00001");
+    expect("thirty day advance retains all Earth rotations", "document.querySelector('#orbit-time').dataset.seconds==='2592000' && Math.abs(Number(document.querySelector('#render-diagnostics').dataset.spinTarget)-window.__spin0-2592000*" + sidereal + ")<0.00001");
     expect("continuous rotation reaches native endpoint", "(()=>{const d=document.querySelector('#render-diagnostics').dataset;return Math.abs(Number(d.spinAngle)-Number(d.spinTarget))<0.00001})()");
     click("#orbit-step");
-    expect("second thirty day advance keeps same direction and full turns", "document.querySelector('#orbit-time').dataset.seconds==='5184000' && Math.abs(Number(document.querySelector('#render-diagnostics').dataset.spinTarget)+5184000*2*Math.PI/86040)<0.00001");
+    expect("second thirty day advance keeps same direction and full turns", "document.querySelector('#orbit-time').dataset.seconds==='5184000' && Math.abs(Number(document.querySelector('#render-diagnostics').dataset.spinTarget)-window.__spin0-5184000*" + sidereal + ")<0.00001");
     expect("second rotation reaches endpoint", "(()=>{const d=document.querySelector('#render-diagnostics').dataset;return Math.abs(Number(d.spinAngle)-Number(d.spinTarget))<0.00001})()");
     br_eval("[...document.querySelectorAll('#fleet button')].find(b=>b.textContent.includes('Explorer')).click()");
     expect("vehicle projection available", "JSON.parse(document.querySelector('#render-diagnostics').dataset.nativePosition).length===3");
@@ -344,6 +384,7 @@ main() {
     focus_labels();
     orbital_browser();
     scientific_browser();
+    earth_daylight();
     playback_selects();
     realistic_browser();
     motion_and_live();

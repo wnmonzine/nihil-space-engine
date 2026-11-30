@@ -44,8 +44,12 @@ scientific_data(bodies = [CELESTIAL_BODY() ; *], seconds = 0) {
                 paths = paths + "{\"id\":" + $id + ",\"points\":" + pts.array().to_json() + "}";
             }
             spin = orbit_wrap(orbit_angle(seconds, rot.spin_seconds));
+            spin_period = rot.spin_seconds;
+            // Earth only: the real prime meridian, so day and night fall on the right places.
+            id == 103 { spin = sci_gmst(seconds); spin_period = SCI_EARTH_SIDEREAL_SECONDS; }
+            id == 109 { spin = orbit_locked_spin(b.period_days(), rot, seconds); spin_period = #(b.period_days() * 86400.0 + 0.5); }
             tilt = (el.inclination_deg + rot.obliquity_deg) * ORBIT_PI / 180.0;
-            states[] = SCI_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, rot.obliquity_deg, el.a_km, el.node_deg, el.argument_deg, el.mean_deg, velocity.x_km(), velocity.y_km(), velocity.z_km(), velocity.distance_km(origin), p.distance_km(origin), p.distance_km(center), source, rot.spin_seconds);
+            states[] = SCI_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, rot.obliquity_deg, el.a_km, el.node_deg, el.argument_deg, el.mean_deg, velocity.x_km(), velocity.y_km(), velocity.z_km(), velocity.distance_km(origin), p.distance_km(origin), p.distance_km(center), source, spin_period);
         }
     }
     states : s {
