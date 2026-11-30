@@ -269,12 +269,16 @@ function updateScene(smooth=false,oldSeconds=orbitSeconds,newSeconds=orbitSecond
   const radius=visualRadius(b);let root=objects.get(key);
   if(!root){root=createBody(b,planetTexture(b));root.userData.key=key;view.group.add(root);objects.set(key,root);registerLabel(root,b.name,b.name==='Saturn'?radius*2.05:radius);geometryBuilds++;}
   live.add(key);root.position.copy(p);root.scale.setScalar(radius);root.userData.radius=radius;
-  const d=root.userData;d.axial.rotation.x=o?-o.tilt_rad:0;
+  // IAU frame when the native state has one: local x = equator node, local y = north pole; the spin
+  // below turns the prime meridian eastward from the node. Otherwise a schematic tilt about x.
+  const d=root.userData;
+  if(o&&Number.isFinite(o.pole_x)){const node=vec({x_km:o.node_x,y_km:o.node_y,z_km:o.node_z}),pole=vec({x_km:o.pole_x,y_km:o.pole_y,z_km:o.pole_z});d.axial.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(node,pole,new THREE.Vector3().crossVectors(node,pole)));}
+  else d.axial.rotation.set(o?-o.tilt_rad:0,0,0);
   const phase=o?o.spin_rad:0,period=o?.spin_period_seconds??0;
   // Keep the native endpoint modulo 2π, but recover the complete signed turns
   // from the elapsed native seconds. Obliquity already represents retrograde.
   let target=phase;
-  if(o&&period>0&&Number.isFinite(d.spinTarget)&&oldSeconds!==null&&newSeconds!==null&&(smooth||oldSeconds===newSeconds)){const expected=d.spinTarget+(newSeconds-oldSeconds)*2*Math.PI/period;target=phase+Math.round((expected-phase)/(2*Math.PI))*2*Math.PI;}
+  if(o&&period!==0&&Number.isFinite(d.spinTarget)&&oldSeconds!==null&&newSeconds!==null&&(smooth||oldSeconds===newSeconds)){const expected=d.spinTarget+(newSeconds-oldSeconds)*2*Math.PI/period;target=phase+Math.round((expected-phase)/(2*Math.PI))*2*Math.PI;}
   d.spinTarget=target;d.surface.rotation.y=target;
   if(d.clouds)d.clouds.rotation.y=d.surface.rotation.y;
   if(d.ring)d.ring.rotation.x=-Math.PI/2+(o?0:.2);

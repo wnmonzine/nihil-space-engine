@@ -18,14 +18,6 @@ sci_rates(id = 0) {
     id == 108 { : SCI_RATES(30.06992276, 0.00859048, 1.77004347, -55.12002969, 44.96476227, 131.78422574, 0.00026291, 0.00005105, 0.00035372, 218.45945325, -0.32241464, -0.00508664); }
     : SCI_RATES();
 }
-// Earth's rotation: Greenwich mean sidereal time (IAU 1982, linear term), the
-// angle of the prime meridian east of the J2000 equinox, in radians. UT1 is
-// approximated as TDB - 69 s (TT - UTC since 2017; DUT1 under 1 s is ignored).
-SCI_EARTH_SIDEREAL_SECONDS = 86164;
-sci_gmst(seconds = 0) {
-    days = .(seconds - 69) / 86400.0;
-    : orbit_wrap((280.46061837 + 360.98564736629 * days) * ORBIT_PI / 180.0);
-}
 sci_valid(seconds = 0) { : seconds >= SCI_MIN_SECONDS && seconds <= SCI_MAX_SECONDS; }
 sci_elements(id = 0, seconds = 0) {
     r = sci_rates(id);

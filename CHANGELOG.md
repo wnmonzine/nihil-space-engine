@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased Earth and Moon orientation
+- Real Moon and IAU orientation: the Moon follows the Meeus/ELP-2000 ephemeris (5–19 km from JPL Horizons) and Earth is its center instead of the Earth–Moon barycenter; every Solar body turns in its IAU WGCCRE frame (pole, node, prime meridian; signed periods for retrograde bodies). tests/horizons.nihil now checks the Moon, Earth's center and the orientation of ten bodies (under 0.2°); probe lunar_math reproduces Meeus example 47.a.
 - Earth turns by Greenwich mean sidereal time in scientific mode (sidereal day 86164 s), so day and night fall on the right places; moons are tidally locked with the near side toward their planet (libration in longitude from the eccentric orbit). The scene mapping is now a proper rotation instead of a mirror, which also points the axial tilts (and seasons) the right way. Browser checks: noon and night in Brasília, London and Tokyo, both poles at the solstices, the Moon's near side.
 
 ## Unreleased public demo

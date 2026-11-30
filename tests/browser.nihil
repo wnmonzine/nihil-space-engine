@@ -132,7 +132,7 @@ scientific_browser() {
     expect("scientific mode enabled", text_is("#scientific-status", "JPL / TDB") + " && document.querySelector('#orbit-time').dataset.seconds==='0'");
     expect("J2000 calendar", "document.querySelector('#astro-date').value.startsWith('2000-01-01T12:00')");
     br_eval("[...document.querySelectorAll('#catalog button')].find(b=>b.textContent.trim()==='Earth')?.click()");
-    expect("barycenter explicitly named", text_has("#detail", "earth_moon_barycenter"));
+    expect("geocenter explicitly named", text_has("#detail", "jpl_table_1_geocenter"));
     expect("scientific orbital speed", text_has("#detail", "Orbital speed"));
     expect("native body pair distance", "document.querySelector('#distance-target')?.options.length===9");
     click("#overview");
@@ -304,7 +304,7 @@ motion_and_live() {
     // Earth turns by Greenwich mean sidereal time: 280.46061837° at J2000 (UT1 = TDB - 69 s), eastward
     // (positive) at 360.98564736629° per day.
     sidereal = "(360.98564736629/86400*Math.PI/180)";
-    expect("initial spin diagnostic", "(()=>{const t=Number(document.querySelector('#render-diagnostics').dataset.spinTarget),g=(280.46061837-360.98564736629*69/86400)*Math.PI/180;window.__spin0=t;return document.querySelector('#selected-name').textContent==='Earth'&&Math.abs(Math.cos(t)-Math.cos(g))<1e-6&&Math.abs(Math.sin(t)-Math.sin(g))<1e-6})()");
+    expect("initial spin diagnostic", "(()=>{const t=Number(document.querySelector('#render-diagnostics').dataset.spinTarget),g=(280.46061837-90-360.98564736629*69/86400)*Math.PI/180;window.__spin0=t;return document.querySelector('#selected-name').textContent==='Earth'&&Math.abs(Math.cos(t)-Math.cos(g))<1e-6&&Math.abs(Math.sin(t)-Math.sin(g))<1e-6})()");
     choose("#orbit-rate", "2592000");
     click("#orbit-step");
     expect("thirty day advance retains all Earth rotations", "document.querySelector('#orbit-time').dataset.seconds==='2592000' && Math.abs(Number(document.querySelector('#render-diagnostics').dataset.spinTarget)-window.__spin0-2592000*" + sidereal + ")<0.00001");
