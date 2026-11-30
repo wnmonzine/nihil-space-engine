@@ -36,8 +36,10 @@ orbital_data(bodies = [CELESTIAL_BODY() ; *], seconds = 0) {
             }
             !p.valid() { : ""; }
             spin = orbit_angle(seconds, el.spin_seconds);
+            spin_period = el.spin_seconds;
+            b.kind() == "moon" { spin = orbit_locked_spin(b.period_days(), el, seconds); spin_period = #(b.period_days() * 86400.0 + 0.5); }
             tilt = (el.inclination_deg + el.obliquity_deg) * ORBIT_PI / 180.0;
-            states[] = ORBIT_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, el.obliquity_deg, el.spin_seconds);
+            states[] = ORBIT_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, el.obliquity_deg, spin_period);
         }
     }
     : "{\"seconds\":" + $seconds + ",\"model\":\"kepler-schematic-v1\",\"states\":" + states.array().to_json() + ",\"paths\":" + paths + "]}";

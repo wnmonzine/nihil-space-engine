@@ -14,7 +14,9 @@ const colors = {Sun:0xffbe55,Mercury:0x9c968d,Venus:0xd9b987,Earth:0x367bb1,Mars
 const numberFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
 const fmt = n => numberFormat.format(Number(n));
 const sci = n => Number(n).toExponential(3);
-const vec = o => new THREE.Vector3(o.x_km,o.z_km,o.y_km);
+// Ecliptic (x, y, z north) to the scene (y up): a proper rotation, not a mirror, so a textured globe,
+// its axial tilt and its spin agree with the orbits (scene -z is ecliptic +y).
+const vec = o => new THREE.Vector3(o.x_km,o.z_km,-o.y_km);
 let data=null, selected=null, busy=false, playing=false, timer=null, view=null;
 const objects = new Map(), vehicleAnchors = new Map();
 const ORBIT_MAX=3155760000;
@@ -268,11 +270,11 @@ function updateScene(smooth=false,oldSeconds=orbitSeconds,newSeconds=orbitSecond
   if(!root){root=createBody(b,planetTexture(b));root.userData.key=key;view.group.add(root);objects.set(key,root);registerLabel(root,b.name,b.name==='Saturn'?radius*2.05:radius);geometryBuilds++;}
   live.add(key);root.position.copy(p);root.scale.setScalar(radius);root.userData.radius=radius;
   const d=root.userData;d.axial.rotation.x=o?-o.tilt_rad:0;
-  const phase=o?-o.spin_rad:0,period=o?.spin_period_seconds??0;
+  const phase=o?o.spin_rad:0,period=o?.spin_period_seconds??0;
   // Keep the native endpoint modulo 2π, but recover the complete signed turns
   // from the elapsed native seconds. Obliquity already represents retrograde.
   let target=phase;
-  if(o&&period>0&&Number.isFinite(d.spinTarget)&&oldSeconds!==null&&newSeconds!==null&&(smooth||oldSeconds===newSeconds)){const expected=d.spinTarget-(newSeconds-oldSeconds)*2*Math.PI/period;target=phase+Math.round((expected-phase)/(2*Math.PI))*2*Math.PI;}
+  if(o&&period>0&&Number.isFinite(d.spinTarget)&&oldSeconds!==null&&newSeconds!==null&&(smooth||oldSeconds===newSeconds)){const expected=d.spinTarget+(newSeconds-oldSeconds)*2*Math.PI/period;target=phase+Math.round((expected-phase)/(2*Math.PI))*2*Math.PI;}
   d.spinTarget=target;d.surface.rotation.y=target;
   if(d.clouds)d.clouds.rotation.y=d.surface.rotation.y;
   if(d.ring)d.ring.rotation.x=-Math.PI/2+(o?0:.2);
@@ -342,4 +344,8 @@ if(demo){
  $('science-note').textContent='Published daily native samples only. J2000 and reference are separate snapshots; use Build date to resume daily playback. Live time and arbitrary dates require the local native engine. Graphic vehicle markers are magnified.';
  $('orbit-rate').value='86400';$('horizon').max='4';$('footer-mode').textContent='GITHUB PAGES / NATIVE BUILD SNAPSHOTS';
 }
+// Read-only check for tests: cosine of the angle from the zenith to another body (the star by default)
+// at a surface point (degrees, east and north positive) of a rendered body, in the same mesh the user
+// sees; null without those bodies.
+window.__nihilSunlit=(name,lon,lat,target)=>{const b=data?.bodies.find(b=>b.name===name),sun=data?.bodies.find(b=>target?b.name===target:b.kind==='star'),root=b&&objects.get('b'+b.id),star=sun&&objects.get('b'+sun.id);if(!root||!star)return null;root.updateWorldMatrix(true,true);const phi=(lon+180)/360*2*Math.PI,theta=(90-lat)/180*Math.PI,local=new THREE.Vector3(-Math.cos(phi)*Math.sin(theta),Math.cos(theta),Math.sin(phi)*Math.sin(theta));const point=root.userData.surface.localToWorld(local.clone()),center=root.userData.surface.localToWorld(new THREE.Vector3());return point.sub(center).normalize().dot(star.getWorldPosition(new THREE.Vector3()).sub(center).normalize());};
 controls();if(demo||nowValid())request('solar',0,currentEpoch(),true);else request('solar',0,null,false);

@@ -189,7 +189,10 @@ scientific_checks() {
     h_check((sci.json("model") || "") == "\"jpl-table1-j2000\"" && ((sci.json("jd_tdb") || "0").float() || 0.0) == 2451545.0, "J2000 epoch", sci);
     h_check(#((sci.json("states") || "[]").json_items()) == 10 && #((sci.json("distances") || "[]").json_items()) == 45, "state and pair counts", "");
     earth = orbital_item(sci, 103);
-    h_check((earth.json("spin_period_seconds") || "") == "86040", "scientific native spin period", earth);
+    h_check((earth.json("spin_period_seconds") || "") == "86164", "scientific native spin period (sidereal day)", earth);
+    // GMST at J2000 TDB (UT1 = TDB - 69 s): 280.17233°, wrapped to -1.39326 rad
+    gmst = (earth.json("spin_rad") || "0").float() || 0.0;
+    h_check(gmst > -1.39336 && gmst < -1.39316, "Earth prime meridian at Greenwich sidereal time", $gmst);
     h_check((earth.json("source") || "") == "\"earth_moon_barycenter\"" && ((earth.json("speed_km_s") || "0").float() || 0.0) > 29.0, "Earth barycenter and velocity", earth);
     h_check((BODY.json("telemetry") || "") == (ref.json("telemetry") || "") && (BODY.json("missions") || "") == (ref.json("missions") || ""), "scientific clock independent", "");
     initial = BODY;
