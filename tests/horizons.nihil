@@ -1,7 +1,8 @@
 // Independent online comparison. All math and CSV checking are native Nihil;
 // curl is a test-only HTTPS transport. No network dependency in the engine.
 @ "support/harness.nihil";
-@ "../src/domain/scientific_orbits.nihil";
+@ "../src/domain/lunar.nihil";
+@ "../src/domain/orientation.nihil";
 
 horizons_compare(id = 0, seconds = 0, fields = [""]) {
     #fields < 8 { : false; }
@@ -17,10 +18,128 @@ horizons_compare(id = 0, seconds = 0, fields = [""]) {
     >> "Horizons target " + $(id - 100) + " seconds " + $seconds + " position error km=" + $pe + " velocity error km/s=" + $ve + "\n";
     : pe >= 0.0 && pe <= limits[id - 101] && ve >= 0.0 && ve <= 0.3;
 }
+HZ_URL = "https://ssd.jpl.nasa.gov/api/horizons.api";
+HZ_DIR = "";
+
+// one Horizons request (format=text); the $$SOE..$$EOE lines, the raw reply saved
+hz_rows(name = "", params = [""]) {
+    base = ["curl", "--fail", "--silent", "--show-error", "--retry", "2", "--max-time", "45", "--get", HZ_URL, "--data-urlencode", "format=text"];
+    cmd = ["" ; #base + 2 * #params];
+    i = 0;
+    base : b { cmd[i] = b; i = i + 1; }
+    params : p { cmd[i] = "--data-urlencode"; cmd[i + 1] = p; i = i + 2; }
+    code = h_run(cmd, H_ROOT, "", 150000);
+    @>> (HZ_DIR + "/" + name + ".txt"), H_OUT;
+    rows = ["" ; *];
+    code != 0 { h_fail("Horizons " + name, H_ERR); : rows; }
+    active = false;
+    H_OUT.split("\n") : line {
+        line.trim() == "$$SOE" { active = true; } || line.trim() == "$$EOE" { active = false; } || active && line.trim() != "" { rows[] = line; }
+    }
+    : rows;
+}
+
+HZ_EPOCHS = "'2451545.0 2460000.5'";
+hz_vectors(target = "", center = "") {
+    : hz_rows("vectors-" + target + "-" + center.replace("@", "at"), ["COMMAND='" + target + "'", "CENTER='" + center + "'", "EPHEM_TYPE='VECTORS'", "TLIST=" + HZ_EPOCHS, "TLIST_TYPE='JD'", "TIME_TYPE='TDB'", "REF_PLANE='ECLIPTIC'", "REF_SYSTEM='ICRF'", "OUT_UNITS='KM-S'", "VEC_CORR='NONE'", "VEC_TABLE='2'", "CSV_FORMAT='YES'", "OBJ_DATA='NO'"]);
+}
+
+hz_seconds(jd_text = "") { : #(((jd_text.trim().float() || 0.0) - 2451545.0) * 86400.0 + 0.5); }
+hz_vector(fields = [""]) { : POSITION3(fields[2].trim().float() || 0.0, fields[3].trim().float() || 0.0, fields[4].trim().float() || 0.0); }
+
+// The real Moon (Meeus) and Earth's center against JPL DE ephemerides; engineering limits in km.
+lunar_checks() {
+    rows = hz_vectors("301", "500@399");
+    h_check(#rows == 2, "two epochs for the geocentric Moon", $#rows);
+    rows : line {
+        f = line.split(",");
+        #f >= 8 {
+            s = hz_seconds(f[0]); e = lunar_position(s).distance_km(hz_vector(f));
+            >> "Horizons Moon (geocentric) seconds " + $s + " position error km=" + $e + "\n";
+            h_check(e < 300.0, "Moon geocentric position JD " + f[0].trim(), $e + " km");
+        }
+    }
+    rows = hz_vectors("399", "500@10");
+    h_check(#rows == 2, "two epochs for Earth's center", $#rows);
+    rows : line {
+        f = line.split(",");
+        #f >= 8 {
+            s = hz_seconds(f[0]); e = lunar_earth(s).distance_km(hz_vector(f));
+            >> "Horizons Earth center seconds " + $s + " position error km=" + $e + "\n";
+            h_check(e < 40000.0, "Earth center position JD " + f[0].trim(), $e + " km");
+        }
+    }
+}
+
+// heliocentric position of a catalog body (Earth and Moon: geocenter and real Moon)
+hz_body(id = 0, seconds = 0) {
+    id == 100 { : POSITION3(0.0, 0.0, 0.0); }
+    id == 103 { : lunar_earth(seconds); }
+    id == 109 { : lunar_moon(seconds); }
+    : sci_position(id, seconds);
+}
+
+// (polar / equatorial radius)^2, IAU 2009 mean radii (km)
+hz_flattening(id = 0) {
+    id == 103 { r = 6356.752 / 6378.137; : r * r; }
+    id == 104 { r = 3376.20 / 3396.19; : r * r; }
+    id == 105 { r = 66854.0 / 71492.0; : r * r; }
+    id == 106 { r = 54364.0 / 60268.0; : r * r; }
+    id == 107 { r = 24973.0 / 25559.0; : r * r; }
+    id == 108 { r = 24341.0 / 24764.0; : r * r; }
+    : 1.0;
+}
+
+// Orientation: the point of the body facing the observer (Horizons quantity 14, light-time corrected:
+// planetographic west longitude for prograde planets, east longitude for Earth, the Moon and
+// retrograde bodies) against the IAU frame, the body taken when the light left it.
+orientation_check(id = 0, target = "", observer = 0, center = "", west = false) {
+    rows = hz_rows("subpoint-" + target + "-" + center.replace("@", "at"), ["COMMAND='" + target + "'", "CENTER='" + center + "'", "EPHEM_TYPE='OBSERVER'", "TLIST=" + HZ_EPOCHS, "TLIST_TYPE='JD'", "TIME_TYPE='TT'", "QUANTITIES='14'", "CSV_FORMAT='YES'", "OBJ_DATA='NO'"]);
+    count = 0;
+    jds = ["2451545.0", "2460000.5"];
+    rows : line {
+        f = line.split(",");
+        #f >= 5 && count < 2 {
+            s = hz_seconds(jds[count]);
+            lon = f[3].trim().float() || 0.0; lat = f[4].trim().float() || 0.0;
+            west { lon = -lon; }
+            seen = hz_body(observer, s);
+            light = #(hz_body(id, s).distance_km(seen) / 299792.458 + 0.5);
+            body = hz_body(id, s - light);
+            dx = seen.x_km() - body.x_km(); dy = seen.y_km() - body.y_km(); dz = seen.z_km() - body.z_km();
+            n = sqrt(dx * dx + dy * dy + dz * dz);
+            frame = body_frame(id, s - light);
+            u = body_direction(frame, lon, lat);
+            // Horizons gives planetodetic latitude (normal to the ellipsoid): toward the centre, the
+            // polar component shrinks by (polar / equatorial radius)^2
+            k = hz_flattening(id);
+            along = u.x_km() * frame.pole_x + u.y_km() * frame.pole_y + u.z_km() * frame.pole_z;
+            cx = u.x_km() - (1.0 - k) * along * frame.pole_x; cy = u.y_km() - (1.0 - k) * along * frame.pole_y; cz = u.z_km() - (1.0 - k) * along * frame.pole_z;
+            cn = sqrt(cx * cx + cy * cy + cz * cz);
+            u = POSITION3(cx / cn, cy / cn, cz / cn);
+            ex = u.x_km() - dx / n; ey = u.y_km() - dy / n; ez = u.z_km() - dz / n;
+            degrees = sqrt(ex * ex + ey * ey + ez * ez) * 57.29578;
+            >> "Horizons " + target + " sub-observer " + $lon + "," + $lat + " seconds " + $s + " frame error deg=" + $degrees + "\n";
+            h_check(degrees < 0.3, "orientation of " + target + " JD " + jds[count], $degrees + " degrees");
+            count = count + 1;
+        }
+    }
+    h_check(count == 2, "two epochs for the orientation of " + target, $count);
+}
+
 main() {
     h_begin("JPL Horizons independent comparison");
     dir = H_ROOT + "/build/horizons";
     dir.make_dir();
+    HZ_DIR = dir;
+    lunar_checks();
+    orientation_check(103, "399", 100, "500@10");
+    orientation_check(109, "301", 103, "500@399");
+    orientation_check(100, "10", 103, "500@399");
+    orientation_check(102, "299", 100, "500@10");
+    orientation_check(107, "799", 100, "500@10");
+    prograde = [101, 104, 105, 106, 108];
+    prograde : b { orientation_check(b, $(b - 100) + "99", 100, "500@10", true); }
     id = 101;
     * id <= 108 {
         name = $(id - 100);

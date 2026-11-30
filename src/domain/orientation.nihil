@@ -1,0 +1,102 @@
+@ "orbits.nihil";
+
+// Body orientation: IAU Working Group on Cartographic Coordinates and Rotational Elements
+// (Archinal et al., Celest. Mech. Dyn. Astr. 2011, 109:101-135; Mercury and Mars as revised for
+// 2009). The north pole (right ascension, declination, ICRF) and the prime meridian angle W,
+// measured eastward along the body's equator from its ascending node on the ICRF equator. Earth's W
+// is Greenwich mean sidereal time less 90 degrees, so day and night follow UT1 (approximated as
+// TDB - 69 s). Small periodic terms of Mercury, Mars and Jupiter (under 0.01 degree) are omitted.
+// Validated against JPL Horizons sub-observer points in tests/horizons.nihil.
+
+IAU_ROTATION = @[ra_deg: FLOAT(40); dec_deg: FLOAT(40); w_deg: FLOAT(40); rate_deg_day: FLOAT(40)];
+// The body frame in J2000 ecliptic coordinates: node (W = 0 direction) and north pole unit vectors,
+// the prime meridian angle in radians and the signed rotation period (negative: retrograde).
+BODY_FRAME = @[node_x: FLOAT(40); node_y: FLOAT(40); node_z: FLOAT(40); pole_x: FLOAT(40); pole_y: FLOAT(40); pole_z: FLOAT(40); w_rad: FLOAT(40); period_seconds: INT(20)];
+IAU_OBLIQUITY_J2000 = 23.4392911;
+
+iau_sin(deg = 0.0) { : orbit_sin(orbit_wrap(deg * ORBIT_PI / 180.0)); }
+iau_cos(deg = 0.0) { : orbit_cos(orbit_wrap(deg * ORBIT_PI / 180.0)); }
+
+// the Moon's arguments E1..E13 in degrees, d days from J2000 TDB
+iau_lunar_e(n = 1, d = 0.0) {
+    n == 1 { : 125.045 - 0.0529921 * d; }
+    n == 2 { : 250.089 - 0.1059842 * d; }
+    n == 3 { : 260.008 + 13.0120009 * d; }
+    n == 4 { : 176.625 + 13.3407154 * d; }
+    n == 5 { : 357.529 + 0.9856003 * d; }
+    n == 6 { : 311.589 + 26.4057084 * d; }
+    n == 7 { : 134.963 + 13.0649930 * d; }
+    n == 8 { : 276.617 + 0.3287146 * d; }
+    n == 9 { : 34.226 + 1.7484877 * d; }
+    n == 10 { : 15.134 - 0.1589763 * d; }
+    n == 11 { : 119.743 + 0.0036096 * d; }
+    n == 12 { : 239.961 + 0.1643573 * d; }
+    : 25.053 + 12.9590088 * d;
+}
+
+// IAU rotation elements of a Solar-catalog body at TDB seconds from J2000; rate 0 when unknown (period 0 in the frame)
+iau_rotation(id = 0, seconds = 0) {
+    d = .seconds / 86400.0;
+    t = d / 36525.0;
+    id == 100 { : IAU_ROTATION(286.13, 63.87, 84.176 + 14.1844 * d, 14.1844); }
+    id == 101 { : IAU_ROTATION(281.0097 - 0.0328 * t, 61.4143 - 0.0049 * t, 329.5469 + 6.1385025 * d, 6.1385025); }
+    id == 102 { : IAU_ROTATION(272.76, 67.16, 160.20 - 1.4813688 * d, -1.4813688); }
+    id == 103 {
+        gmst = 280.46061837 + 360.98564736629 * (.(seconds - 69) / 86400.0);
+        : IAU_ROTATION(0.0 - 0.641 * t, 90.0 - 0.557 * t, gmst - 90.0, 360.98564736629);
+    }
+    id == 104 { : IAU_ROTATION(317.68143 - 0.1061 * t, 52.88650 - 0.0609 * t, 176.630 + 350.89198226 * d, 350.89198226); }
+    id == 105 { : IAU_ROTATION(268.056595 - 0.006499 * t, 64.495303 + 0.002413 * t, 284.95 + 870.5360000 * d, 870.536); }
+    id == 106 { : IAU_ROTATION(40.589 - 0.036 * t, 83.537 - 0.004 * t, 38.90 + 810.7939024 * d, 810.7939024); }
+    id == 107 { : IAU_ROTATION(257.311, -15.175, 203.81 - 501.1600928 * d, -501.1600928); }
+    id == 108 {
+        n = 357.85 + 52.316 * t;
+        : IAU_ROTATION(299.36 + 0.70 * iau_sin(n), 43.46 - 0.51 * iau_cos(n), 249.978 + 541.1397757 * d - 0.48 * iau_sin(n), 541.1397757);
+    }
+    id == 109 {
+        e = [0.0 ; 14];
+        k = 1;
+        * k <= 13 { e[k] = iau_lunar_e(k, d); k = k + 1; }
+        ra = 269.9949 + 0.0031 * t - 3.8787 * iau_sin(e[1]) - 0.1204 * iau_sin(e[2]) + 0.0700 * iau_sin(e[3]) - 0.0172 * iau_sin(e[4]) +
+             0.0072 * iau_sin(e[6]) - 0.0052 * iau_sin(e[10]) + 0.0043 * iau_sin(e[13]);
+        dec = 66.5392 + 0.0130 * t + 1.5419 * iau_cos(e[1]) + 0.0239 * iau_cos(e[2]) - 0.0278 * iau_cos(e[3]) + 0.0068 * iau_cos(e[4]) -
+              0.0029 * iau_cos(e[6]) + 0.0009 * iau_cos(e[7]) + 0.0008 * iau_cos(e[10]) - 0.0009 * iau_cos(e[13]);
+        w = 38.3213 + 13.17635815 * d - 0.0000000000014 * d * d + 3.5610 * iau_sin(e[1]) + 0.1208 * iau_sin(e[2]) - 0.0642 * iau_sin(e[3]) +
+            0.0158 * iau_sin(e[4]) + 0.0252 * iau_sin(e[5]) - 0.0066 * iau_sin(e[6]) - 0.0047 * iau_sin(e[7]) - 0.0046 * iau_sin(e[8]) +
+            0.0028 * iau_sin(e[9]) + 0.0052 * iau_sin(e[10]) + 0.0040 * iau_sin(e[11]) + 0.0019 * iau_sin(e[12]) - 0.0044 * iau_sin(e[13]);
+        : IAU_ROTATION(ra, dec, w, 13.17635815);
+    }
+    : IAU_ROTATION(0.0, 90.0, 0.0, 0.0);
+}
+
+// ICRF equatorial to J2000 ecliptic
+iau_to_ecliptic(v = POSITION3()) {
+    c = iau_cos(IAU_OBLIQUITY_J2000); s = iau_sin(IAU_OBLIQUITY_J2000);
+    : POSITION3(v.x_km(), v.y_km() * c + v.z_km() * s, -v.y_km() * s + v.z_km() * c);
+}
+
+body_frame(id = 0, seconds = 0) {
+    r = iau_rotation(id, seconds);
+    r.rate_deg_day == 0.0 { : BODY_FRAME(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0); }
+    ca = iau_cos(r.ra_deg); sa = iau_sin(r.ra_deg); cd = iau_cos(r.dec_deg); sd = iau_sin(r.dec_deg);
+    node = iau_to_ecliptic(POSITION3(-sa, ca, 0.0));
+    pole = iau_to_ecliptic(POSITION3(cd * ca, cd * sa, sd));
+    seconds_per_turn = 360.0 / r.rate_deg_day * 86400.0;
+    period = #(seconds_per_turn + 0.5);
+    seconds_per_turn < 0.0 { period = #(seconds_per_turn - 0.5); }
+    : BODY_FRAME(node.x_km(), node.y_km(), node.z_km(), pole.x_km(), pole.y_km(), pole.z_km(), orbit_wrap(r.w_deg * ORBIT_PI / 180.0), period);
+}
+
+// the unit vector (J2000 ecliptic) of a body-fixed direction at east longitude lon and latitude lat
+body_direction(f = BODY_FRAME(), lon_deg = 0.0, lat_deg = 0.0) {
+    // y axis of the node frame: pole x node
+    yx = f.pole_y * f.node_z - f.pole_z * f.node_y;
+    yy = f.pole_z * f.node_x - f.pole_x * f.node_z;
+    yz = f.pole_x * f.node_y - f.pole_y * f.node_x;
+    cw = orbit_cos(f.w_rad); sw = orbit_sin(f.w_rad);
+    // prime meridian and 90 degrees east, on the equator
+    mx = cw * f.node_x + sw * yx; my = cw * f.node_y + sw * yy; mz = cw * f.node_z + sw * yz;
+    ex = -sw * f.node_x + cw * yx; ey = -sw * f.node_y + cw * yy; ez = -sw * f.node_z + cw * yz;
+    cl = iau_cos(lat_deg); a = cl * iau_cos(lon_deg); b = cl * iau_sin(lon_deg); c = iau_sin(lat_deg);
+    : POSITION3(a * mx + b * ex + c * f.pole_x, a * my + b * ey + c * f.pole_y, a * mz + b * ez + c * f.pole_z);
+}

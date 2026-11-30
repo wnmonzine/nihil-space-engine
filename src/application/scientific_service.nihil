@@ -1,11 +1,15 @@
 @ "orbital_service.nihil";
-@ "../domain/scientific_orbits.nihil";
+@ "../domain/lunar.nihil";
+@ "../domain/orientation.nihil";
 
-SCI_STATE = @[id: INT(20); primary: INT(20); x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40); spin_rad: FLOAT(40); tilt_rad: FLOAT(40); eccentricity: FLOAT(40); inclination_deg: FLOAT(40); obliquity_deg: FLOAT(40); a_km: FLOAT(40); node_deg: FLOAT(40); argument_deg: FLOAT(40); mean_deg: FLOAT(40); vx_km_s: FLOAT(40); vy_km_s: FLOAT(40); vz_km_s: FLOAT(40); speed_km_s: FLOAT(40); sun_distance_km: FLOAT(40); primary_distance_km: FLOAT(40); source: STRING(32); spin_period_seconds: INT(20)];
+SCI_STATE = @[id: INT(20); primary: INT(20); x_km: FLOAT(40); y_km: FLOAT(40); z_km: FLOAT(40); spin_rad: FLOAT(40); tilt_rad: FLOAT(40); eccentricity: FLOAT(40); inclination_deg: FLOAT(40); obliquity_deg: FLOAT(40); a_km: FLOAT(40); node_deg: FLOAT(40); argument_deg: FLOAT(40); mean_deg: FLOAT(40); vx_km_s: FLOAT(40); vy_km_s: FLOAT(40); vz_km_s: FLOAT(40); speed_km_s: FLOAT(40); sun_distance_km: FLOAT(40); primary_distance_km: FLOAT(40); source: STRING(32); spin_period_seconds: INT(20); node_x: FLOAT(40); node_y: FLOAT(40); node_z: FLOAT(40); pole_x: FLOAT(40); pole_y: FLOAT(40); pole_z: FLOAT(40)];
 SCI_PAIR = @[from_id: INT(20); to_id: INT(20); distance_km: FLOAT(40)];
 
-// The JPL Earth row is the Earth-Moon barycenter. The old lunar model is
-// retained as an explicitly schematic companion marker; not a lunar ephemeris.
+// Planets from JPL Table 1; Earth is its center (the Table 1 Earth-Moon barycenter less the Moon's
+// share) and the Moon is the Meeus/ELP-2000 ephemeris (src/domain/lunar.nihil). Every body carries
+// its IAU frame (src/domain/orientation.nihil): node, pole and prime meridian angle.
+sci_deg360(x = 0.0) { a = x - .(#(x / 360.0)) * 360.0; a < 0.0 { a = a + 360.0; } : a; }
+
 scientific_data(bodies = [CELESTIAL_BODY() ; *], seconds = 0) {
     !sci_valid(seconds) { : ""; }
     states = [SCI_STATE() ; *]; pairs = [SCI_PAIR() ; *]; paths = "["; first = true;
@@ -18,26 +22,48 @@ scientific_data(bodies = [CELESTIAL_BODY() ; *], seconds = 0) {
             id >= 101 && id <= 108 {
                 el = sci_elements(id, seconds); p = sci_position(id, seconds); velocity = sci_velocity(id, seconds);
                 source = "jpl_table_1";
-                id == 103 { source = "earth_moon_barycenter"; }
+                id == 103 { p = lunar_earth(seconds); velocity = lunar_earth_velocity(seconds); source = "jpl_table_1_geocenter"; }
             } || id == 109 {
-                center = sci_position(103, seconds);
-                rel = orbit_position(b.orbit_km(), b.period_days(), rot, seconds);
-                p = POSITION3(center.x_km() + rel.x_km(), center.y_km() + rel.y_km(), center.z_km() + rel.z_km());
-                lo = orbit_position(b.orbit_km(), b.period_days(), rot, seconds - 60);
-                hi = orbit_position(b.orbit_km(), b.period_days(), rot, seconds + 60);
-                cv = sci_velocity(103, seconds);
-                velocity = POSITION3(cv.x_km() + (hi.x_km() - lo.x_km()) / 120.0, cv.y_km() + (hi.y_km() - lo.y_km()) / 120.0, cv.z_km() + (hi.z_km() - lo.z_km()) / 120.0);
-                period = #(b.period_days() * 86400.0 + 0.5);
-                el = SCI_ELEMENTS(b.orbit_km(), rot.eccentricity, rot.inclination_deg, 0.0, 0.0, (orbit_angle(seconds, period) + rot.phase_rad) * 180.0 / ORBIT_PI);
-                source = "schematic_moon";
+                center = lunar_earth(seconds); p = lunar_moon(seconds); velocity = lunar_moon_velocity(seconds);
+                // mean elements for the inspector (Meeus ch. 47): node, perigee argument, mean anomaly
+                t = .seconds / 3155760000.0;
+                node = 125.0445479 - 1934.1362891 * t; lp = 218.3164477 + 481267.88123421 * t; mp = 134.9633964 + 477198.8675055 * t;
+                el = SCI_ELEMENTS(384399.0, 0.0549, 5.145, sci_deg360(node), sci_deg360(lp - mp - node), sci_deg360(mp));
+                source = "meeus_elp2000";
             } || id != 100 { : ""; }
             !p.valid() || !velocity.valid() { : ""; }
             parent > 0 {
-                pts = [ORBIT_POINT() ; *]; j = 0;
-                * j <= 64 {
-                    q = sci_relative(el, ORBIT_TAU * .j / 64.0);
-                    pts[] = ORBIT_POINT(q.x_km(), q.y_km(), q.z_km());
-                    j = j + 1;
+                // The drawn orbit is a polyline: dense where the body is (straight segments 5.6° long
+                // pass up to 0.12% of the orbit radius off the curve, many body radii in real scale),
+                // coarse elsewhere. It starts and ends at the same point.
+                pts = [ORBIT_POINT() ; *];
+                id == 109 {
+                    // the Moon's real track around Earth over one sidereal month centred on now:
+                    // every 36883 s, and every 1200 s from 12 h before now to 10 h after
+                    k = -32;
+                    * k <= 32 {
+                        k == -1 {} || k == 0 {
+                            f = -43200;
+                            * f <= 36000 { q = lunar_position(seconds + f); pts[] = ORBIT_POINT(q.x_km(), q.y_km(), q.z_km()); f = f + 1200; }
+                        } || { q = lunar_position(seconds + k * 36883); pts[] = ORBIT_POINT(q.x_km(), q.y_km(), q.z_km()); }
+                        k = k + 1;
+                    }
+                } || {
+                    // Earth's ellipse is the barycenter's: shift it to Earth's center so Earth sits on it
+                    shift = origin;
+                    id == 103 { b0 = sci_position(103, seconds); shift = POSITION3(p.x_km() - b0.x_km(), p.y_km() - b0.y_km(), p.z_km() - b0.z_km()); }
+                    // eccentric anomaly now; every 0.1° from 10° behind (where playback comes from) to
+                    // 3° ahead, then 60 steps around the rest
+                    e0 = orbit_eccentric(el.mean_deg * ORBIT_PI / 180.0, el.eccentricity);
+                    step = 0.1 * ORBIT_PI / 180.0;
+                    i = -100;
+                    * i <= 90 {
+                        anomaly = e0 + .i * step;
+                        i > 30 { anomaly = e0 + 30.0 * step + .(i - 30) * (ORBIT_TAU - 130.0 * step) / 60.0; }
+                        q = sci_relative(el, anomaly);
+                        pts[] = ORBIT_POINT(q.x_km() + shift.x_km(), q.y_km() + shift.y_km(), q.z_km() + shift.z_km());
+                        i = i + 1;
+                    }
                 }
                 !first { paths = paths + ","; }
                 first = false;
@@ -45,11 +71,10 @@ scientific_data(bodies = [CELESTIAL_BODY() ; *], seconds = 0) {
             }
             spin = orbit_wrap(orbit_angle(seconds, rot.spin_seconds));
             spin_period = rot.spin_seconds;
-            // Earth only: the real prime meridian, so day and night fall on the right places.
-            id == 103 { spin = sci_gmst(seconds); spin_period = SCI_EARTH_SIDEREAL_SECONDS; }
-            id == 109 { spin = orbit_locked_spin(b.period_days(), rot, seconds); spin_period = #(b.period_days() * 86400.0 + 0.5); }
+            frame = body_frame(id, seconds);
+            frame.period_seconds != 0 { spin = frame.w_rad; spin_period = frame.period_seconds; }
             tilt = (el.inclination_deg + rot.obliquity_deg) * ORBIT_PI / 180.0;
-            states[] = SCI_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, rot.obliquity_deg, el.a_km, el.node_deg, el.argument_deg, el.mean_deg, velocity.x_km(), velocity.y_km(), velocity.z_km(), velocity.distance_km(origin), p.distance_km(origin), p.distance_km(center), source, spin_period);
+            states[] = SCI_STATE(id, parent, p.x_km(), p.y_km(), p.z_km(), spin, tilt, el.eccentricity, el.inclination_deg, rot.obliquity_deg, el.a_km, el.node_deg, el.argument_deg, sci_deg360(el.mean_deg), velocity.x_km(), velocity.y_km(), velocity.z_km(), velocity.distance_km(origin), p.distance_km(origin), p.distance_km(center), source, spin_period, frame.node_x, frame.node_y, frame.node_z, frame.pole_x, frame.pole_y, frame.pole_z);
         }
     }
     states : s {

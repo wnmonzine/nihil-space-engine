@@ -1,0 +1,21 @@
+@ "../../src/domain/lunar.nihil";
+@ "../../src/domain/orientation.nihil";
+{
+    // Meeus, Astronomical Algorithms, example 47.a: 1992 April 12, 0h TD (JDE 2448724.5):
+    // longitude 133.162655°, latitude -3.229126°, distance 368409.7 km (mean equinox of date)
+    p = lunar_of_date(-243691200);
+    absolute_float(p.lon_deg - 133.162655) > 0.000001 || absolute_float(p.lat_deg + 3.229126) > 0.000001 || absolute_float(p.distance_km - 368409.7) > 0.1 { :: 1; }
+    // geocenter and Moon split the Table 1 barycenter by the mass ratio
+    emb = sci_position(103, 0); earth = lunar_earth(0); moon = lunar_moon(0);
+    absolute_float(earth.distance_km(emb) * (1.0 + LUNAR_EARTH_MOON_MASS) - lunar_position(0).distance_km(POSITION3())) > 0.001 { :: 2; }
+    absolute_float(moon.distance_km(earth) - lunar_position(0).distance_km(POSITION3())) > 0.001 { :: 3; }
+    // Earth's pole: 23.44° from the ecliptic pole, toward ecliptic longitude 90°; sidereal day
+    f = body_frame(103, 0);
+    absolute_float(f.pole_y - 0.397777) > 0.00001 || absolute_float(f.pole_z - 0.917482) > 0.00001 || f.period_seconds != 86164 { :: 4; }
+    // retrograde Venus and Uranus, unknown Aster bodies
+    body_frame(102, 0).period_seconds >= 0 || body_frame(107, 0).period_seconds >= 0 || body_frame(201, 0).period_seconds != 0 { :: 5; }
+    // the frame stays orthonormal: the prime meridian direction is a unit vector on the equator
+    u = body_direction(f, 0.0, 0.0);
+    absolute_float(u.distance_km(POSITION3()) - 1.0) > 0.000000001 || absolute_float(u.x_km() * f.pole_x + u.y_km() * f.pole_y + u.z_km() * f.pole_z) > 0.000000001 { :: 6; }
+    >> "lunar math ok\n";
+}
