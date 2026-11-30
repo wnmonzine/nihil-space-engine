@@ -163,6 +163,28 @@ sunlit(date = "", place = "", lon = 0.0, lat = 0.0, min = -2.0, max = 2.0) {
     h_check(value > min && value < max, place + " at " + date + " TDB", "sun cosine " + $value + " not in (" + $min + ", " + $max + ")");
 }
 
+// Playback requests (several a second) leave the page alone: no button is disabled and re-enabled,
+// no unchanged text is rewritten, and a click during a request is applied after it, not dropped.
+quiet_page_during_playback() {
+    h_check(br_navigate("http://127.0.0.1:" + $VS_PORT + "/"), "open for a quiet page", "");
+    expect("quiet page online", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
+    click("#science-j2000");
+    expect("scientific for a quiet page", text_is("#scientific-status", "JPL / TDB"));
+    choose("#orbit-rate", "86400");
+    click("#orbit-play");
+    ... 600;
+    br_eval("window.__changes=[];new MutationObserver(l=>{for(const r of l){const t=r.target.nodeType===1?r.target:r.target.parentElement;if(t.closest('button,#tick,#view-title,#connection,#scientific-status,#orbit-epoch,#error'))window.__changes.push((t.closest('[id]')?.id||t.tagName)+' '+r.type+' '+(r.attributeName||''));}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true})");
+    ... 2500;
+    changes = br_eval("window.__changes.length").int() || -1;
+    h_check(changes == 0, "no button or unchanged text rewritten during 2.5 s of playback", br_eval("JSON.stringify(window.__changes.slice(0,8))"));
+    tick = br_eval("Number(document.querySelector('#tick').textContent)").int() || 0;
+    click("#step");
+    expect("a step clicked during playback is applied", "Number(document.querySelector('#tick').textContent) === " + $(tick + 1));
+    click("#orbit-play");
+    expect("quiet page paused", text_has("#orbit-play", "Orbit play"));
+    click("#orbit-reset");
+}
+
 // In focus the other objects keep their labels (to find them), and the Moon stays on its drawn orbit
 // while playback slides Earth and Moon between native states.
 moon_path_and_focus_labels() {
@@ -193,6 +215,7 @@ moon_path_and_focus_labels() {
     }
     // Earth in real scale, in focus: its orbit line through its centre, measured in Earth radii
     // (the barycenter ellipse sat 0.7 radii off; 5.6° straight segments up to 28 radii)
+    br_wait("!document.querySelector('#science-j2000').disabled", 10000);   // the last playback request may still run
     click("#science-j2000");
     expect("back to J2000", "document.querySelector('#orbit-time').dataset.seconds === '0'");
     choose("#display-scale", "real");
@@ -440,6 +463,7 @@ main() {
     scientific_browser();
     earth_daylight();
     moon_path_and_focus_labels();
+    quiet_page_during_playback();
     playback_selects();
     realistic_browser();
     motion_and_live();
