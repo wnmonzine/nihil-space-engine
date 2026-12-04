@@ -37,7 +37,7 @@ main() {
     check_demo("native snapshot mode", "document.querySelector('#connection').textContent==='NATIVE SNAPSHOTS · ONLINE'");
     check_demo("demo banner and honest restrictions", "!document.querySelector('#demo-banner').hidden && document.querySelector('#science-live').disabled && document.querySelector('#science-apply').disabled");
     check_demo("current build epoch", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch");
-    check_demo("native catalog and vehicles", "document.querySelectorAll('#catalog button').length===10 && document.querySelectorAll('#fleet button').length===2");
+    check_demo("native catalog and vehicles", "document.querySelectorAll('#catalog button').length===10 && document.querySelectorAll('#fleet button').length===3 && [...document.querySelectorAll('#fleet button')].some(b=>b.textContent==='Sabiá-1')");
     check_demo("local maps decoded", "Number(document.querySelector('#texture-status').dataset.loaded)>=14");
     (H_ROOT + "/build/screenshots").make_dir();
     responsive_capture("desktop", 1600, 1000, false);

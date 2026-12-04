@@ -223,9 +223,12 @@ concurrent_connections() {
 
 sabia_checks() {
     photo_url = "/api/sabia-1/photo?epoch=1167652800&schedule=periodic&elapsed_ms=";
-    request("GET", photo_url + "46245506");
+    request("GET", "/api/sabia-1/prediction?epoch=1167652800&schedule=periodic&operation=photo");
+    complete_ms = ((BODY.json("reply_j2000_ms") || "0").int() || 0) - 1167652800000;
+    h_check(STATUS == 200 && complete_ms > 0, "predict image completion from payload size", $STATUS);
+    request("GET", photo_url + $(complete_ms - 1));
     h_check(STATUS == 409, "hold incomplete spacecraft image", $STATUS);
-    request("GET", photo_url + "46245507");
+    request("GET", photo_url + $complete_ms);
     h_check(STATUS == 200 && BODY == (@ "web/sabia-photo.jpg"), "deliver exact JPEG at scheduled last byte", $STATUS);
     request("GET", "/api/sabia-1/prediction?epoch=852033600");
     h_check(STATUS == 200 && (BODY.json("uplink_ms") || "") == "2624814" &&

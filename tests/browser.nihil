@@ -73,7 +73,18 @@ focus_labels() {
     expect("online again", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     click("#orbit-reset");
     expect("reference focus fixture", text_is("#orbit-time", "Reference"));
-    expect("twelve scene labels", count_is(".scene-label-layer .scene-label", 12));
+    expect("solar scene includes probe label", count_is(".scene-label-layer .scene-label", 13));
+    br_eval("[...document.querySelectorAll('#fleet button')].find(b => b.textContent.includes('Sabiá-1')).click()");
+    expect("focus probe inside solar scene", text_is("#selected-name", "Sabiá-1"));
+    expect("probe at cruise start", text_has("#detail", "5 AU"));
+    label_check("focused probe label", "Sabiá-1");
+    expect("focus uses deployed spacecraft mesh", "document.querySelector('#texture-status').dataset.source==='Sabiá-1 · deployed glTF'");
+    shot("sabia-solar-focus");
+    br_eval("(()=>{const date=document.querySelector('#astro-date'); date.value='2028-01-01T00:00:00'; date.dispatchEvent(new Event('input')); document.querySelector('#science-apply').click()})()");
+    expect("probe follows synthetic cruise after one year", text_has("#detail", "8.584 AU"));
+    click("#orbit-reset");
+    expect("return probe to schematic start", text_is("#orbit-time", "Reference"));
+    click("#overview");
     ["Earth", "Mars"] : name {
         br_eval("[...document.querySelectorAll('#catalog button')].find(b => b.textContent.trim() === " + name.json_quote() + ")?.click()");
         click("#focus");
@@ -397,7 +408,7 @@ motion_and_live() {
     shot("vehicle-motion-step");
     br_eval("window.__moved=JSON.parse(document.querySelector('#render-diagnostics').dataset.position)");
     choose("#display-scale", "real");
-    expect("real scale hides graphic vehicles", count_is(".scene-label-layer .scene-label", 10));
+    expect("real scale retains heliocentric probe", count_is(".scene-label-layer .scene-label", 11));
     choose("#display-scale", "graphic");
     expect("vehicle reference survives scale switch", "(()=>{const d=document.querySelector('#render-diagnostics').dataset,p=JSON.parse(d.position);return p.length===3 && Math.hypot(...p.map((v,i)=>v-window.__moved[i]))<0.01})()");
     click("#science-now");

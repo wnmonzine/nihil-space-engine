@@ -1,12 +1,24 @@
 # Sabiá-1 interstellar probe
 
-**Revision A · Mission concept · 4 December 2026**
+In Mission Control, choose **Solar System → Fleet → Sabiá-1** or click the spacecraft in the scene to focus the camera. The enlarged model shares the planets’ heliocentric coordinate system. The synthetic cruise starts at 5 AU along ecliptic +X and advances at 17 km/s. Dates before 1 January 2027 TDB show the starting position as a preview. In schematic playback, day zero represents the start of cruise. When exaggerated planet sizes overlap the probe in that view, the marker sits above them for selection. Scientific mode keeps its ecliptic coordinates.
+
+**Revision B · Mission concept · 4 December 2026**
 
 Sabiá-1 is a concept for a robotic mission to measure the outer heliosphere, cross the heliopause if its trajectory and lifetime permit, and sample the nearby interstellar environment. **170 AU is the distance used to size the communications reference case.** The minimum scientific return and the exit direction still require a mission trade study.
 
 [![Sabiá-1 deployed concept with reflector, three power units, optical terminal and magnetometer boom](sabia-1-concept.png)](sabia-1-concept.png)
 
 [Open the dimensioned orthographic drawing](sabia-1-layout.svg)
+
+## Revision B design references
+
+The NASA-funded Interstellar Probe concept study led by Johns Hopkins APL examined how a spacecraft could investigate the outer heliosphere over several decades. Sabiá-1 adopts that science question and uses a synthetic trajectory for the simulator. Its hardware layout and dimensions are independent design choices. [Interstellar Probe study, Johns Hopkins APL](https://interstellarprobe.jhuapl.edu/)
+
+The 3 m radio reflector now has twelve mesh sectors and radial ribs. A deployable reflector could reduce launch volume. RainCube flew a smaller deployable antenna in Ka-band. Applying that principle to this X-band design requires a deployment test, surface-error budget and thermal analysis. [NASA/JPL RainCube](https://www.jpl.nasa.gov/missions/raincube/)
+
+A separate optical terminal has a recessed 0.22 m aperture and a stray-light baffle. NASA’s Deep Space Optical Communications experiment on Psyche provides the technology reference for an early-cruise test. The simulated 170 AU link still uses radio. Optical pointing accuracy, stray light rejection and link performance remain open. [NASA/JPL DSOC](https://www.jpl.nasa.gov/missions/deep-space-optical-communications-dsoc/)
+
+Regenerate the metric model, illustration and downlink image from the repository root with `blender -b -P toolchain/model-sabia.py`.
 
 ## Communications prototype
 
@@ -48,7 +60,7 @@ A production ephemeris should record the epoch, central body, frame, position an
 
 Axes are body-fixed. **+Z** is the primary dish boresight, **+X** extends along the magnetometer boom, and the origin is the center of the bus. Dimensions describe the concept model in meters.
 
-| Interface | Revision A geometry | Open flight work |
+| Interface | Revision B geometry | Open flight work |
 |---|---|---|
 | Main bus | **1.80 × 1.60 × 1.30 m** along X, Y and Z. Two structural decks support avionics, thermal surfaces, propulsion and instrument mounts. | Structural and thermal analysis, internal arrangement and harness routing. |
 | High-gain reflector | **3.00 m diameter**. Dish vertex at Z = 0.80 m, rim at Z = 1.35 m. | RF surface accuracy, feed design and pointing tolerances. |
