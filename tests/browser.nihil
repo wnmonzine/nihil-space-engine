@@ -483,9 +483,30 @@ main() {
     errors = "";
     BR_ERRORS : e { errors = errors + e + "; "; }
     h_check(#BR_ERRORS == 0, "no page exceptions", errors);
+    sabia_browser();
     br_stop();
     vs_stop();
     h_end();
+}
+
+sabia_browser() {
+    expect("Sabiá-1 available from the native page", "!document.querySelector('#sabia-link').hidden");
+    click("#sabia-link");
+    expect("Sabiá-1 concept image loaded", "document.querySelector('.hero img')?.naturalWidth > 0");
+    choose("#scenario", "missed_contact");
+    click("#send");
+    expect("Sabiá-1 command sent", count_is("#events .reached", 1));
+    expect("Sabiá-1 missed pass adds six hours", text_is("#contact-wait", "6h 0s"));
+    reached = 2;
+    * reached <= 5 {
+        click("#next-event");
+        expect("Sabiá-1 event " + $reached, count_is("#events .reached", reached));
+        reached = reached + 1;
+    }
+    expect("Sabiá-1 Earth waits for complete reply", text_has("#status", "Awaiting complete reply received"));
+    click("#next-event");
+    expect("Sabiá-1 Earth received the reply", text_has("#status", "complete 2,048 byte reply"));
+    expect("Sabiá-1 missed contact elapsed time", text_is("#clock", "53h 18m 14s"));
 }
 
 { main(); }

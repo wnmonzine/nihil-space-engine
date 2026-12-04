@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="870" viewBox="0 0 1240 870" role="img" aria-labelledby="title description">
+  <title id="title">Sabiá-1 deployed spacecraft layout</title>
+  <desc id="description">Orthographic plan and side views scaled at 82 pixels per meter. The dish is 3 meters in diameter and the magnetometer boom extends 8 meters from the bus. The drawing shows three radioisotope power units and an optical terminal outside the dish outline.</desc>
+  <defs>
+    <pattern id="grid" width="41" height="41" patternUnits="userSpaceOnUse" x="360" y="323">
+      <path d="M 41 0 H 0 V 41" fill="none" stroke="#26364a" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="#87d9df" stroke-width="1.3"/>
+    </marker>
+    <style>
+      text { font-family: 'DejaVu Sans', sans-serif; fill: #eef1f5; }
+      .heading { font-size: 52px; font-weight: 700; }
+      .section { font-size: 18px; font-weight: 700; letter-spacing: 2px; }
+      .caption { font-size: 15px; fill: #a7bacd; }
+      .label { font-size: 14px; }
+      .dimension { font-size: 15px; font-weight: 700; fill: #87d9df; paint-order: stroke; stroke: #122034; stroke-width: 5px; }
+      .line { fill: none; stroke: #c2d0dc; stroke-width: 1.5; }
+      .dim { fill: none; stroke: #87d9df; stroke-width: 1; }
+      .center { fill: none; stroke: #62778c; stroke-dasharray: 7 5; }
+      .structure { fill: #aa793b; stroke: #f0c88b; stroke-width: 1.4; }
+      .equipment { fill: #36495e; stroke: #b8c9d9; stroke-width: 1.5; }
+      .sensor { fill: #d08752; stroke: #ffe1b4; stroke-width: 1; }
+    </style>
+    <g id="rtg">
+      <circle class="equipment" r="27"/>
+      <circle r="14" fill="#122034" stroke="#b8c9d9" stroke-width="1.3"/>
+      <path class="line" d="M-26 0h12m28 0h12M0-26v12m0 28v12M-18-18l8 8m20 20l8 8m0-36l-8 8m-20 20l-8 8"/>
+    </g>
+  </defs>
+
+  <rect width="1240" height="870" fill="#0b1422"/>
+  <text x="42" y="78" class="heading">Sabiá-1</text>
+  <text x="46" y="105" class="caption">Interstellar probe · deployed concept · Rev A</text>
+  <text x="1194" y="72" text-anchor="end" class="caption">DIMENSIONS IN METERS</text>
+  <text x="1194" y="100" text-anchor="end" class="caption">Concept geometry for mission studies</text>
+
+  <rect x="40" y="134" width="1160" height="378" rx="12" fill="#122034"/>
+  <rect x="45" y="139" width="1150" height="368" rx="9" fill="url(#grid)"/>
+  <text x="63" y="171" class="section">PLAN VIEW</text>
+  <text x="1175" y="171" text-anchor="end" class="caption">Looking toward the feed along −Z</text>
+  <path class="center" d="M110 323 H1110 M360 196 V450"/>
+  <circle cx="360" cy="323" r="123" fill="#63788e" fill-opacity=".22" stroke="#d2dbe5" stroke-width="2"/>
+  <circle class="center" cx="360" cy="323" r="91"/>
+  <rect x="286.2" y="257.4" width="147.6" height="131.2" class="structure"/>
+  <path class="line" d="M360 323L433 418M360 323L241 340M360 323L403 208"/>
+  <circle cx="360" cy="323" r="7" fill="#ced9e5"/>
+  <path class="line" d="M286 323H139 M289 273L225 188 M289 373L225 458 M408 388v74"/>
+  <use href="#rtg" x="139" y="323"/>
+  <use href="#rtg" x="225" y="188"/>
+  <use href="#rtg" x="225" y="458"/>
+  <rect x="391" y="449" width="34" height="26" rx="3" class="equipment"/>
+  <circle cx="408" cy="462" r="9" fill="#63bfcd" stroke="#cbf8ff"/>
+  <path class="line" d="M434 317H1090M434 329H1090"/>
+  <path class="line" d="M434 317l41 12 41-12 41 12 41-12 41 12 41-12 41 12 41-12 41 12 41-12 41 12 41-12 41 12 41-12 41 12 41-12"/>
+  <rect x="911" y="316" width="13" height="14" class="sensor"/>
+  <rect x="1077" y="316" width="13" height="14" class="sensor"/>
+
+  <path class="dim" d="M434 307V275 M1090 307V275"/>
+  <path class="dim" d="M434 279H1090" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="762" y="271" text-anchor="middle" class="dimension">8.00 m magnetometer boom from bus face</text>
+  <path class="dim" d="M361 206V198 M483 323H530 M483 200H530 M483 446H530"/>
+  <path class="dim" d="M524 200V446" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="538" y="431" class="dimension">Ø 3.00 m</text>
+  <text x="549" y="450" class="label">X-band reflector</text>
+  <path class="line" d="M139 356v32h-53"/>
+  <text x="71" y="409" class="label">3 radioisotope units</text>
+  <path class="line" d="M426 464h77"/>
+  <text x="512" y="470" class="label">Optical terminal</text>
+  <path class="line" d="M1082 336v32h-130"/>
+  <text x="938" y="389" class="label">Fluxgate sensors</text>
+
+  <rect x="40" y="534" width="1160" height="246" rx="12" fill="#122034"/>
+  <rect x="45" y="539" width="1150" height="236" rx="9" fill="url(#grid)"/>
+  <text x="63" y="570" class="section">SIDE VIEW</text>
+  <text x="1175" y="570" text-anchor="end" class="caption">Looking across the short side of the bus</text>
+  <path class="center" d="M105 705H1110"/>
+  <rect x="286.2" y="651.7" width="147.6" height="106.6" class="structure"/>
+  <rect x="311" y="758.3" width="98" height="16.4" class="equipment"/>
+  <path class="line" stroke-width="3" d="M237 594.3 Q360 684.5 483 594.3"/>
+  <path class="line" d="M246 599 L360 558 L474 599"/>
+  <rect x="354" y="553" width="12" height="10" class="equipment"/>
+  <path class="line" d="M349 640h22v12h-22z M165 695l121 44 M165 695h121"/>
+  <rect x="112" y="667" width="54" height="56.6" rx="3" class="equipment"/>
+  <path class="line" d="M119 671v48 M127 671v48 M135 671v48 M143 671v48 M151 671v48 M159 671v48"/>
+  <rect x="433.8" y="691.5" width="656" height="7.3" fill="#8094a7" stroke="#d2dbe5"/>
+  <rect x="1077" y="689" width="13" height="12" class="sensor"/>
+  <path class="dim" d="M440 653h65 M440 758h65"/>
+  <path class="dim" d="M496 652v106" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="511" y="725" class="dimension">1.30 m bus height</text>
+  <path class="dim" d="M286 763v25 M434 763v25"/>
+  <path class="dim" d="M286 785h148" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="360" y="806" text-anchor="middle" class="dimension">1.80 m bus length · 1.60 m width</text>
+  <path class="line" d="M1000 752h82m-82-5v10m82-10v10"/>
+  <text x="1041" y="740" text-anchor="middle" class="label">1 m</text>
+
+  <text x="42" y="847" class="caption">Deployed reach along X ≈ 11.9 m · optical aperture outside dish outline · stowed packaging to verify</text>
+</svg>

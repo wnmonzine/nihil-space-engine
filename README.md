@@ -2,7 +2,7 @@
 
 An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), exploring native object-oriented programming, data modeling and software architecture.
 
-**Version:** v2.4.0 — Realistic Rendering Engine (release preparation; tag not published). Native Nihil CLI, visual server, tests and benchmarks; Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.20.0. See [release notes](docs/RELEASE-NOTES-2.4.0.md).
+**Version:** v2.4.0 — Realistic Rendering Engine (release preparation; tag not published). Native Nihil CLI, visual server, tests and benchmarks; Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.21.0. See [release notes](docs/RELEASE-NOTES-2.4.0.md).
 
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
@@ -19,9 +19,11 @@ nihil run src/visual_server.nihil            # --port N to change 8760
 
 Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python, Node.js or npm. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation. The [orbital engine](docs/ORBITAL-ENGINE.md) and [Scientific Solar System](docs/SCIENTIFIC-SOLAR-SYSTEM.md) add independent orbital playback, JPL date-based approximate positions, velocities and distances. Select J2000 or Apply date, then Orbit play. The TDB calendar is not UTC; the Moon remains schematic.
 
+The local server also serves the [Sabiá-1 communications prototype](docs/sabia-1/README.md) at `/sabia-1`. Run its telemetry exchange in nominal and delayed-contact scenarios.
+
 ## Command line
 
-Linux (x86_64, arm64) or macOS (Apple Silicon) and the pinned Nihil compiler (`toolchain/nihil-version.txt`, 4.20.0); nothing else:
+Linux (x86_64, arm64) or macOS (Apple Silicon) and the pinned Nihil compiler (`toolchain/nihil-version.txt`, 4.21.0); nothing else:
 
 ```bash
 nihil src/space_engine.nihil space-engine          # build the CLI once (or: nihil run src/space_engine.nihil …)

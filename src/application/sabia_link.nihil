@@ -1,0 +1,228 @@
+// Deterministic, fixed-range communication scenario. Elapsed time starts at
+// transmission of the last command bit from Earth.
+SABIA_RANGE_AU = 170;
+SABIA_AU_M = 149597870700;
+SABIA_LIGHT_MPS = 299792458;
+SABIA_PROCESSING_MS = 120000;
+SABIA_REPLY_BYTES = 2048;
+SABIA_DOWNLINK_BPS = 32;
+SABIA_MISSED_CONTACT_MS = 21600000;
+SABIA_MAX_ELAPSED_MS = 604800000;
+
+SABIA_EVENT = @[kind: STRING(32); endpoint: STRING(16); elapsed_ms: INT(20); reached: BOOL];
+
+sabia_event(kind = "", endpoint = "", elapsed_ms = 0, observed_ms = 0) {
+    : SABIA_EVENT(kind, endpoint, elapsed_ms, observed_ms >= elapsed_ms);
+}
+
+sabia_link(elapsed_ms = 0, scenario = "nominal") {
+    elapsed_ms < 0 || elapsed_ms > SABIA_MAX_ELAPSED_MS { : ""; }
+    scenario != "nominal" && scenario != "missed_contact" { : ""; }
+
+    light_ms = (SABIA_RANGE_AU * SABIA_AU_M * 1000 + SABIA_LIGHT_MPS / 2) / SABIA_LIGHT_MPS;
+    reply_ready_ms = light_ms + SABIA_PROCESSING_MS;
+    contact_wait_ms = 0;
+    scenario == "missed_contact" { contact_wait_ms = SABIA_MISSED_CONTACT_MS; }
+    downlink_start_ms = reply_ready_ms + contact_wait_ms;
+    serialize_ms = SABIA_REPLY_BYTES * 8 * 1000 / SABIA_DOWNLINK_BPS;
+    first_bit_ms = downlink_start_ms + light_ms;
+    last_bit_ms = first_bit_ms + serialize_ms;
+
+    events = [
+        sabia_event("command_sent", "earth", 0, elapsed_ms),
+        sabia_event("command_received", "spacecraft", light_ms, elapsed_ms),
+        sabia_event("reply_ready", "spacecraft", reply_ready_ms, elapsed_ms),
+        sabia_event("downlink_started", "spacecraft", downlink_start_ms, elapsed_ms),
+        sabia_event("first_bit_received", "earth", first_bit_ms, elapsed_ms),
+        sabia_event("reply_received", "earth", last_bit_ms, elapsed_ms)
+    ];
+    received_bytes = 0;
+    elapsed_ms >= last_bit_ms { received_bytes = SABIA_REPLY_BYTES; }
+    : "{\"transmitting\":" + $(elapsed_ms >= downlink_start_ms && elapsed_ms < downlink_start_ms + serialize_ms) +
+        ",\"in_flight\":" + $(elapsed_ms >= downlink_start_ms && elapsed_ms < last_bit_ms) + ",\"schema_version\":1,\"scenario\":" + scenario.json_quote() + ",\"command\":\"collect_telemetry\",\"range_au\":" + $SABIA_RANGE_AU +
+        ",\"elapsed_ms\":" + $elapsed_ms + ",\"light_time_ms\":" + $light_ms + ",\"processing_ms\":" + $SABIA_PROCESSING_MS +
+        ",\"contact_wait_ms\":" + $contact_wait_ms + ",\"serialization_ms\":" + $serialize_ms + ",\"reply_bytes\":" + $SABIA_REPLY_BYTES +
+        ",\"downlink_bps\":" + $SABIA_DOWNLINK_BPS + ",\"received_bytes\":" + $received_bytes + ",\"events\":" + events.to_json() + "}";
+}
+
+// Synthetic outer cruise from 2027-01-01 00:00 TDB along ecliptic +X.
+SABIA_CRUISE_EPOCH = 852033600;
+sabia_probe_position(epoch = 0.0) {
+    : POSITION3(5.0 * SCI_AU_KM + 17.0 * (epoch - .SABIA_CRUISE_EPOCH), 0.0, 0.0);
+}
+
+// Solve the arrival epoch at the moving receiver. The existing Earth
+// ephemeris accepts integer seconds, so sample at the nearest second.
+sabia_travel_s(emitter = POSITION3(), departure = 0.0, to_earth = false) {
+    travel = 0.0;
+    5 {
+        arrival = departure + travel;
+        receiver = sabia_probe_position(arrival);
+        to_earth { receiver = sci_position(103, #(arrival + 0.5)); }
+        travel = emitter.distance_km(receiver) / 299792.458;
+    }
+    : travel;
+}
+
+sabia_arrival(sent = 0.0) {
+    : sent + sabia_travel_s(sabia_probe_position(sent), sent, true);
+}
+
+// Electrical allocations for the simulated fault, in watts.
+SABIA_ESSENTIAL_W = 70;
+SABIA_SCIENCE_W = 25;
+SABIA_ALERT_TX_W = 10;
+SABIA_POWER = @[onboard: STRING(16); earth_confirmed: STRING(16); available_w: INT(8); load_w: INT(8); trigger_deficit_w: INT(8); science_bytes: INT(16); alert_delay_ms: INT(20)];
+
+sabia_power(elapsed = 0, collection_ms = 0, fault_ms = 0, confirmed_ms = 0, transmitting = false) {
+    state = SABIA_POWER("nominal", "nominal", 180, SABIA_ESSENTIAL_W + SABIA_SCIENCE_W, 0, 0, 0);
+    end_ms = elapsed;
+    elapsed >= fault_ms {
+        state.available_w = 85;
+        state.trigger_deficit_w = state.load_w - state.available_w;
+        state.trigger_deficit_w > 0 {
+            state.onboard = "safe";
+            state.load_w = SABIA_ESSENTIAL_W;
+            transmitting { state.load_w = state.load_w + SABIA_ALERT_TX_W; }
+            end_ms = fault_ms;
+        }
+    }
+    end_ms > collection_ms { state.science_bytes = (end_ms - collection_ms) * 4 / 1000; }
+    elapsed >= confirmed_ms {
+        state.earth_confirmed = state.onboard;
+        state.alert_delay_ms = confirmed_ms - fault_ms;
+    }
+    : state;
+}
+
+sabia_prediction(epoch = 0, schedule = "continuous", elapsed = 0, operation = "telemetry", image_bytes = 0) {
+    // Leave two days for reception inside the Earth ephemeris interval.
+    recovery = operation == "resume_low" || operation == "resume_restored";
+    limit = SCI_MAX_SECONDS - 172800;
+    recovery { limit = SCI_MAX_SECONDS - 86400; }
+    epoch < SABIA_CRUISE_EPOCH || epoch > limit { : ""; }
+    earth = sci_position(103, epoch);
+    range = earth.distance_km(sabia_probe_position(.epoch)) / SCI_AU_KM;
+    up = sabia_travel_s(earth, .epoch);
+    sent = .epoch + up + .SABIA_PROCESSING_MS / 1000.0;
+    schedule != "continuous" && schedule != "periodic" { : ""; }
+    elapsed < 0 || elapsed > SABIA_MAX_ELAPSED_MS { : ""; }
+    events = [SABIA_EVENT(); *];
+    events[] = sabia_event("command_sent", "earth", 0, elapsed);
+    events[] = sabia_event("command_received", "spacecraft", #(up * 1000.0 + 0.5), elapsed);
+    operation != "telemetry" && operation != "power_fault" && operation != "photo" && !recovery { : ""; }
+    fault = operation == "power_fault";
+    collection_ms = #(up * 1000.0 + 0.5);
+    fault_ms = collection_ms + 60000;
+    reply_size = SABIA_REPLY_BYTES;
+    operation == "photo" {
+        image_bytes <= 0 { : ""; }
+        reply_size = image_bytes;
+    }
+    processing_ms = SABIA_PROCESSING_MS;
+    transmitting = false;
+    in_flight = false;
+    supply_w = 85;
+    operation == "resume_restored" { supply_w = 180; }
+    accepted = supply_w >= SABIA_ESSENTIAL_W + SABIA_SCIENCE_W;
+    decision = "resume_refused";
+    accepted { decision = "resume_accepted"; }
+    recovery {
+        // Sample a constant supply for a full minute after command reception.
+        processing_ms = 60000;
+        sent = .epoch + up + .processing_ms / 1000.0;
+        events[] = sabia_event(decision, "spacecraft", fault_ms, elapsed);
+        reply_size = 64;
+    } || fault {
+        processing_ms = 60000;
+        sent = .epoch + up + .processing_ms / 1000.0;
+        events[] = sabia_event("safe_mode_entered", "spacecraft", fault_ms, elapsed);
+        reply_size = 64;
+    } || {
+        events[] = sabia_event("reply_ready", "spacecraft", #((sent - .epoch) * 1000.0 + 0.5), elapsed);
+    }
+    remaining = reply_size;
+    received = 0;
+    wait_s = 0.0;
+    byte_s = 8.0 / .SABIA_DOWNLINK_BPS;
+    last_received = sent;
+    down = 0.0;
+    * remaining > 0 {
+        arrival = sabia_arrival(sent);
+        available = remaining;
+        schedule == "periodic" {
+            // J2000 noon aligns with ten-minute calendar boundaries.
+            opening = .(#(arrival / 600.0) * 600);
+            arrival >= opening + 240.0 { opening = opening + 600.0; }
+            arrival < opening {
+                prior = sent;
+                // Invert the light-time solution for the next Earth opening.
+                5 { sent = sent + opening - sabia_arrival(sent); }
+                wait_s = wait_s + sent - prior;
+                arrival = sabia_arrival(sent);
+            }
+            // Only schedule complete bytes arriving before or at closing.
+            low = 0;
+            high = remaining;
+            * low < high {
+                mid = (low + high + 1) / 2;
+                sabia_arrival(sent + .mid * byte_s) <= opening + 240.0 { low = mid; }
+                || { high = mid - 1; }
+            }
+            available = low;
+            available == 0 {
+                prior = sent;
+                target = opening + 600.0;
+                5 { sent = sent + target - sabia_arrival(sent); }
+                wait_s = wait_s + sent - prior;
+            }
+        }
+        available > 0 {
+            start_ms = #((arrival - .epoch) * 1000.0 + 0.5);
+            remaining == reply_size {
+                down = arrival - sent;
+                events[] = sabia_event("downlink_started", "spacecraft", #((sent - .epoch) * 1000.0 + 0.5), elapsed);
+                events[] = sabia_event("first_bit_received", "earth", start_ms, elapsed);
+            } || { events[] = sabia_event("contact_resumed", "earth", start_ms, elapsed); }
+            burst_ms = #((sent - .epoch) * 1000.0 + 0.5);
+            sent = sent + .available * byte_s;
+            elapsed >= burst_ms && elapsed < #((sent - .epoch) * 1000.0 + 0.5) { transmitting = true; }
+            last_received = sabia_arrival(sent);
+            end_ms = #((last_received - .epoch) * 1000.0 + 0.5);
+            elapsed >= burst_ms && elapsed < end_ms { in_flight = true; }
+            elapsed >= end_ms { received = received + available; }
+            || elapsed > start_ms { received = received + available * (elapsed - start_ms) / (end_ms - start_ms); }
+            remaining = remaining - available;
+            remaining > 0 { events[] = sabia_event("contact_paused", "earth", end_ms, elapsed); }
+        }
+    }
+    total_ms = #((last_received - .epoch) * 1000.0 + 0.5);
+    final_kind = "reply_received";
+    power_json = "null";
+    fault {
+        final_kind = "alert_confirmed";
+        power_json = sabia_power(elapsed, collection_ms, fault_ms, total_ms, transmitting).to_json();
+    }
+    recovery {
+        state = SABIA_POWER("safe", "safe", 85, SABIA_ESSENTIAL_W, 10, 240, 0);
+        elapsed >= collection_ms { state.available_w = supply_w; }
+        elapsed >= fault_ms && accepted {
+            state.onboard = "nominal";
+            state.load_w = SABIA_ESSENTIAL_W + SABIA_SCIENCE_W;
+            state.trigger_deficit_w = 0;
+            state.science_bytes = 240 + (elapsed - fault_ms) * 4 / 1000;
+        }
+        transmitting { state.load_w = state.load_w + SABIA_ALERT_TX_W; }
+        elapsed >= total_ms { state.earth_confirmed = state.onboard; }
+        final_kind = "resume_result_received";
+        power_json = state.to_json();
+    }
+    events[] = sabia_event(final_kind, "earth", total_ms, elapsed);
+    : "{\"transmitting\":" + $transmitting + ",\"in_flight\":" + $in_flight + ",\"science_load_w\":" + $SABIA_SCIENCE_W + ",\"nominal_supply_w\":180,\"power\":" + power_json + ",\"operation\":" + operation.json_quote() + ",\"range_au\":" + $range + ",\"uplink_ms\":" + $#(up * 1000.0 + 0.5) +
+        ",\"downlink_ms\":" + $#(down * 1000.0 + 0.5) + ",\"reply_j2000_ms\":" + $(epoch * 1000 + total_ms) +
+        ",\"epoch\":" + $epoch + ",\"scenario\":" + schedule.json_quote() + ",\"elapsed_ms\":" + $elapsed +
+        ",\"light_time_ms\":" + $#(up * 1000.0 + 0.5) + ",\"processing_ms\":" + $processing_ms +
+        ",\"contact_wait_ms\":" + $#(wait_s * 1000.0 + 0.5) + ",\"serialization_ms\":" + $#(.reply_size * byte_s * 1000.0) +
+        ",\"downlink_bps\":" + $SABIA_DOWNLINK_BPS + ",\"reply_bytes\":" + $reply_size +
+        ",\"received_bytes\":" + $received + ",\"events\":" + events.array().to_json() + "}";
+}

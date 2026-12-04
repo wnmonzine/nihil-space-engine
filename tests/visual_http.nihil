@@ -207,6 +207,89 @@ scientific_checks() {
     h_check(scientific_request(0, "aster") == 400, "scientific solar only", $STATUS);
     h_check(world("solar", 4) == 200 && BODY == ref, "reference unchanged after scientific mode", "");
 }
+concurrent_connections() {
+    preconnected? = "127.0.0.1".connect(PORT);
+    preconnected == _ { h_fail("open browser-style connection", "connection failed"); : false; }
+    // A browser can preconnect before issuing its request. Its other connections should progress.
+    ready? = "127.0.0.1".connect(PORT);
+    conn = ready || -1;
+    conn.send("GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+    result? = conn.receive(2000);
+    conn.close();
+    (preconnected || -1).close();
+    h_check(((result || "").http_status() || 0) == 200, "health responds alongside an open connection", result || "");
+    : true;
+}
+
+sabia_checks() {
+    photo_url = "/api/sabia-1/photo?epoch=1167652800&schedule=periodic&elapsed_ms=";
+    request("GET", photo_url + "46245506");
+    h_check(STATUS == 409, "hold incomplete spacecraft image", $STATUS);
+    request("GET", photo_url + "46245507");
+    h_check(STATUS == 200 && BODY == (@ "web/sabia-photo.jpg"), "deliver exact JPEG at scheduled last byte", $STATUS);
+    request("GET", "/api/sabia-1/prediction?epoch=852033600");
+    h_check(STATUS == 200 && (BODY.json("uplink_ms") || "") == "2624814" &&
+        (BODY.json("downlink_ms") || "") == "2625329", "cruise epoch moving endpoints", BODY);
+    request("GET", "/api/sabia-1/prediction?epoch=1167652800");
+    h_check(STATUS == 200 && (BODY.json("reply_j2000_ms") || "") == "1167694411832", "ten-year cruise last bit", BODY);
+    request("GET", "/api/sabia-1/prediction?epoch=1167652800&schedule=periodic&elapsed_ms=41700000");
+    h_check(STATUS == 200 && (BODY.json("received_bytes") || "") == "959", "partial reply retained during station gap", BODY);
+    request("GET", "/api/sabia-1/prediction?epoch=1167652800&schedule=periodic&elapsed_ms=42632505");
+    h_check(STATUS == 200 && (BODY.json("received_bytes") || "") == "2048", "scheduled transfer resumes to completion", BODY);
+    request("GET", "/api/sabia-1/prediction?epoch=1167652800&schedule=unknown");
+    h_check(STATUS == 400, "reject unknown station schedule", BODY);
+    fault_url = "/api/sabia-1/prediction?epoch=1167652800&schedule=periodic&operation=power_fault&elapsed_ms=";
+    request("GET", fault_url + "20547841");
+    power = BODY.json("power") || "";
+    h_check(STATUS == 200 && (power.json("available_w") || "") == "180", "nominal power before fault", BODY);
+    request("GET", fault_url + "20547842");
+    power = BODY.json("power") || "";
+    h_check((power.json("onboard") || "") == "\"safe\"" && (power.json("earth_confirmed") || "") == "\"nominal\"" &&
+        (power.json("trigger_deficit_w") || "") == "10" && (power.json("science_bytes") || "") == "240", "autonomous shedding preserves science", BODY);
+    h_check((BODY.json("transmitting") || "") == "true" && (BODY.json("in_flight") || "") == "true", "inspector reports active alert burst", BODY);
+    request("GET", fault_url + "20548092");
+    h_check((BODY.json("transmitting") || "") == "false" && (BODY.json("in_flight") || "") == "true", "inspector distinguishes radio idle from signal arrival", BODY);
+    request("GET", fault_url + "41415751");
+    h_check(((BODY.json("power") || "").json("earth_confirmed") || "") == "\"nominal\"", "partial alert cannot confirm fault", BODY);
+    request("GET", fault_url + "41415752");
+    power = BODY.json("power") || "";
+    h_check((power.json("earth_confirmed") || "") == "\"safe\"" && (power.json("alert_delay_ms") || "") == "20867910" &&
+        (power.json("science_bytes") || "") == "240", "complete alert confirms safe mode", BODY);
+    resume = "/api/sabia-1/prediction?epoch=1167694216&schedule=periodic&elapsed_ms=30000000&operation=";
+    request("GET", resume + "resume_low");
+    power = BODY.json("power") || "";
+    h_check(STATUS == 200 && (power.json("onboard") || "") == "\"safe\"" && (power.json("science_bytes") || "") == "240", "low-power restart preserves stored science", BODY);
+    request("GET", resume + "resume_restored");
+    power = BODY.json("power") || "";
+    h_check(STATUS == 200 && (power.json("onboard") || "") == "\"nominal\"" && (power.json("earth_confirmed") || "") == "\"safe\"" && ((power.json("science_bytes") || "").int() || 0) > 240, "stable power resumes collection before ground confirmation", BODY);
+    request("GET", "/api/sabia-1/prediction?epoch=852033599");
+    h_check(STATUS == 400, "reject dates before cruise", BODY);
+    request("GET", "/api/sabia-1/prediction?epoch=1609415999");
+    h_check(STATUS == 400, "keep return within Earth ephemeris", BODY);
+    request("GET", "/sabia-1");
+    h_check(STATUS == 200 && BODY.contains("Signal timeline"), "Sabiá-1 page", $STATUS);
+    request("GET", "/api/sabia-1");
+    h_check(STATUS == 200 && (BODY.json("light_time_ms") || "") == "84830813" &&
+        (BODY.json("received_bytes") || "") == "0", "Sabiá-1 170 AU at send time", BODY);
+    request("GET", "/api/sabia-1?elapsed_ms=170293625");
+    h_check(STATUS == 200 && (BODY.json("received_bytes") || "") == "0", "Sabiá-1 reply still incomplete", BODY);
+    request("GET", "/api/sabia-1?elapsed_ms=170293626");
+    complete = (BODY.json("events") || "[]").json_items();
+    h_check(STATUS == 200 && (BODY.json("received_bytes") || "") == "2048" && #complete == 6 &&
+        (complete[5].json("reached") || "") == "true", "Sabiá-1 nominal reply at exact boundary", BODY);
+    request("GET", "/api/sabia-1?elapsed_ms=170293626&scenario=missed_contact");
+    h_check(STATUS == 200 && (BODY.json("contact_wait_ms") || "") == "21600000" &&
+        (BODY.json("received_bytes") || "") == "0", "Sabiá-1 missed contact delays nominal reply", BODY);
+    request("GET", "/api/sabia-1?elapsed_ms=191893626&scenario=missed_contact");
+    h_check(STATUS == 200 && (BODY.json("received_bytes") || "") == "2048", "Sabiá-1 reply after next contact", BODY);
+    request("GET", "/api/sabia-1?elapsed_ms=-1");
+    h_check(STATUS == 400, "Sabiá-1 rejects negative time", BODY);
+    request("GET", "/api/sabia-1?elapsed_ms=no");
+    h_check(STATUS == 400, "Sabiá-1 rejects malformed time", BODY);
+    request("GET", "/api/sabia-1?scenario=unknown");
+    h_check(STATUS == 400, "Sabiá-1 rejects unknown scenario", BODY);
+}
+
 main() {
     h_begin("Visual HTTP");
     SERVER = H_TEMP + "/visual-server";
@@ -222,6 +305,8 @@ main() {
     options();
     orbital_checks();
     scientific_checks();
+    concurrent_connections();
+    sabia_checks();
     vs_stop();
     h_end();
 }

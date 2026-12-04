@@ -4,7 +4,7 @@ Three.js 0.170.0 renders native engine state in a local browser; the HTTP server
 
 ## Run
 
-With the pinned Nihil compiler (Nihil 4.20.0, see README.md), from the repository root:
+With the pinned Nihil compiler (Nihil 4.21.0, see README.md), from the repository root:
 
     nihil run src/visual_server.nihil                 # http://127.0.0.1:8760
     nihil run src/visual_server.nihil --port 8800     # another port
@@ -14,13 +14,15 @@ Open the printed address; stop with Ctrl+C. Options come from `argv()` (Nihil 4.
 
 ## Architecture and transport
 
-The pinned upstream SPEC.md §23 (revision 814471ca023428abaef90f035131eb3e9e73669d) documents TCP listen/accept/receive/respond and HTTP parsing. It does not document a WebSocket implementation. This milestone implements native HTTP rather than inventing WebSocket syntax or implementing an untested frame protocol. WebSocket upgrade is explicitly rejected. Native networking passes on all three supported platforms.
+The pinned upstream SPEC.md §23 documents TCP listen/accept/receive/respond and HTTP parsing. Section 29 adds cooperative tasks in Nihil 4.21.0 (revision `5bb7cb9856b172546f296bd2cc881cadfc910d99`). Eight handlers share the listening socket. When one waits for network I/O, another can run. CPU work and synchronous file I/O still run in one thread. It does not document a WebSocket implementation. This milestone implements native HTTP rather than inventing WebSocket syntax or implementing an untested frame protocol. WebSocket upgrade is explicitly rejected. Native networking passes on all three supported platforms.
+
+GET /sabia-1 serves the [mission communications prototype](sabia-1/README.md). It uses the adjacent concept artwork shipped with the repository and makes read-only requests to GET /api/sabia-1.
 
 GET /health returns the service name (nihil-space-engine-visual), transport and schema version. GET /, /style.css, /app.js and two fixed vendor module paths (/vendor/three.module.js, /vendor/OrbitControls.js) serve only whitelisted files under --root. POST /api/world accepts application/json with protocol:1, scenario:"solar" or "aster", tick:0..1000. Response schema 1 has summary, bodies, vehicles, telemetry, missions and events, all projected from a freshly reconstructed native world. DTOs are concrete and use explicit km/kg/K/m/s²/J/g units. The request is read-only and stateless. Reference requests send scenario and absolute tick; orbital requests add independent elapsed seconds, with a signed J2000 offset in scientific mode. Native cli_world, existing vehicle telemetry, mission observers, commands and event records remain authoritative. No game physics, resource updates or mission decisions occur in JS. Reset and play/pause/step/jump are client controls; each tick requests native reconstruction. No arbitrary command editor or persistent browser world, no Save/Load UI in this milestone. The previous CLI still supports solar checkpoints.
 
 The 3D catalog includes all native bodies and fleet members; procedural materials and vehicle meshes are illustrative. Log-compressed distances, exaggerated radii, moon offsets and vehicle marker positions are display-only; inspection shows original native coordinates. Reference mode uses illustrative rings; schematic and scientific modes render native orbit path samples. No terrain, real spacecraft models or precision live ephemeris. OrbitControls provides camera pan/zoom/orbit and focus on clicked/catalog objects. Visual rendering failure is reported while native telemetry remains accessible. The event table and mission states reflect the returned native records.
 
-Local security: bind loopback only, reject nonlocal Host and any Origin other than this server's own address and port, no CORS, no arbitrary paths or filesystem-write API, no shell execution, no mutable server session. Request body length checked after native receive; native receive is not a hardened bounded public HTTP parser. The native server handles one connection at a time with runtime read deadline; no TLS, authentication, public deployment or hostile-local-client guarantees. Never expose it through a tunnel/proxy to untrusted users.
+Local security: bind loopback only, reject nonlocal Host and any Origin other than this server's own address and port, no CORS, no arbitrary paths or filesystem-write API, no shell execution, no mutable server session. Request body length checked after native receive; native receive is not a hardened bounded public HTTP parser. Each active connection retains the runtime read deadline; no TLS, authentication, public deployment or hostile-local-client guarantees. Never expose it through a tunnel/proxy to untrusted users.
 
 ## Validation
 

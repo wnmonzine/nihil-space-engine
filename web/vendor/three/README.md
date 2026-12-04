@@ -10,3 +10,5 @@ Files copied unchanged from the npm package `three@0.170.0`
 
 `SHA256SUMS` lists their digests. Vendored so the visual engine runs without Node.js or npm;
 npm is only needed for the Playwright browser tests.
+
+The spacecraft inspector uses GLTFLoader and BufferGeometryUtils from the same Three.js r170 release. Source paths are examples/jsm/loaders/GLTFLoader.js and examples/jsm/utils/BufferGeometryUtils.js.

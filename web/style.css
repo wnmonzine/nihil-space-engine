@@ -49,3 +49,5 @@ main>*{min-width:0}.header-status{min-width:0}.brand{min-width:0}.brand>div{min-
 /* Bound paint/layout invalidations to the existing fixed viewport and label layer. */
 #viewport{contain:layout paint}
 .scene-label-layer{contain:layout paint}
+
+@media(max-width:680px){#sabia-link:not([hidden]){display:inline-flex}}

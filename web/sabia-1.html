@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101923">
+  <title>Sabiá-1 · Mission communications</title>
+  <link rel="stylesheet" href="./sabia-1.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+  <script type="module" src="./sabia-1.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="./">← Mission Control</a>
+      <div class="hero">
+        <div class="hero-copy">
+          <h1>Sabiá-1</h1>
+          <p>Send a telemetry command from Earth and follow its return from 170 AU.</p>
+        </div>
+        <img src="./sabia-1-concept.png" alt="Deployed Sabiá-1 with its high-gain dish, three power units and magnetometer boom">
+      </div>
+    </header>
+
+    <section class="panel comparison" aria-labelledby="comparison-title">
+      <h2 id="comparison-title">Compare transmission dates</h2>
+      <p>Simulated cruise from 5 AU on 1 January 2027 at 17 km/s along ecliptic +X. Commands leave at midnight TDB.</p>
+      <form id="comparison-form">
+        <label>First transmission <input id="first-date" type="date" value="2027-01-01" min="2027-01-01" max="2050-12-29" required></label>
+        <label>Second transmission <input id="second-date" type="date" value="2037-01-01" min="2027-01-01" max="2050-12-29" required></label>
+        <label>Earth reception schedule <select id="station"><option value="continuous">Continuous</option><option value="periodic">First 4 minutes of every 10 (TDB)</option></select></label>
+        <button type="submit">Compare dates</button>
+      </form>
+      <div id="predictions" aria-live="polite"></div>
+    </section>
+    <section class="panel model-panel" aria-labelledby="model-title">
+      <h2 id="model-title">Spacecraft inspector</h2>
+      <div id="model-stage"><canvas id="spacecraft" aria-label="Rotatable deployed spacecraft model"></canvas><span id="model-status" role="status">Loading spacecraft…</span></div>
+      <label>Equipment <select id="equipment"><option value="instruments">Science instruments</option><option value="antenna">Radio antenna</option><option value="generators">Generator assembly</option></select></label>
+      <label>Telemetry <select id="perspective"><option value="onboard">Onboard</option><option value="earth">Confirmed on Earth</option></select></label>
+      <p id="equipment-state" aria-live="polite"></p>
+    </section>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="controls-title">
+        <h2 id="controls-title">170 AU reference command</h2>
+        <form id="command-form">
+          <label for="scenario">Ground contact</label>
+          <select id="scenario">
+            <option value="nominal">Available at reply time</option>
+            <option value="missed_contact">Next contact in six hours</option>
+          </select>
+          <button type="submit" class="primary" id="send">Send telemetry command</button>
+        </form>
+
+      </section>
+      <section class="panel timeline" aria-labelledby="timeline-title">
+        <div class="timeline-heading">
+          <h2 id="timeline-title">Signal timeline</h2>
+          <button type="button" id="next-event" disabled>Next event →</button>
+        </div>
+        <p id="status" role="status">Send a command to begin.</p>
+        <dl class="metrics" id="metrics" hidden>
+          <div><dt>Simulated time</dt><dd id="clock">—</dd></div>
+          <div><dt>Uplink light time</dt><dd id="light-time">—</dd></div>
+          <div><dt>Bytes received on Earth</dt><dd id="received">—</dd></div>
+          <div><dt>Processing</dt><dd id="processing">—</dd></div>
+          <div><dt>Contact wait</dt><dd id="contact-wait">—</dd></div>
+          <div><dt>Downlink</dt><dd id="downlink">—</dd></div>
+        </dl>
+        <section id="power-panel" hidden>
+          <h3>Onboard power failure</h3>
+          <dl class="metrics">
+            <div><dt>Spacecraft mode</dt><dd id="onboard-mode"></dd></div>
+            <div><dt>Last confirmed on Earth</dt><dd id="earth-mode"></dd></div>
+            <div><dt>Power budget</dt><dd id="power-budget"></dd></div>
+            <div><dt>Shortfall at fault</dt><dd id="power-deficit"></dd></div>
+            <div><dt>Equipment</dt><dd id="instruments"></dd></div>
+            <div><dt>Science data in storage</dt><dd id="science-store"></dd></div>
+            <div><dt>Fault to Earth confirmation</dt><dd id="alert-delay"></dd></div>
+          </dl>
+        </section>
+        <div id="recovery-actions" hidden>
+          <button id="resume-low">Request restart at 85 W</button>
+          <button id="resume-restored">Request restart with restored power</button>
+        </div>
+        <figure id="received-photo" hidden>
+          <img id="downlinked-image" width="640" height="356" alt="Simulated inspection image of the deployed Sabiá-1 spacecraft">
+          <figcaption>Earth reception · simulated spacecraft image · JPEG</figcaption>
+        </figure>
+        <ol id="events"></ol>
+      </section>
+    </div>
+    <p class="model-note">Fixed Earth–spacecraft range. The simulated clock begins when the last command bit leaves Earth. The next-contact case adds a six-hour wait before downlink.</p>
+  </main>
+</body>
+</html>

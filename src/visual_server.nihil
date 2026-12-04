@@ -1,7 +1,8 @@
 @ "application/visual_service.nihil";
+@ "application/sabia_link.nihil";
 @ "std:env.nihil";
 
-// Local, serial, read-only HTTP server:
+// Local, read-only HTTP server with bounded cooperative connection handlers:
 //   nihil run src/visual_server.nihil [--port N] [--root DIR]
 // --port: loopback port (default 8760); --root: the web/ directory (default: web, from the repository root).
 // No route concatenates an untrusted path; no CORS or mutable remote session.
@@ -57,8 +58,44 @@ visual_route(conn = 0, req = "") {
         : true;
     }
     method != "GET" { : visual_error(conn, 405, "method_not_allowed"); }
+    path == "/api/sabia-1/prediction" || path == "/api/sabia-1/photo" {
+        epoch? = (req.http_param("epoch") || "").int();
+        observed? = (req.http_param("elapsed_ms") || "0").int();
+        operation = req.http_param("operation") || "telemetry";
+        path == "/api/sabia-1/photo" { operation = "photo"; }
+        image_bytes = 0;
+        operation == "photo" {
+            image_bytes = (VISUAL_ROOT + "/sabia-photo.jpg").size() || 0;
+            image_bytes <= 0 { : visual_error(conn, 404, "photo_unavailable"); }
+        }
+        prediction = sabia_prediction(epoch || -1, req.http_param("schedule") || "continuous", observed || -1, operation, image_bytes);
+        prediction == "" { : visual_error(conn, 400, "invalid_cruise_epoch"); }
+        path == "/api/sabia-1/photo" {
+            received = (prediction.json("received_bytes") || "").int() || 0;
+            received < image_bytes { : visual_error(conn, 409, "photo_in_transit"); }
+            : visual_asset(conn, "sabia-photo.jpg", "image/jpeg");
+        }
+        conn.respond(200, "application/json", prediction);
+        : true;
+    }
+    path == "/api/sabia-1" {
+        elapsed? = (req.http_param("elapsed_ms") || "0").int();
+        elapsed == _ { : visual_error(conn, 400, "invalid_elapsed_time"); }
+        data = sabia_link(elapsed || 0, req.http_param("scenario") || "nominal");
+        data == "" { : visual_error(conn, 400, "invalid_request"); }
+        conn.respond(200, "application/json", data);
+        : true;
+    }
     path == "/health" { conn.respond(200, "application/json", "{\"ok\":true,\"service\":\"nihil-space-engine-visual\",\"transport\":\"native-http\",\"schema_version\":1}"); : true; }
     path == "/" { : visual_asset(conn, "index.html", "text/html; charset=utf-8"); }
+    path == "/sabia-1" { : visual_asset(conn, "sabia-1.html", "text/html; charset=utf-8"); }
+    path == "/sabia-1.css" { : visual_asset(conn, "sabia-1.css", "text/css; charset=utf-8"); }
+    path == "/sabia-1-concept.png" { : visual_asset(conn, "../docs/sabia-1/sabia-1-concept.png", "image/png"); }
+    path == "/sabia-1.glb" { : visual_asset(conn, "sabia-1.glb", "model/gltf-binary"); }
+    path == "/sabia-model.js" { : visual_asset(conn, "sabia-model.js", "text/javascript"); }
+    path == "/vendor/loaders/GLTFLoader.js" { : visual_asset(conn, "vendor/three/loaders/GLTFLoader.js", "text/javascript"); }
+    path == "/vendor/utils/BufferGeometryUtils.js" { : visual_asset(conn, "vendor/three/utils/BufferGeometryUtils.js", "text/javascript"); }
+    path == "/sabia-1.js" { : visual_asset(conn, "sabia-1.js", "text/javascript; charset=utf-8"); }
     path == "/style.css" { : visual_asset(conn, "style.css", "text/css; charset=utf-8"); }
     path == "/demo-data.js" { : visual_asset(conn, "demo-data.js", "text/javascript; charset=utf-8"); }
     path == "/app.js" { : visual_asset(conn, "app.js", "text/javascript; charset=utf-8"); }
@@ -129,12 +166,7 @@ visual_options() {
     (VISUAL_ROOT + "/index.html").size() == _ { visual_usage("no index.html in " + VISUAL_ROOT + " (pass --root web)"); }
 }
 
-visual_main() {
-    visual_options();
-    listener? = VISUAL_PORT.listen();
-    listener == _ { !>> "visual_server: cannot open 127.0.0.1:" + $VISUAL_PORT + " (in use?); pass --port N\n"; :: 1; }
-    server = listener || -1;
-    >> "Visual Space Engine: http://127.0.0.1:" + $VISUAL_PORT + "\n";
+visual_serve(server = 0) {
     * true {
         accepted? = server.accept();
         accepted == _ { server.close(); :: 1; }
@@ -144,6 +176,17 @@ visual_main() {
             !( (?visual_route(conn, req || "")) || false ) { visual_error(conn, 500, "native_error"); }
         }
     }
+}
+
+visual_main() {
+    visual_options();
+    listener? = VISUAL_PORT.listen();
+    listener == _ { !>> "visual_server: cannot open 127.0.0.1:" + $VISUAL_PORT + " (in use?); pass --port N\n"; :: 1; }
+    server = listener || -1;
+    >> "Visual Space Engine: http://127.0.0.1:" + $VISUAL_PORT + "\n";
+    // Seven scheduled handlers plus the main task bound active connections to eight.
+    7 { & visual_serve(server); }
+    visual_serve(server);
 }
 
 { visual_main(); }
