@@ -79,11 +79,15 @@ focus_labels() {
     expect("sail starts at one AU", text_has("#detail", "1.000000 AU"));
     click("#sail-start");
     expect("sail deployment epoch", "document.querySelector('#orbit-time').dataset.seconds==='852033600'");
+    expect("opening area grows with mission clock", "(()=>{const n=Number(document.querySelector('#orbit-time').dataset.seconds);return n>852033600 && n<852035100})()");
+    expect("opening finishes at 25 mission minutes", "document.querySelector('#orbit-time').dataset.seconds==='852035100'", 15000);
+    expect("full sail area", text_has("#detail","80 m²"));
     click("#sail-contact");
     expect("Earth pointing at scheduled pass", text_has("#detail","Earth pointing"));
     expect("buffer holds 23 hours of science", text_has("#detail","331,200 bytes"));
     click("#sail-start");
     expect("return to deployment", text_has("#detail","Sail steering"));
+    click("#orbit-play");
     choose("#sail-operations", "off");
     choose("#orbit-rate", "2592000");
     click("#orbit-step");

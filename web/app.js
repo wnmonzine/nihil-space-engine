@@ -1,5 +1,5 @@
 import {sailDeployment} from './sail-deployment.js';
-import {auKm,contactStart,radioCycle,sailOrbit} from './solar-sail.js';
+import {auKm,contactStart,radioCycle,sailOrbit,deployedSpan,deploymentSeconds} from './solar-sail.js';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -39,8 +39,38 @@ function error(message){setText($('error'),message);if($('error').hidden!==!mess
 function setDisabled(id,value){const el=$(id);if(el.disabled!==!!value)el.disabled=!!value;}
 function setPlaying(on){playing=on;clearTimeout(timer);$('play').textContent=on?'❚❚ Pause':'▶ Play';if(on)schedule();}
 function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(async()=>{if(!data||data.summary.tick>=TICK_MAX){setPlaying(false);return;}if(!busy)await request(data.summary.scenario,data.summary.tick+1);if(playing)schedule();},Number($('speed').value));}
-function setOrbitPlaying(on){orbitGeneration++;orbitPlaying=on;if(!on){liveClock=false;if(view)advanceInterpolation(Infinity);}clearTimeout(orbitTimer);$('orbit-play').textContent=on?'❚❚ Orbit pause':'▶ Orbit play';$('science-live').textContent=demo?'Live · local only':liveClock?'❚❚ Live pause':'▶ Real time';$('science-live').setAttribute('aria-pressed',String(liveClock));controls();if(on)scheduleOrbit();}
-function scheduleOrbit(){clearTimeout(orbitTimer);const generation=++orbitGeneration;if(!orbitPlaying)return;const rate=Number($('orbit-rate').value),interval=demo||liveClock||rate===1?1000:250;orbitTimer=setTimeout(async()=>{if(generation!==orbitGeneration||!orbitPlaying)return;if(!busy&&data){if(!canAdvance()){setOrbitPlaying(false);return;}const next=liveClock?nowSeconds():Math.min(orbitLimit(),(orbitSeconds??0)+rate*interval/1000);if(liveClock&&!nowValid()){setOrbitPlaying(false);error('Current date is outside the JPL model interval.');return;}if(next!==(orbitSeconds??0))await request(data.summary.scenario,data.summary.tick,next,scientific,'playback');else if(!liveClock&&next===orbitLimit()){setOrbitPlaying(false);return;}}if(orbitPlaying&&generation===orbitGeneration)scheduleOrbit();},interval);}
+let deploymentPlayback = null;
+function setOrbitPlaying(on){if(!on)deploymentPlayback=null;orbitGeneration++;orbitPlaying=on;if(!on){liveClock=false;if(view)advanceInterpolation(Infinity);}clearTimeout(orbitTimer);$('orbit-play').textContent=on?'❚❚ Orbit pause':'▶ Orbit play';$('science-live').textContent=demo?'Live · local only':liveClock?'❚❚ Live pause':'▶ Real time';$('science-live').setAttribute('aria-pressed',String(liveClock));controls();if(on)scheduleOrbit();}
+function scheduleOrbit(){
+ clearTimeout(orbitTimer);
+ const generation = ++orbitGeneration;
+ if (!orbitPlaying) return;
+ const rate = Number($('orbit-rate').value);
+ const interval = demo || liveClock || rate === 1 ? 1000 : rate === 250 ? 200 : 250;
+ orbitTimer = setTimeout(async () => {
+  if (generation !== orbitGeneration || !orbitPlaying) return;
+  if (!busy && data) {
+   if (!canAdvance()) { setOrbitPlaying(false); return; }
+   let next = Math.min(orbitLimit(),(orbitSeconds ?? 0) + rate*interval/1000);
+   if (deploymentPlayback) {
+    const elapsed = (performance.now()-deploymentPlayback.start)*deploymentPlayback.rate/1000;
+    next = sailEpoch + Math.min(deploymentSeconds,Math.floor(elapsed));
+   } else if (liveClock) {
+    if (!nowValid()) {
+     setOrbitPlaying(false);
+     error('Current date is outside the JPL model interval.');
+     return;
+    }
+    next = nowSeconds();
+   }
+   if (next !== (orbitSeconds ?? 0)) await request(data.summary.scenario,data.summary.tick,next,scientific,'playback');
+   else if (!liveClock && next === orbitLimit()) { setOrbitPlaying(false); return; }
+  }
+  if (generation !== orbitGeneration || !orbitPlaying) return;
+  if (deploymentPlayback && orbitSeconds === sailEpoch+deploymentSeconds) setOrbitPlaying(false);
+  else scheduleOrbit();
+ },interval);
+}
 // Nothing is disabled just because a request is running (1–4 a second in playback): that made every
 // button blink and closed open pickers. A click during a request waits for it (see request).
 function controls(){const solar=data?.summary.scenario==='solar';
@@ -322,12 +352,14 @@ function updateProbe() {
    marker.visible = false;
    root.userData.probeModel = model;
    root.userData.deployment = sailDeployment(model, () => { view.dirty = true; });
-   if (root.userData.playOnLoad && sailing()) root.userData.deployment.play();
+   root.userData.deployment.seek(sailing() ? deployedSpan(sailElapsed()) : 1);
+   if (demo && root.userData.playOnLoad && sailing()) root.userData.deployment.play();
    root.userData.source = 'Sabiá-1 · deployed glTF';
    view.dirty = true;
   }).catch(() => { probeModel = null; });
  }
  // Keep the spacecraft readable at interplanetary distances, including AU display.
+ root.userData.deployment?.seek(sailing() ? deployedSpan(sailElapsed()) : 1);
  const radius = realScale ? 0.012 : 2.6;
  root.scale.setScalar(radius);
  if (sailing()) {
@@ -461,6 +493,9 @@ function renderPanels(){if(!data)return;if(!selected)selected='b'+data.bodies[0]
     metric(host,'Earth range (circular model)',fmt(state.range/auKm)+' AU');
     metric(host,'One-way light time',fmt(state.range/299792.458)+' s');
    }
+   const span = deployedSpan(sailElapsed());
+   metric(host,'Sail opening',Math.min(sailElapsed(),deploymentSeconds)+' / '+deploymentSeconds+' s');
+   metric(host,'Exposed sail area',fmt(80*span*span)+' m²');
    metric(host,'Time since deployment',fmt(sailElapsed()/86400)+' days');
    metric(host,'Solar distance',(state.r/auKm).toFixed(6)+' AU');
    metric(host,'Heliocentric speed',state.speed.toFixed(6)+' km/s');
@@ -481,7 +516,7 @@ function renderPanels(){if(!data)return;if(!selected)selected='b'+data.bodies[0]
 }
 // A scenario chosen while a playback request is in flight is applied when that request ends.
 $('scenario').addEventListener('change',()=>{setPlaying(false);setOrbitPlaying(false);pendingScenario=$('scenario').value;const apply=()=>{if(busy){setTimeout(apply,50);return;}const next=pendingScenario;pendingScenario=null;if(next!==null){dateEdited=false;if(next==='solar'&&(demo||nowValid()))request(next,0,currentEpoch(),true);else request(next,0,null,false);}};apply();});$('reset').onclick=()=>{setPlaying(false);if(data)request(data.summary.scenario,0);};$('step').onclick=()=>{setPlaying(false);if(data)request(data.summary.scenario,data.summary.tick+1);};$('play').onclick=()=>setPlaying(!playing);$('speed').onchange=()=>{if(playing)schedule();};$('jump').onclick=()=>{setPlaying(false);const n=$('horizon').valueAsNumber;if(!Number.isInteger(n)||n<0||n>TICK_MAX){error('Tick must be an integer in 0..'+TICK_MAX+'.');return;}if(data)request(data.summary.scenario,n);};$('overview').onclick=overview;$('focus').onclick=focus;
-$('orbit-play').onclick=()=>setOrbitPlaying(!orbitPlaying);$('orbit-rate').onchange=()=>{if(liveClock){liveClock=false;setOrbitPlaying(true);}else if(orbitPlaying)scheduleOrbit();};$('orbit-step').onclick=()=>{setOrbitPlaying(false);if(data)request(data.summary.scenario,data.summary.tick,Math.min(orbitLimit(),(orbitSeconds??0)+Number($('orbit-rate').value)),scientific,true);};$('orbit-reset').onclick=()=>{setOrbitPlaying(false);if(data)request(data.summary.scenario,data.summary.tick,null);};
+$('orbit-play').onclick=()=>setOrbitPlaying(!orbitPlaying);$('orbit-rate').onchange=()=>{deploymentPlayback=null;if(liveClock){liveClock=false;setOrbitPlaying(true);}else if(orbitPlaying)scheduleOrbit();};$('orbit-step').onclick=()=>{setOrbitPlaying(false);if(data)request(data.summary.scenario,data.summary.tick,Math.min(orbitLimit(),(orbitSeconds??0)+Number($('orbit-rate').value)),scientific,true);};$('orbit-reset').onclick=()=>{setOrbitPlaying(false);if(data)request(data.summary.scenario,data.summary.tick,null);};
 $('astro-date').addEventListener('input',()=>{dateEdited=true;});$('astro-date').addEventListener('change',()=>{dateEdited=true;});
 $('science-apply').onclick=()=>{setOrbitPlaying(false);if(!data||data.summary.scenario!=='solar')return;const seconds=(Date.parse($('astro-date').value+'Z')-J2000_MS)/1000;if(!Number.isInteger(seconds)||seconds<SCI_MIN||seconds>SCI_MAX){error('Select a TDB date in 1800–2050.');return;}dateEdited=false;request('solar',data.summary.tick,seconds,true);};
 $('science-j2000').onclick=()=>{setOrbitPlaying(false);dateEdited=false;if(data?.summary.scenario==='solar')request('solar',data.summary.tick,0,true);};
@@ -515,9 +550,17 @@ $('sail-start').onclick = async () => {
  const probe = objects.get(sabiaKey);
  if (!ok || !probe || !sailing() || selected !== sabiaKey) return;
  focus();
- if (probe.userData.deployment) probe.userData.deployment.play();
- else probe.userData.playOnLoad = true;
+ if (demo) {
+  if (probe.userData.deployment) probe.userData.deployment.play();
+  else probe.userData.playOnLoad = true;
+ } else {
+  const rate = Number($('deploy-rate').value);
+  $('orbit-rate').value = String(rate);
+  deploymentPlayback = {start:performance.now(),rate};
+  setOrbitPlaying(true);
+ }
 };
+$('deploy-rate-label').hidden=Boolean(demo);
 $('sabia-link').hidden=Boolean(demo);
 initAssets();
 try{view=createScene();}catch(e){$('render-error').hidden=false;$('render-error').textContent='3D rendering unavailable: '+e.message+' — native telemetry remains accessible.';}

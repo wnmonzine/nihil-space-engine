@@ -4,6 +4,11 @@ const mu = 1.32712440018e11;
 const day = 86400;
 export const contactStart = 23 * 3600;
 const initial = [auKm, 0, 0, Math.sqrt(mu / auKm)];
+export const deploymentSeconds = 25 * 60;
+export function deployedSpan(seconds) {
+ const t = Math.max(0, Math.min(1, seconds / deploymentSeconds));
+ return t*t*(3-2*t);
+}
 const maxAcceleration = 2 * 4.56e-6 * 80 / 850 / 1000;
 const angularSpeed = Math.sqrt(mu / auKm ** 3);
 
@@ -30,7 +35,7 @@ export function sailOrbit(angleDegrees, deploymentEpoch = 852033600, scheduleCon
   const ny = contact && range>0 ? dy/range : cosine*ry+sine*rx;
   const incidence = rx*nx+ry*ny;
   // Ideal two-sided reflector: photon momentum always pushes away from the Sun.
-  const thrust = maxAcceleration*(auKm/r)**2*incidence*Math.abs(incidence);
+  const thrust = maxAcceleration*deployedSpan(time)**2*(auKm/r)**2*incidence*Math.abs(incidence);
   return {nx,ny,range,thrust,r};
  }
  function derivative([x,y,vx,vy],time,contact) {
@@ -48,9 +53,18 @@ export function sailOrbit(angleDegrees, deploymentEpoch = 852033600, scheduleCon
   return state.map((v,i) => v + dt*(a[i]+2*b[i]+2*c[i]+d[i])/6);
  }
  function withinDay(state,time,dt) {
-  if (!scheduleContacts || dt<=contactStart) return advance(state,time,dt,false);
-  const atContact = advance(state,time,contactStart,false);
-  return advance(atContact,time+contactStart,dt-contactStart,true);
+  const end = time+dt;
+  const sailingEnd = scheduleContacts ? Math.min(end,time+contactStart) : end;
+  const openingEnd = Math.min(sailingEnd,deploymentSeconds);
+  // Resolve the varying light pressure before taking the long cruise step.
+  while (time < openingEnd) {
+   const step = Math.min(60,openingEnd-time);
+   state = advance(state,time,step,false);
+   time += step;
+  }
+  const atContact = advance(state,time,sailingEnd-time,false);
+  if (end === sailingEnd) return atContact;
+  return advance(atContact,sailingEnd,end-sailingEnd,true);
  }
  return function at(seconds) {
   const days = Math.floor(seconds/day);
