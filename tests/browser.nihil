@@ -34,14 +34,14 @@ expect(name = "", js = "", ms = 10000) {
     h_check(ok, name, why);
 }
 
-// the label named name: whether it is visible, 12 px, transparent, inert, clear of every other placed label, at most
+// the label named name: whether it is visible, 12 px, transparent, clear of every other placed label, at most
 // 144 x 20 px, more than 14 px from the viewport's centre and inside it; "ok WIDTH" or what failed
 LABEL_JS = "(name => { const layer = document.querySelector('.scene-label-layer'); if (!layer) return 'no label layer';" +
     " const el = [...layer.querySelectorAll('.scene-label')].find(e => e.textContent === name); if (!el) return 'no label ' + name;" +
     " const s = getComputedStyle(el), b = el.getBoundingClientRect(), v = layer.getBoundingClientRect();" +
     " if (s.visibility === 'hidden' || s.display === 'none' || b.width === 0 || b.height === 0) return 'hidden';" +
     " if (s.fontSize !== '12px') return 'font ' + s.fontSize; if (s.backgroundColor !== 'rgba(0, 0, 0, 0)') return 'background ' + s.backgroundColor;" +
-    " if (s.pointerEvents !== 'none') return 'pointer-events ' + s.pointerEvents;" +
+    " if (s.pointerEvents !== (name==='Sabiá-1'?'auto':'none')) return 'pointer-events ' + s.pointerEvents;" +
     " const others = [...layer.querySelectorAll('.scene-label.placed')].filter(e => e !== el).map(e => e.getBoundingClientRect()); if (others.some(o => o.left < b.right && b.left < o.right && o.top < b.bottom && b.top < o.bottom)) return 'overlaps another label';" +
     " const x = v.left + v.width / 2, y = v.top + v.height / 2;" +
     " const clearance = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));" +
@@ -85,6 +85,10 @@ focus_labels() {
     expect("reach Mars at encounter date", text_has("#detail","Mars flyby"));
     click("#tour-navigation button:nth-child(3)");
     expect("reach Jupiter at encounter date", text_has("#detail","Jupiter flyby"));
+    expect("small spacecraft marker at Jupiter", "Number(document.querySelector('#render-diagnostics').dataset.objectRadius)>0 && Number(document.querySelector('#render-diagnostics').dataset.objectRadius)<0.15");
+    choose("#display-scale","real");
+    expect("metre-sized spacecraft in AU mode", "Number(document.querySelector('#render-diagnostics').dataset.objectRadius)>2e-11 && Number(document.querySelector('#render-diagnostics').dataset.objectRadius)<1e-10");
+    choose("#display-scale","graphic");
     click("#tour-navigation button:nth-child(4)");
     expect("reach Saturn at encounter date", text_has("#detail","Saturn flyby"));
     click("#tour-navigation button:nth-child(5)");

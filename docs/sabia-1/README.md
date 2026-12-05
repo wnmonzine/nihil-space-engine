@@ -1,6 +1,6 @@
 # Sabiá-1 solar sail demonstrator
 
-In Mission Control, choose **Solar System → Fleet → Sabiá-1** or click the spacecraft in the scene to focus the camera. The enlarged model shares the planets’ heliocentric coordinate system. The optional reference cruise starts at 5 AU along ecliptic +X and advances at 17 km/s. Dates before 1 January 2027 TDB show the starting position as a preview. In schematic playback, day zero represents the start of cruise. When exaggerated planet sizes overlap the probe in that view, the marker sits above them for selection. Scientific mode keeps its ecliptic coordinates.
+In Mission Control, choose **Solar System → Fleet → Sabiá-1** or click the spacecraft in the scene to focus the camera. Graphic scale uses a small schematic spacecraft marker. Real scale converts the metric glTF into AU using the same distance units as the planets. Click its label or select it in Fleet to move the camera in for inspection. The optional reference cruise starts at 5 AU along ecliptic +X and advances at 17 km/s. Dates before 1 January 2027 TDB show the starting position as a preview. In schematic playback, day zero represents the start of cruise. When exaggerated planet sizes overlap the probe in that view, the marker sits above them for selection. Scientific mode keeps its ecliptic coordinates.
 
 **Revision E · Independent sail, power and radio pointing**
 
@@ -47,7 +47,7 @@ Four triangular panels form a square with 80 m² projected area, 8.94 m sides an
 
 The planar simulation starts at 1 AU in a circular heliocentric orbit with a tangential speed of 29.785 km/s. A one-day fourth-order Runge–Kutta integrator applies solar gravity and ideal specular reflection. At solar distance r in AU and sail angle α from the outward solar radius, the acceleration along the sail normal is 2 P A cos²(α) / (m r²), with P = 4.56 µPa at 1 AU, A increasing to 80 m² during opening and a total mass assumption of 850 kg including the sail. Planetary perturbations, eclipses and attitude transients are omitted. The mass budget still needs a sail subsystem allocation.
 
-In the sailing-only comparison, at normal incidence the estimated acceleration at 1 AU is 0.858 µm/s². After 365 days the +35° case reaches 1.000700 AU and the −35° case reaches 0.999300 AU. The exaggerated spacecraft icon keeps the small sail visible. The small change in orbit is consistent with the low area-to-mass ratio of this design.
+In the sailing-only comparison, at normal incidence the estimated acceleration at 1 AU is 0.858 µm/s². After 365 days the +35° case reaches 1.000700 AU and the −35° case reaches 0.999300 AU. The fleet selector remains available even when the sail projects to less than a pixel. The small change in orbit is consistent with the low area-to-mass ratio of this design.
 
 ## Demonstration radio design and operations
 

@@ -215,9 +215,11 @@ function updateLabels(){
    candidates.push([cx-width/2+offset*(width+6),b.top-height-gap],[cx-width/2+offset*(width+6),b.bottom+gap]);
    candidates.push([b.right+gap,cy-height/2+offset*(height+6)],[b.left-width-gap,cy-height/2+offset*(height+6)]);
   }
+  // Let the focused probe label sit over a background planet, clear of the probe and UI.
+  const obstacles=view.focused && key===selected && key===sabiaKey ? [b,...occupied.slice(projected.size)] : occupied;
   for(const [left,top] of candidates){
    const rect={left,top,right:left+width,bottom:top+height};
-   if(left<4||top<4||rect.right>w-4||rect.bottom>h-4||occupied.some(other=>intersects(rect,other)))continue;
+   if(left<4||top<4||rect.right>w-4||rect.bottom>h-4||obstacles.some(other=>intersects(rect,other)))continue;
    placements.set(key,{left,top});occupied.push(rect);break;
   }
  }
@@ -259,7 +261,7 @@ function updateDiagnostics(now){
  const text=!a.ready?'Loading catalog':a.available===0?'Procedural fallback · install texture pack':a.loaded+' local maps · '+(a.failed?'decode errors: '+a.failed:'offline');
  if(status.textContent!==text)status.textContent=text;
  setData(status,{available:String(a.available),loaded:String(a.loaded),failed:String(a.failed),builds:String(geometryBuilds),lod:String(chosen?.lod??''),source:chosen?.source??'',high:a.high??'',textureBytes:String(a.bytes),gpuTextures:String(info.memory.textures),gpuGeometries:String(info.memory.geometries),drawCalls:String(info.render.calls),triangles:String(info.render.triangles),frameSamples:String(b.frames.length),meanFrameMs:String(b.mean),shaderErrors:String(view.shaderErrors),glError:String(view.glError)});
- setData(perf,{gpu:view.gpu.name,software:String(view.gpu.software),ratio:String(b.ratio),budget:String(b.level),drawFps:String(b.drawFps),cadenceFps:String(b.mean?1000/b.mean:0),draws:String(b.draws),triangles:String(info.render.triangles),calls:String(info.render.calls),variants:String(a.variants),textureLod:chosen?.textureLod??'',effects:String(chosen?.effects??0),interpolating:String(!!view.transition),spinAngle:String(chosen?.surface?.rotation.y??''),spinTarget:String(chosen?.spinTarget??''),position:JSON.stringify(objects.get(selected)?.position.toArray()??[]),nativePosition:JSON.stringify(chosen?.nativePosition?.toArray()??[])});
+ setData(perf,{gpu:view.gpu.name,software:String(view.gpu.software),ratio:String(b.ratio),budget:String(b.level),drawFps:String(b.drawFps),cadenceFps:String(b.mean?1000/b.mean:0),draws:String(b.draws),triangles:String(info.render.triangles),calls:String(info.render.calls),variants:String(a.variants),textureLod:chosen?.textureLod??'',effects:String(chosen?.effects??0),interpolating:String(!!view.transition),spinAngle:String(chosen?.surface?.rotation.y??''),spinTarget:String(chosen?.spinTarget??''),objectRadius:String(view.labels.get(selected)?.sphere.radius??''),position:JSON.stringify(objects.get(selected)?.position.toArray()??[]),nativePosition:JSON.stringify(chosen?.nativePosition?.toArray()??[])});
  if(now-(view.perfTextAt??-1e9)>=500){view.perfTextAt=now;setText(perf,(view.gpu.software?'Software · ':'GPU · ')+view.gpu.name+' | '+b.drawFps.toFixed(1)+' drawn FPS · '+(b.mean?1000/b.mean:0).toFixed(1)+' frame cadence | scale '+b.ratio.toFixed(2)+'× | '+(a.bytes/1048576).toFixed(1)+' MiB maps | '+info.render.triangles+' tris · '+info.render.calls+' calls');}
 }
 function advanceInterpolation(now){
@@ -332,6 +334,10 @@ const separationEpoch = cruiseEpoch-deploymentSeconds;
 const probeSpan = () => touring() ? deployedSpan(tourTime()-separationEpoch) : sailing() ? deployedSpan(sailElapsed()) : 1;
 const cruiseSpeed = 17;
 let probeModel;
+// Graphic units are schematic. In real scale the exported glTF uses metres.
+function probeRadius(model){
+ return realScale ? (model?.userData.radiusMetres ?? 8)/(1000*auKm) : .12;
+}
 function cruiseElapsed() {
  return scientific ? Math.max(0, orbitSeconds - cruiseEpoch) : (orbitSeconds ?? 0);
 }
@@ -371,7 +377,11 @@ function updateProbe() {
   root.add(marker);
   objects.set(sabiaKey, root);
   view.group.add(root);
-  registerLabel(root, sabia.name, 1);
+  registerLabel(root, sabia.name, probeRadius());
+  const label=view.labels.get(sabiaKey).element;
+  label.style.pointerEvents='auto';
+  label.style.cursor='pointer';
+  label.onclick=()=>select(sabiaKey,true);
   probeModel ??= new GLTFLoader().loadAsync('./sabia-1.glb').then(({scene}) => {
    scene.traverse(part => {
     if (part.isMesh && part.material.emissive) {
@@ -380,6 +390,7 @@ function updateProbe() {
     }
    });
    const bounds = new THREE.Box3().setFromObject(scene).getBoundingSphere(new THREE.Sphere());
+   scene.userData.radiusMetres=bounds.radius;
    scene.position.copy(bounds.center).multiplyScalar(-1 / bounds.radius);
    scene.scale.setScalar(1 / bounds.radius);
    return scene;
@@ -389,6 +400,10 @@ function updateProbe() {
    root.add(model);
    marker.visible = false;
    root.userData.probeModel = model;
+   const radius=probeRadius(model);
+   root.scale.setScalar(radius);
+   view.labels.get(sabiaKey).sphere.radius=radius;
+   if(view.focused && selected===sabiaKey)focus();
    root.userData.joints = Object.fromEntries(['RadioPivot','PortSolarPivot','StarboardSolarPivot'].map(name=>[name,model.getObjectByName(name)]));
    pointEquipment(root);
    root.userData.deployment = sailDeployment(model, () => { view.dirty = true; });
@@ -398,9 +413,9 @@ function updateProbe() {
    view.dirty = true;
   }).catch(() => { probeModel = null; });
  }
- // Keep the spacecraft readable at interplanetary distances, including AU display.
+ // The label provides the selection target at interplanetary distances.
  root.userData.deployment?.seek(probeSpan());
- const radius = realScale ? 0.012 : 2.6;
+ const radius = probeRadius(root.userData.probeModel);
  root.scale.setScalar(radius);
  if (touring()) {
   const state = tourState(tourTime());
@@ -524,7 +539,7 @@ function updateScene(smooth=false,oldSeconds=orbitSeconds,newSeconds=orbitSecond
  view.dirty=true;view.labelsDirty=true;
 }
 function overview(){if(!view)return;view.dirty=true;view.labelsDirty=true;view.focused=false;view.camera.near=realScale?0.000001:.1;view.camera.updateProjectionMatrix();view.controls.minDistance=realScale?0.000002:2;if(data?.orbital){const extent=Math.max(12,...[...objects.values()].map(o=>o.position.length()+5));view.controls.target.set(0,0,0);view.camera.position.set(extent*.9,extent*1.2,extent*2.7);}else{view.controls.target.set(65,0,0);view.camera.position.set(125,120,170);}view.controls.update();}
-function focus(){if(!view||!objects.has(selected))return;view.dirty=true;view.labelsDirty=true;view.focused=true;const o=objects.get(selected);view.controls.target.copy(o.position);if(realScale){const r=view.labels.get(selected).sphere.radius;view.camera.near=Math.max(1e-9,r/30);view.controls.minDistance=r*1.5;view.camera.position.copy(o.position).add(new THREE.Vector3(9,7,12).normalize().multiplyScalar(r*5));}else{view.camera.near=.1;view.controls.minDistance=2;view.camera.position.copy(o.position).add(selected===sabiaKey?new THREE.Vector3(1,5,8):new THREE.Vector3(9,7,12));}view.camera.updateProjectionMatrix();view.controls.update();}
+function focus(){if(!view||!objects.has(selected))return;view.dirty=true;view.labelsDirty=true;view.focused=true;const o=objects.get(selected);view.controls.target.copy(o.position);if(realScale||selected===sabiaKey){const r=view.labels.get(selected).sphere.radius;view.camera.near=r/30;view.controls.minDistance=r*1.5;view.camera.position.copy(o.position).add(new THREE.Vector3(9,7,12).normalize().multiplyScalar(r*5));}else{view.camera.near=.1;view.controls.minDistance=2;view.camera.position.copy(o.position).add(new THREE.Vector3(9,7,12));}view.camera.updateProjectionMatrix();view.controls.update();}
 function select(key,move=false){selected=key;if(view){view.dirty=true;view.labelsDirty=true;}renderPanels();if(move)focus();}
 function itemList(id,items,prefix){const host=$(id);host.replaceChildren();for(const item of items){const key=prefix+item.id;const b=html('button',undefined,key===selected?'active':'');b.type='button';b.setAttribute('aria-pressed',String(key===selected));const dot=html('span',undefined,'object-dot');dot.style.setProperty('--dot',prefix==='v'?'#65d8d5':'#'+(colors[item.name]||0x91a2b0).toString(16).padStart(6,'0'));b.append(dot,html('span',item.name));b.addEventListener('click',()=>select(key,true));host.append(b);}}
 // The body-pair selector survives re-renders of the same body (playback refreshes the inspector up to
@@ -595,7 +610,7 @@ function renderPanels(){if(!data)return;if(!selected)selected='b'+data.bodies[0]
   metric(host,'Solar distance',fmt(probeDistanceKm()/auKm)+' AU');
   metric(host,'Cruise speed',cruiseSpeed+' km/s');
   }
-  metric(host,'Display','Spacecraft enlarged for visibility');
+  metric(host,'Display',realScale?'Physical spacecraft dimensions':'Small schematic marker');
  }
  syncMetrics(detail,host);
  const nextMissionKey=data.summary.scenario+':'+data.summary.tick;
