@@ -81,6 +81,15 @@ function controls(){const solar=data?.summary.scenario==='solar';
 // A call while another request runs is not dropped: the latest one waits and runs right after.
 let queued=null;
 function request(...args){if(!busy)return requestNow(...args);if(queued)queued.resolve(false);return new Promise(resolve=>{queued={args,resolve};});}
+// Explorer and Pathfinder belong to the original native simulation fixture.
+function solarMissionView(world){
+ const retired=new Set(world.vehicles.filter(v=>v.name==='Explorer'||v.name==='Pathfinder').map(v=>v.id));
+ return {...world,
+  vehicles:world.vehicles.filter(v=>!retired.has(v.id)),
+  telemetry:world.telemetry.filter(t=>!retired.has(t.vehicle)),
+  missions:world.missions.filter(m=>!retired.has(m.actor)),
+  events:world.events.filter(e=>!retired.has(e.actor))};
+}
 async function requestNow(scenario,tick,seconds=orbitSeconds,science=scientific&&seconds!==null,animate=false){
  if(busy)return false;
  busy=true;controls();error('');
@@ -101,7 +110,7 @@ async function requestNow(scenario,tick,seconds=orbitSeconds,science=scientific&
   const changed=data?.summary.scenario!==scenario, modeChanged=(orbitSeconds===null)!==(seconds===null)||scientific!==science;
   const oldSeconds=orbitSeconds,oldTick=data?.summary.tick;
   const smooth=!changed&&!modeChanged&&(((animate===true||(animate==='playback'&&orbitPlaying))&&oldSeconds!==null&&seconds!==null&&seconds>oldSeconds)||(oldTick!==undefined&&tick>oldTick&&seconds===oldSeconds));
-  data=next;orbitSeconds=seconds;scientific=science;if(!science){realScale=false;$('display-scale').value='graphic';}if(changed){selected=null;vehicleAnchors.clear();}
+  data=scenario==='solar'?solarMissionView(next):next;orbitSeconds=seconds;scientific=science;if(!science){realScale=false;$('display-scale').value='graphic';}if(changed){selected=null;vehicleAnchors.clear();}
   setText($('scientific-status'),science?'JPL / TDB':'Off');setText($('orbit-epoch'),science?'J2000 · TDB':'SCHEMATIC EPOCH · NOT A DATE');
   if(science){const date=new Date(J2000_MS+seconds*1000).toISOString().slice(0,19);if(!dateEdited&&document.activeElement!==$('astro-date'))$('astro-date').value=date;setText($('science-clock'),date.replace('T',' ')+' TDB'+(liveClock?' · LIVE (approx. UTC + 69.184 s)':''));}else setText($('science-clock'),'—');
   setText($('orbit-time'),seconds===null?'Reference':science?'JD '+Number(next.orbital.jd_tdb).toFixed(5):'Day '+fmt(seconds/86400));

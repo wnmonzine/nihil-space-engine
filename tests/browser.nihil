@@ -73,7 +73,7 @@ focus_labels() {
     expect("online again", text_is("#connection", "NATIVE HTTP · ONLINE"), 20000);
     click("#orbit-reset");
     expect("reference focus fixture", text_is("#orbit-time", "Reference"));
-    expect("solar scene includes probe label", count_is(".scene-label-layer .scene-label", 13));
+    expect("solar scene includes probe label", count_is(".scene-label-layer .scene-label", 11));
     br_eval("[...document.querySelectorAll('#fleet button')].find(b => b.textContent.includes('Sabiá-1')).click()");
     expect("focus probe inside solar scene", text_is("#selected-name", "Sabiá-1"));
     expect("sail starts at one AU", text_has("#detail", "1.000000 AU"));
@@ -122,13 +122,13 @@ focus_labels() {
         click("#overview");
         br_frames();
     }
-    br_eval("[...document.querySelectorAll('#fleet button')].find(b => b.textContent.includes('Explorer'))?.click()");
+    br_eval("[...document.querySelectorAll('#fleet button')].find(b => b.textContent.includes('Sabiá-1'))?.click()");
     br_frames();
-    label_check("Explorer label", "Explorer");
+    label_check("Sabiá-1 label", "Sabiá-1");
     click("#step");
-    expect("step with Explorer selected", text_is("#tick", "0001"));
+    expect("step with Sabiá-1 selected", text_is("#tick", "0001"));
     br_frames();
-    label_check("Explorer label after a step", "Explorer");
+    label_check("Sabiá-1 label after a step", "Sabiá-1");
     click("#overview");
     choose("#scenario", "aster");
     expect("Aster has five scene labels", count_is(".scene-label-layer .scene-label", 5));
@@ -422,20 +422,21 @@ motion_and_live() {
     click("#orbit-step");
     expect("second thirty day advance keeps same direction and full turns", "document.querySelector('#orbit-time').dataset.seconds==='5184000' && Math.abs(Number(document.querySelector('#render-diagnostics').dataset.spinTarget)-window.__spin0-5184000*" + sidereal + ")<0.00001");
     expect("second rotation reaches endpoint", "(()=>{const d=document.querySelector('#render-diagnostics').dataset;return Math.abs(Number(d.spinAngle)-Number(d.spinTarget))<0.00001})()");
-    br_eval("[...document.querySelectorAll('#fleet button')].find(b=>b.textContent.includes('Explorer')).click()");
+    choose("#display-scale", "real");
+    expect("real scale retains heliocentric probe", count_is(".scene-label-layer .scene-label", 11));
+    choose("#display-scale", "graphic");
+    expect("graphic scale shows only the mission probe and celestial bodies", count_is(".scene-label-layer .scene-label", 11));
+    click("#science-now");
+    expect("now restores current date", "Math.abs(Number(document.querySelector('#orbit-time').dataset.seconds)-Math.floor((Date.now()+69184-Date.UTC(2000,0,1,12))/1000))<30 && document.querySelector('#tick').textContent==='0000'");
+    shot("scientific-current-date");
+    choose("#scenario", "aster");
+    expect("Aster fleet available", count_is("#fleet button", 2));
+    br_eval("[...document.querySelectorAll('#fleet button')].find(b=>b.textContent.includes('Surveyor')).click()");
     expect("vehicle projection available", "JSON.parse(document.querySelector('#render-diagnostics').dataset.nativePosition).length===3");
     br_eval("window.__vehicleBefore=JSON.parse(document.querySelector('#render-diagnostics').dataset.position);window.__nativeBefore=JSON.parse(document.querySelector('#render-diagnostics').dataset.nativePosition)");
     click("#step");
     expect("vehicle step updates native and rendered positions", "document.querySelector('#tick').textContent==='0001' && (()=>{const d=document.querySelector('#render-diagnostics').dataset,p=JSON.parse(d.position),n=JSON.parse(d.nativePosition);return n[0]>window.__nativeBefore[0] && Math.hypot(...p.map((v,i)=>v-window.__vehicleBefore[i]))>0.2})()");
     shot("vehicle-motion-step");
-    br_eval("window.__moved=JSON.parse(document.querySelector('#render-diagnostics').dataset.position)");
-    choose("#display-scale", "real");
-    expect("real scale retains heliocentric probe", count_is(".scene-label-layer .scene-label", 11));
-    choose("#display-scale", "graphic");
-    expect("vehicle reference survives scale switch", "(()=>{const d=document.querySelector('#render-diagnostics').dataset,p=JSON.parse(d.position);return p.length===3 && Math.hypot(...p.map((v,i)=>v-window.__moved[i]))<0.01})()");
-    click("#science-now");
-    expect("now restores current date", "Math.abs(Number(document.querySelector('#orbit-time').dataset.seconds)-Math.floor((Date.now()+69184-Date.UTC(2000,0,1,12))/1000))<30 && document.querySelector('#tick').textContent==='0001'");
-    shot("scientific-current-date");
 }
 
 shot(name = "") {
@@ -462,19 +463,19 @@ main() {
     expect("WebGL canvas visible", "(() => { const c = document.querySelector('#viewport canvas'); return !!c && c.offsetWidth > 0 && c.offsetHeight > 0; })()");
     expect("no rendering error", "document.querySelector('#render-error').hidden");
 
-    h_check(br_eval("(() => { const b = [...document.querySelectorAll('#fleet button')].find(b => b.textContent.includes('Explorer')); if (!b) return false; b.click(); return true; })()") == "true", "select Explorer", "");
-    expect("inspector shows Explorer", text_is("#selected-name", "Explorer"));
-    expect("full energy at tick 0", text_has("#detail", "100 / 100 J"));
+    h_check(br_eval("(() => { const b = [...document.querySelectorAll('#fleet button')].find(b => b.textContent.includes('Sabiá-1')); if (!b) return false; b.click(); return true; })()") == "true", "select Sabiá-1", "");
+    expect("inspector shows Sabiá-1", text_is("#selected-name", "Sabiá-1"));
+    expect("only the mission probe is listed", count_is("#fleet button", 1));
     click("#overview");
     click("#focus");
     click("#step");
     expect("step to tick 1", text_is("#tick", "0001"));
-    expect("energy after one tick", text_has("#detail", "90 / 100 J"));
+    expect("probe stays selected after a tick", text_is("#selected-name", "Sabiá-1"));
     br_eval("(() => { const h = document.querySelector('#horizon'); h.value = '4'; h.dispatchEvent(new Event('input', {bubbles: true})); })()");
     click("#jump");
     expect("jump to tick 4", text_is("#tick", "0004"));
-    expect("eight events", count_is("#events tr", 8));
-    expect("two missions complete", count_is("#missions .complete", 2));
+    expect("no early vehicle events", count_is("#events tr", 0));
+    expect("no early vehicle missions", count_is("#missions .mission", 0));
     click("#overview");
     shot("solar-mission-control");
     click("#focus");
