@@ -54,13 +54,35 @@ def tube(name, a, b, radius, mat, vertices=24):
     obj.rotation_euler=direction.to_track_quat('Z','Y').to_euler()
     return finish(obj,name,mat,min(radius*.2,.012))
 
+def pointing_joint(name, x, y, height):
+    tube(name + ' pedestal',(x,y,.64),(x,y,height),.045,bare)
+    bpy.ops.object.empty_add(type='PLAIN_AXES', location=(x,y,height))
+    pivot = bpy.context.object
+    pivot.name = name
+    return pivot
+
 def radio_panel():
-    # Passive fixed broadside X-band aperture. Grooves show module boundaries.
-    box('X-band planar array mount',(0,0,.666),(.42,.42,.032),bare,.004)
+    pivot = pointing_joint('RadioPivot',0,0,1.12)
+    mount = box('X-band planar array mount',(0,0,0),(.42,.42,.032),bare,.004)
+    mount.parent = pivot
     for row in range(4):
         for col in range(4):
-            box('X-band aperture tile',((col-1.5)*.10,(row-1.5)*.10,.688),
-                (.099,.099,.012),gold,.001)
+            tile = box('X-band aperture tile',((col-1.5)*.10,(row-1.5)*.10,.022),
+                       (.099,.099,.012),gold,.001)
+            tile.parent = pivot
+
+def solar_arrays():
+    cells = material('Photovoltaic cells', (.025,.085,.34), .32)
+    for side, name in [(-1,'PortSolarPivot'),(1,'StarboardSolarPivot')]:
+        tube('Solar array outrigger',(0,side*.7,.57),(0,side*2.18,.64),.045,bare)
+        pivot = pointing_joint(name,0,side*2.18,1.34)
+        backing = box('PV frame',(0,0,0),(1.04,.64,.034),bare,.009)
+        backing.parent = pivot
+        for row in range(3):
+            for col in range(5):
+                cell = box('PV cell',((col-2)*.201,(row-1)*.201,.023),
+                           (.20,.20,.012),cells,.001)
+                cell.parent = pivot
 
 box('Aluminum bus with insulated side faces',(0,0,0),(1.8,1.6,1.3),gold)
 for z in (-.60,.60):
@@ -76,6 +98,7 @@ for x,y,z in [(.72,-.69,-.38),(.72,.69,-.38),(-.72,-.69,-.38),(-.72,.69,-.38)]:
     tube('Illustrative attitude thruster',(x,y,z),(x*1.31,y*1.35,z-.10),.043,bare)
 tube('Launch adapter interface',(0,0,-.85),(0,0,-.65),.57,bare,64)
 radio_panel()
+solar_arrays()
 
 for x,y in [(-2.70,0),(-1.65,1.65),(-1.65,-1.65)]:
     y0=max(-.66,min(.66,y))
@@ -196,6 +219,7 @@ for obj in bpy.context.scene.objects:
     for prefix, system in [
         (('Sail',), 'sail'),
         (('Fluxgate', 'Magnetometer', 'Plasma'), 'instruments'),
+        (('PV',), 'photovoltaics'),
         (('Antenna', 'Reflector', 'X-band'), 'antenna'),
         (('MMRTG', 'RTG'), 'generators'),
     ]:

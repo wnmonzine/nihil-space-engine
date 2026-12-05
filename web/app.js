@@ -1,5 +1,5 @@
 import {sailDeployment} from './sail-deployment.js';
-import {auKm,contactStart,radioCycle,sailOrbit,deployedSpan,deploymentSeconds} from './solar-sail.js';
+import {auKm,contactStart,radioCycle,referenceEarth,sailOrbit,deployedSpan,deploymentSeconds} from './solar-sail.js';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -322,7 +322,7 @@ const cruiseEpoch = 852033600; // 2027-01-01 00:00 TDB, seconds from J2000
 const sailing = () => $('probe-flight').value === 'sail';
 const sailEpoch = demo?.epoch ?? cruiseEpoch;
 const contactsEnabled = () => $('sail-operations').value === 'scheduled';
-const newSailState = () => sailOrbit(Number($('sail-angle').value),sailEpoch,contactsEnabled());
+const newSailState = () => sailOrbit(Number($('sail-angle').value));
 let sailState = newSailState();
 const sailElapsed = () => scientific ? Math.max(0,orbitSeconds-sailEpoch) : orbitSeconds ?? 0;
 const cruiseSpeed = 17;
@@ -332,6 +332,30 @@ function cruiseElapsed() {
 }
 function probeDistanceKm() {
  return 5 * auKm + cruiseSpeed * cruiseElapsed();
+}
+// Work in physical coordinates before the graphic view compresses distances.
+function pointingState(state) {
+ const elapsed = sailElapsed();
+ const position = new THREE.Vector3(state.x,0,-state.y);
+ const earth = data.orbital?.states.find(body=>body.id===103);
+ const toEarth = vec(earth || referenceEarth(sailEpoch+elapsed)).sub(position);
+ const range = toEarth.length();
+ const preview = scientific && orbitSeconds<sailEpoch;
+ const cycle = radioCycle(elapsed,contactsEnabled());
+ return {sun:position.negate().normalize(), earth:toEarth.normalize(), range,
+  tracking:cycle.contact && !preview && range>0, preview, cycle};
+}
+function pointEquipment(root) {
+ const joints = root.userData.joints;
+ if (!joints) return;
+ const state = root.userData.pointing;
+ const inverse = root.quaternion.clone().invert();
+ const up = new THREE.Vector3(0,1,0);
+ for (const [name,joint] of Object.entries(joints)) {
+  const direction = name==='RadioPivot' ? (state?.tracking && state.earth) : state?.sun;
+  if (direction) joint.quaternion.setFromUnitVectors(up,direction.clone().applyQuaternion(inverse));
+  else joint.quaternion.identity();
+ }
 }
 function updateProbe() {
  let root = objects.get(sabiaKey);
@@ -360,6 +384,8 @@ function updateProbe() {
    root.add(model);
    marker.visible = false;
    root.userData.probeModel = model;
+   root.userData.joints = Object.fromEntries(['RadioPivot','PortSolarPivot','StarboardSolarPivot'].map(name=>[name,model.getObjectByName(name)]));
+   pointEquipment(root);
    root.userData.deployment = sailDeployment(model, () => { view.dirty = true; });
    root.userData.deployment.seek(sailing() ? deployedSpan(sailElapsed()) : 1);
    if (demo && root.userData.playOnLoad && sailing()) root.userData.deployment.play();
@@ -374,11 +400,14 @@ function updateProbe() {
  if (sailing()) {
   const state = sailState(sailElapsed());
   root.position.copy(scaled(new THREE.Vector3(state.x, 0, -state.y)));
-  root.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(state.normalX,0,-state.normalY));
+  root.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-state.normalX,0,state.normalY));
+  root.userData.pointing = pointingState(state);
  } else {
+  root.userData.pointing = null;
   root.position.copy(scaled(new THREE.Vector3(probeDistanceKm(), 0, 0)));
   root.quaternion.identity();
  }
+ pointEquipment(root);
  // In the schematic lineup the inflated Jupiter can cover the probe at 5 AU.
  // Lift only the graphic marker above overlapping bodies in that view.
  if (!scientific) {
@@ -432,7 +461,7 @@ function updateScene(smooth=false,oldSeconds=orbitSeconds,newSeconds=orbitSecond
   live.add(sabiaKey);
   if(sailing()){
    const week = Math.floor(sailElapsed() / 604800);
-   const pathKey = [week,realScale,$('sail-angle').value,contactsEnabled()].join('/');
+   const pathKey = [week,realScale,$('sail-angle').value].join('/');
    if(view.paths.get(sabiaKey)?.userData.sample !== pathKey){
     const points = Array.from({length:53}, (_,i) => {
      const state = sailState((week+i)*604800);
@@ -490,17 +519,21 @@ function renderPanels(){if(!data)return;if(!selected)selected='b'+data.bodies[0]
   if (sailing()) {
    const state = sailState(sailElapsed());
    metric(host,'Trajectory',scientific && orbitSeconds < sailEpoch ? 'Solar sail · deployment preview' : 'Solar sail · heliocentric');
-   const cycle = radioCycle(sailElapsed());
-   const beforeLaunch = scientific && orbitSeconds < sailEpoch;
-   $('sail-contact').hidden = !!demo || !contactsEnabled();
-   $('sail-contact').disabled = nextContactEpoch() > SCI_MAX;
-   metric(host,'Radio antenna','0.40 × 0.40 m · fixed X-band panel');
-   if (contactsEnabled() && !beforeLaunch) {
-    metric(host,'Attitude',cycle.contact?'Earth pointing':'Sail steering');
+   const pointing = pointingState(state);
+   const {cycle,range} = pointing;
+   $('sail-contact').hidden = !contactsEnabled();
+   const nextPass = nextContactEpoch();
+   $('sail-contact').disabled = nextPass > SCI_MAX || (!!demo && !Object.hasOwn(demo.orbits,String(nextPass)));
+   metric(host,'Sail steering',$('sail-angle').value+'° from solar radial');
+   metric(host,'Solar arrays','Sun tracking · 1.20 m²');
+   metric(host,'Ideal photovoltaic output',Math.round(1361 * 1.2 * .30 * (auKm/state.r)**2)+' W');
+   metric(host,'X-band antenna',pointing.tracking?'Earth pointing · contact open':'Parked · radio idle');
+   if (!pointing.preview) {
+    metric(host,'Science downlink',cycle.contact ? (cycle.queued?'Sending stored data':'Buffer empty') : 'Collecting data onboard');
     metric(host,'Onboard buffer',fmt(cycle.queued)+' bytes');
     metric(host,'Transmitted',fmt(cycle.sent)+' bytes');
-    metric(host,'Earth range (circular model)',fmt(state.range/auKm)+' AU');
-    metric(host,'One-way light time',fmt(state.range/299792.458)+' s');
+    metric(host,'Earth range',fmt(range/auKm)+' AU');
+    metric(host,'One-way light time',fmt(range/299792.458)+' s');
    }
    const span = deployedSpan(sailElapsed());
    metric(host,'Sail opening',Math.min(sailElapsed(),deploymentSeconds)+' / '+deploymentSeconds+' s');
@@ -538,7 +571,8 @@ function redrawProbe() {
  renderPanels();
 }
 $('probe-flight').onchange = redrawProbe;
-$('sail-angle').onchange = $('sail-operations').onchange = () => {
+$('sail-operations').onchange = redrawProbe;
+$('sail-angle').onchange = () => {
  sailState = newSailState();
  redrawProbe();
 };

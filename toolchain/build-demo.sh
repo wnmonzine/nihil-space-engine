@@ -44,7 +44,11 @@ request() {
   done
   printf '},"orbits":{'
   first=1
-  for seconds in 0 "$epoch" "$((epoch+86400))" "$((epoch+2*86400))" "$((epoch+3*86400))" "$((epoch+4*86400))" "$((epoch+5*86400))" "$((epoch+6*86400))" "$((epoch+7*86400))"; do
+  samples=(0 "$epoch")
+  for day in {0..6}; do
+    samples+=("$((epoch+day*86400+23*3600))" "$((epoch+(day+1)*86400))")
+  done
+  for seconds in "${samples[@]}"; do
     [[ "$first" == 1 ]] || printf ','
     first=0
     printf '"%s":' "$seconds"
@@ -67,4 +71,4 @@ while read -r digest name; do cp "web/textures/$name" "$out/textures/$name"; don
 cp web/textures/ATTRIBUTION.md web/textures/SHA256SUMS "$out/textures/"
 curl -fsS "$base/textures/manifest.json" > "$out/textures/manifest.json"
 touch "$out/.nojekyll"
-echo "Static demo ready: $out (native epoch $epoch, ticks 0–4, 9 scientific samples)"
+echo "Static demo ready: $out (native epoch $epoch, ticks 0–4, ${#samples[@]} scientific samples)"

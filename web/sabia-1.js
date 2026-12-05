@@ -221,6 +221,10 @@ function inspectEquipment() {
   const visibleMode = perspective.value === 'earth' ? snapshot?.power?.earth_confirmed : snapshot?.power?.onboard;
   canvas.dataset.reduced = String(visibleMode === 'safe' && ['instruments','generators'].includes(equipment.value));
   canvas.dispatchEvent(new Event('equipmentstate'));
+  if (equipment.value === 'photovoltaics') {
+    output.textContent = 'Two Sun-tracking wings · 1.20 m² active area. Mission Control shows their ideal electrical output during the solar sail flight.';
+    return;
+  }
   if (equipment.value === 'sail') {
     output.textContent = '80 m² projected area · four composite booms. Select Sabiá-1 in Mission Control to change the sail angle.';
     return;

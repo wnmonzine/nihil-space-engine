@@ -18,7 +18,7 @@
           <h1>Sabiá-1</h1>
           <p>Fly the solar sail near 1 AU and return stored science during a daily Earth-pointing pass.</p>
         </div>
-        <img src="./sabia-1-concept.png" alt="Deployed Sabiá-1 with its fixed radio panel, three power units and magnetometer boom">
+        <img src="./sabia-1-concept.png" alt="Deployed Sabiá-1 with its articulated radio and solar panels, three power units and magnetometer boom">
       </div>
     </header>
 
@@ -35,13 +35,13 @@
     </section>
     <section class="panel model-panel" aria-labelledby="model-title">
       <h2 id="model-title">Spacecraft inspector</h2>
-      <p>Four triangular film panels form an 80 m² solar sail behind the spacecraft. A fixed 40 cm square X-band antenna sits on the upper deck. The spacecraft turns toward Earth to send its stored data. The telescope on the side has a separate optical aperture.</p>
+      <p>Four triangular film panels form an 80 m² solar sail behind the spacecraft. Two photovoltaic wings track the Sun. A separate 40 cm square X-band antenna turns toward Earth during contact while the sail keeps its steering angle. The telescope on the side has a separate optical aperture.</p>
       <div id="model-stage"><canvas id="spacecraft" aria-label="Rotatable deployed spacecraft model"></canvas><span id="model-status" role="status">Loading spacecraft…</span></div>
       <div class="deployment-controls">
         <button type="button" id="deploy-replay" disabled>Replay sail deployment</button>
         <label>Deployment <input id="deploy-position" type="range" min="0" max="100" value="100" disabled> <output id="deploy-percent" for="deploy-position">100%</output></label>
       </div>
-      <label>Equipment <select id="equipment"><option value="instruments">Science instruments</option><option value="sail">Solar sail</option><option value="antenna">Radio antenna</option><option value="generators">Generator assembly</option></select></label>
+      <label>Equipment <select id="equipment"><option value="instruments">Science instruments</option><option value="sail">Solar sail</option><option value="photovoltaics">Solar power arrays</option><option value="antenna">Radio antenna</option><option value="generators">Generator assembly</option></select></label>
       <label>Telemetry <select id="perspective"><option value="onboard">Onboard</option><option value="earth">Confirmed on Earth</option></select></label>
       <p id="equipment-state" aria-live="polite"></p>
     </section>
