@@ -1,3 +1,4 @@
+import {sailDeployment} from './sail-deployment.js';
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
@@ -66,6 +67,18 @@ canvas.addEventListener('pointerup', event => {
     equipment.dispatchEvent(new Event('change'));
   }
 });
+const slider = document.querySelector('#deploy-position');
+const replay = document.querySelector('#deploy-replay');
+const percent = document.querySelector('#deploy-percent');
+const deployment = sailDeployment(spacecraft, progress => {
+  const value = Math.round(progress * 100);
+  slider.value = value;
+  percent.value = value + '%';
+  render();
+});
+slider.disabled = replay.disabled = false;
+slider.oninput = () => deployment.seek(slider.valueAsNumber / 100);
+replay.onclick = () => deployment.play();
 resize();
 highlight();
 document.querySelector('#model-status').hidden = true;

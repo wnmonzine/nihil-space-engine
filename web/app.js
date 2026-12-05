@@ -1,3 +1,4 @@
+import {sailDeployment} from './sail-deployment.js';
 import {auKm,contactStart,radioCycle,sailOrbit} from './solar-sail.js';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
@@ -191,7 +192,7 @@ function updateLabels(){
 }
 function planetTexture(b){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const c=canvas.getContext('2d');const base=new THREE.Color(colors[b.name]||0x91a2b0);c.fillStyle=base.getStyle();c.fillRect(0,0,256,128);let seed=b.id;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};if(b.family==='gas_giant'||b.family==='ice_giant'){for(let y=0;y<128;y+=4){c.fillStyle=rand()>.5?'#ffffff':'#473c32';c.globalAlpha=.04+rand()*.18;c.fillRect(0,y,256,4);}}else{for(let i=0;i<240;i++){c.fillStyle=(b.name==='Earth'||b.name==='Nysa')?'#5d9164':rand()>.5?'#ffffff':'#302c2a';c.globalAlpha=.08+rand()*.24;c.beginPath();c.ellipse(rand()*256,rand()*128,2+rand()*13,1+rand()*6,rand()*6.28,0,Math.PI*2);c.fill();}}c.globalAlpha=1;const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;return t;}
 let geometryBuilds=0;
-function disposeRoot(root){if(root.userData.probeModel)root.remove(root.userData.probeModel);root.traverse(o=>{if(o.geometry&&!isSharedGeometry(o.geometry))o.geometry.dispose();if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.dispose();}});root.userData.fallback?.dispose();view.group.remove(root);}
+function disposeRoot(root){if(root.userData.probeModel){root.userData.deployment.seek(1);root.remove(root.userData.probeModel);}root.traverse(o=>{if(o.geometry&&!isSharedGeometry(o.geometry))o.geometry.dispose();if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.dispose();}});root.userData.fallback?.dispose();view.group.remove(root);}
 function disposeGroup(){releaseHigh();for(const root of objects.values())disposeRoot(root);for(const line of view.paths.values())disposeRoot(line);view.paths.clear();objects.clear();view.labels.clear();view.labelLayer.replaceChildren();}
 function setPath(key,points){
  let line=view.paths.get(key);
@@ -320,6 +321,8 @@ function updateProbe() {
    root.add(model);
    marker.visible = false;
    root.userData.probeModel = model;
+   root.userData.deployment = sailDeployment(model, () => { view.dirty = true; });
+   if (root.userData.playOnLoad && sailing()) root.userData.deployment.play();
    root.userData.source = 'Sabiá-1 · deployed glTF';
    view.dirty = true;
   }).catch(() => { probeModel = null; });
@@ -505,10 +508,15 @@ $('sail-contact').onclick = () => {
  dateEdited = false;
  request('solar',data.summary.tick,nextContactEpoch(),true);
 };
-$('sail-start').onclick = () => {
+$('sail-start').onclick = async () => {
  setOrbitPlaying(false);
  dateEdited = false;
- request('solar',data.summary.tick,sailEpoch,true);
+ const ok = await request('solar',data.summary.tick,sailEpoch,true);
+ const probe = objects.get(sabiaKey);
+ if (!ok || !probe || !sailing() || selected !== sabiaKey) return;
+ focus();
+ if (probe.userData.deployment) probe.userData.deployment.play();
+ else probe.userData.playOnLoad = true;
 };
 $('sabia-link').hidden=Boolean(demo);
 initAssets();

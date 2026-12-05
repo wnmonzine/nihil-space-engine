@@ -122,13 +122,30 @@ film = material('Aluminized sail film', (.62,.69,.74), .65, .29)
 tube('Sail hub support',(0,0,-.85),hub,.13,bare)
 for index, corner in enumerate(corners):
     other = corners[(index+1) % 4]
-    # Shallow facets convey membrane billow while preserving projected area.
-    center = ((corner[0]+other[0])/3, (corner[1]+other[1])/3, sail_z-.09)
+    # Radial strips keep the membrane edges on the two extending booms.
+    vertices, faces = [hub], []
+    strips = 12
+    for row in range(1, strips + 1):
+        t = row / strips
+        for u in (0, .5, 1):
+            x = t*((1-u)*corner[0] + u*other[0])
+            y = t*((1-u)*corner[1] + u*other[1])
+            sag = .09 * math.sin(math.pi*t) if u == .5 else 0
+            vertices.append((x, y, sail_z - sag))
+        base = 1 + 3*(row-1)
+        for col in (0, 1):
+            edge = base + col
+            faces.append((0,edge,edge+1) if row == 1 else
+                         (edge-3,edge,edge+1,edge-2))
     mesh = bpy.data.meshes.new('Triangular membrane')
-    mesh.from_pydata([hub,corner,other,center], [], [(0,1,3),(1,2,3),(2,0,3)])
+    mesh.from_pydata(vertices, [], faces)
     panel = bpy.data.objects.new('Sail membrane quadrant',mesh)
     bpy.context.collection.objects.link(panel)
     finish(panel,panel.name,film)
+    panel.shape_key_add(name='Deployed')
+    folded = panel.shape_key_add(name='Pleats')
+    for row in range(1, strips + 1, 2):
+        folded.data[2 + 3*(row-1)].co.z -= .18
     tube('Sail composite boom',hub,corner,.025,black)
 
 scene=bpy.context.scene

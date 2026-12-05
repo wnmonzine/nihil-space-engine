@@ -12,7 +12,9 @@ The primary mission is to demonstrate solar sailing near 1 AU and return enginee
 
 ## Solar sail in the Solar System
 
-Select **Fleet → Sabiá-1 → Solar sail · 1 AU**, then **Go to sail deployment**. Use the orbital rate and **Advance** or **Orbit play**. Changing the sail angle recomputes the flight from deployment with that steering angle between radio passes. The turquoise curve samples the next 52 weeks from the start of the current mission week. Scientific mode uses 1 January 2027 TDB as deployment, schematic time uses day zero, and the static demo uses its first dated snapshot. The separate 5 AU cruise provides the 17 km/s comparison and still drives the communications experiments.
+[Watch the sail deployment in the 3D inspector](sail-deployment.gif)
+
+Select **Fleet → Sabiá-1 → Solar sail · 1 AU**, then **Play sail deployment**. The six-second deployment illustration extends four booms and unfolds the membranes. On the communications page, the spacecraft inspector offers replay and a manual deployment slider. The flight calculation uses the deployed area from mission time zero. Use the orbital rate and **Advance** or **Orbit play**. Changing the sail angle recomputes the flight from deployment with that steering angle between radio passes. The turquoise curve samples the next 52 weeks from the start of the current mission week. Scientific mode uses 1 January 2027 TDB as deployment, schematic time uses day zero, and the static demo uses its first dated snapshot. The separate 5 AU cruise provides the 17 km/s comparison and still drives the communications experiments.
 
 Four triangular panels form a square with 80 m² projected area, 8.94 m sides and 6.32 m center-to-corner booms. The sail is mounted behind the bus. NASA’s ACS3 demonstrated deploying a sail of this area in Earth orbit. Sabiá-1 uses a different spacecraft and deployment environment. Packaging, attitude authority, thermal clearance and radio pointing during sailing require further design. [NASA ACS3 mission](https://www.nasa.gov/mission/acs3/)
 

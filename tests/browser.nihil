@@ -522,6 +522,12 @@ sabia_browser() {
     expect("Sabiá-1 available from the native page", "!document.querySelector('#sabia-link').hidden");
     click("#sabia-link");
     expect("Sabiá-1 concept image loaded", "document.querySelector('.hero img')?.naturalWidth > 0");
+    expect("deployment controls ready", "!document.querySelector('#deploy-replay').disabled");
+    click("#deploy-replay");
+    expect("deployment advances through intermediate poses", "Number(document.querySelector('#deploy-position').value)>0 && Number(document.querySelector('#deploy-position').value)<100");
+    expect("deployment reaches full span", text_is("#deploy-percent","100%"), 15000);
+    br_eval("const slider=document.querySelector('#deploy-position');slider.value=42;slider.dispatchEvent(new Event('input'))");
+    expect("deployment can be inspected at a fixed pose", text_is("#deploy-percent","42%"));
     choose("#scenario", "missed_contact");
     click("#send");
     expect("Sabiá-1 command sent", count_is("#events .reached", 1));

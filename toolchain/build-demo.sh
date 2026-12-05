@@ -54,7 +54,7 @@ request() {
 } > "$out/demo-data.js"
 # Asset paths are relative to the Pages project subdirectory.
 sed 's|<script type="module" src="./app.js">|<script src="./demo-data.js"></script><script type="module" src="./app.js">|' web/index.html > "$out/index.html"
-cp web/sabia-1.glb web/style.css web/app.js web/realistic.js web/render-budget.js web/solar-sail.js "$out/"
+cp web/sabia-1.glb web/style.css web/app.js web/realistic.js web/render-budget.js web/solar-sail.js web/sail-deployment.js "$out/"
 cp web/vendor/three/three.module.js web/vendor/three/OrbitControls.js "$out/vendor/"
 cp -R web/vendor/three "$out/vendor/"
 cp -R web/vendor/three/loaders web/vendor/three/utils "$out/vendor/"

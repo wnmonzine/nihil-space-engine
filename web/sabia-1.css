@@ -63,3 +63,6 @@ dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 #received-photo { margin: 1rem 0; }
 #received-photo img { display: block; width: 100%; height: auto; }
+
+.deployment-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.deployment-controls output { min-width: 4ch; font-variant-numeric: tabular-nums; }
