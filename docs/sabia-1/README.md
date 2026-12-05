@@ -1,36 +1,56 @@
-# Sabiá-1 interstellar probe
+# Sabiá-1 solar sail demonstrator
 
 In Mission Control, choose **Solar System → Fleet → Sabiá-1** or click the spacecraft in the scene to focus the camera. The enlarged model shares the planets’ heliocentric coordinate system. The optional reference cruise starts at 5 AU along ecliptic +X and advances at 17 km/s. Dates before 1 January 2027 TDB show the starting position as a preview. In schematic playback, day zero represents the start of cruise. When exaggerated planet sizes overlap the probe in that view, the marker sits above them for selection. Scientific mode keeps its ecliptic coordinates.
 
-**Revision C · Solar sail experiment**
+**Revision D · Earth-pointing radio passes**
 
-Sabiá-1 is a concept for a robotic mission to measure the outer heliosphere, cross the heliopause if its trajectory and lifetime permit, and sample the nearby interstellar environment. **170 AU is the distance used to size the communications reference case.** The minimum scientific return and the exit direction still require a mission trade study.
+The primary mission is to demonstrate solar sailing near 1 AU and return engineering and science data to Earth. The simulator retains the earlier outer-heliosphere cruise and its 170 AU radio experiment as separate reference scenarios.
 
-[![Sabiá-1 deployed concept with reflector, three power units, optical terminal and magnetometer boom](sabia-1-concept.png)](sabia-1-concept.png)
+[![Sabiá-1 deployed concept with a solar sail and a fixed X-band panel, three power units, optical terminal and magnetometer boom](sabia-1-concept.png)](sabia-1-concept.png)
 
 [Open the Revision B drawing of the bus, reflector and instruments](sabia-1-layout.svg)
 
 ## Solar sail in the Solar System
 
-Select **Fleet → Sabiá-1 → Solar sail · 1 AU**, then **Go to sail deployment**. Use the orbital rate and **Advance** or **Orbit play**. Changing the sail angle recomputes the flight from deployment at that constant angle. The turquoise curve samples the next 52 weeks from the start of the current mission week. Scientific mode uses 1 January 2027 TDB as deployment, schematic time uses day zero, and the static demo uses its first dated snapshot. The separate 5 AU cruise provides the 17 km/s comparison and still drives the communications experiments.
+Select **Fleet → Sabiá-1 → Solar sail · 1 AU**, then **Go to sail deployment**. Use the orbital rate and **Advance** or **Orbit play**. Changing the sail angle recomputes the flight from deployment with that steering angle between radio passes. The turquoise curve samples the next 52 weeks from the start of the current mission week. Scientific mode uses 1 January 2027 TDB as deployment, schematic time uses day zero, and the static demo uses its first dated snapshot. The separate 5 AU cruise provides the 17 km/s comparison and still drives the communications experiments.
 
 Four triangular panels form a square with 80 m² projected area, 8.94 m sides and 6.32 m center-to-corner booms. The sail is mounted behind the bus. NASA’s ACS3 demonstrated deploying a sail of this area in Earth orbit. Sabiá-1 uses a different spacecraft and deployment environment. Packaging, attitude authority, thermal clearance and radio pointing during sailing require further design. [NASA ACS3 mission](https://www.nasa.gov/mission/acs3/)
 
 The planar simulation starts at 1 AU in a circular heliocentric orbit with a tangential speed of 29.785 km/s. A one-day fourth-order Runge–Kutta integrator applies solar gravity and ideal specular reflection. At solar distance r in AU and sail angle α from the outward solar radius, the acceleration along the sail normal is 2 P A cos²(α) / (m r²), with P = 4.56 µPa at 1 AU, A = 80 m² and a total mass assumption of 850 kg including the sail. Planetary perturbations, eclipses, finite deployment time and attitude transients are omitted. The mass budget still needs a sail subsystem allocation.
 
-At normal incidence the estimated acceleration at 1 AU is 0.858 µm/s². After 365 days the +35° case reaches 1.000700 AU and the −35° case reaches 0.999300 AU. The exaggerated spacecraft icon keeps the small sail visible. The small change in orbit is consistent with the low area-to-mass ratio of this design.
+In the sailing-only comparison, at normal incidence the estimated acceleration at 1 AU is 0.858 µm/s². After 365 days the +35° case reaches 1.000700 AU and the −35° case reaches 0.999300 AU. The exaggerated spacecraft icon keeps the small sail visible. The small change in orbit is consistent with the low area-to-mass ratio of this design.
+
+## Demonstration radio design and operations
+
+The fixed broadside array occupies 0.40 × 0.40 m on the forward deck. Four-by-four tile outlines represent mechanical modules only. The antenna boresight and sail normal share an axis, so the spacecraft changes attitude for contact. The 170 AU exercise uses the Revision B reflector assumptions.
+
+| Downlink sizing assumption | Value |
+|---|---|
+| Frequency, RF output, net science rate | 8.4 GHz, 10 W RF, 1,024 bit/s |
+| Earth–spacecraft design range | 2 AU, free-space loss 280.45 dB |
+| Aperture efficiency and gain | 55%, 29.39 dBi |
+| Ground station | Assumed 34 m class, G/T 52 dB/K |
+| Combined RF, pointing and propagation losses | 3 dB |
+| Received energy per information bit / noise density | 6.43 dB |
+| Assumed required value and resulting margin | 3 dB, **3.43 dB margin** |
+
+Gain uses 4π times effective aperture divided by wavelength squared. The budget uses the ground G/T and Boltzmann constant to convert received carrier to noise density, then divides by information rate. Coding, interference, Sun avoidance, uplink acquisition and actual ground coverage require verification.
+
+**Daily Earth contact** collects 4 bytes/s for 23 hours, buffers 331,200 bytes, and reserves the last hour for Earth pointing. At 128 payload bytes/s the buffer empties after 43 min 7.5 s. The remainder of the pass holds Earth pointing until sailing resumes. The simulator shows transmitted bytes at the spacecraft, onboard backlog, Earth range and one-way propagation delay. **Go to next contact** advances the native simulator to the next pass. The static demo exposes daily snapshots.
+
+Each integration step splits at the contact boundaries. During a pass the fixed panel tracks a circular ecliptic Earth approximation; light pressure continues to act at the resulting incidence on the ideal two-sided sail. Earth starts at mean longitude 100.46° at J2000. The planet renderer uses its separate astronomical model. The daily schedule assumes instantaneous slews, a clear line of sight and available ground coverage. Choose **Sailing only** to reproduce the constant-angle experiment.
 
 ## Revision B design references
 
-The NASA-funded Interstellar Probe concept study led by Johns Hopkins APL examined how a spacecraft could investigate the outer heliosphere over several decades. Sabiá-1 adopts that science question and uses a synthetic trajectory for the simulator. Its hardware layout and dimensions are independent design choices. [Interstellar Probe study, Johns Hopkins APL](https://interstellarprobe.jhuapl.edu/)
+The NASA-funded Interstellar Probe concept study led by Johns Hopkins APL examined how a spacecraft could investigate the outer heliosphere over several decades. The earlier deep-space reference scenario adopts that science question and uses a synthetic trajectory. Its hardware layout and dimensions are independent design choices. [Interstellar Probe study, Johns Hopkins APL](https://interstellarprobe.jhuapl.edu/)
 
-The 3 m radio reflector now has twelve mesh sectors and radial ribs. A deployable reflector could reduce launch volume. RainCube flew a smaller deployable antenna in Ka-band. Applying that principle to this X-band design requires a deployment test, surface-error budget and thermal analysis. [NASA/JPL RainCube](https://www.jpl.nasa.gov/missions/raincube/)
+Revision B used a 3 m radio reflector with twelve mesh sectors and radial ribs. A deployable reflector could reduce launch volume. RainCube flew a smaller deployable antenna in Ka-band. Applying that principle to this X-band design requires a deployment test, surface-error budget and thermal analysis. [NASA/JPL RainCube](https://www.jpl.nasa.gov/missions/raincube/)
 
 A separate optical terminal has a recessed 0.22 m aperture and a stray-light baffle. NASA’s Deep Space Optical Communications experiment on Psyche provides the technology reference for an early-cruise test. The simulated 170 AU link still uses radio. Optical pointing accuracy, stray light rejection and link performance remain open. [NASA/JPL DSOC](https://www.jpl.nasa.gov/missions/deep-space-optical-communications-dsoc/)
 
 Regenerate the metric model, illustration and downlink image from the repository root with `blender -b -P toolchain/model-sabia.py`.
 
-## Communications prototype
+## Deep-space reference communications prototype
 
 From the repository root, activate the pinned Nihil 4.21.0 compiler and start the visual server:
 
@@ -68,15 +88,15 @@ A production ephemeris should record the epoch, central body, frame, position an
 
 ## Physical layout
 
-Axes are body-fixed. **+Z** is the primary dish boresight, **+X** extends along the magnetometer boom, and the origin is the center of the bus. Dimensions describe the concept model in meters.
+Axes are body-fixed. **+Z** is the fixed radio panel boresight, **+X** extends along the magnetometer boom, and the origin is the center of the bus. Dimensions describe the concept model in meters.
 
-| Interface | Revision B geometry | Open flight work |
+| Interface | Revision D geometry | Open flight work |
 |---|---|---|
 | Main bus | **1.80 × 1.60 × 1.30 m** along X, Y and Z. Two structural decks support avionics, thermal surfaces, propulsion and instrument mounts. | Structural and thermal analysis, internal arrangement and harness routing. |
-| High-gain reflector | **3.00 m diameter**. Dish vertex at Z = 0.80 m, rim at Z = 1.35 m. | RF surface accuracy, feed design and pointing tolerances. |
+| Radio panel | **0.40 × 0.40 m** active footprint, 0.42 m square mount, broadside along +Z. | Verify aperture efficiency, RF feed, thermal distortion and pointing accuracy. |
 | Magnetometer boom | **8.00 m** from the +X bus face to the tip. Sensor heads drawn near X = 6.80 m and X = 8.82 m. | Magnetic cleanliness, deployment, stiffness and alignment. |
 | Power assemblies | Three MMRTG-class envelopes of roughly **0.66 m diameter × 0.69 m long**. The centers occupy the aft side at X/Y = −2.70/0 and −1.65/±1.65 m in the deployed study. | Attachment and stowage, radiator view factors, thermal interaction, launch loads and supplier interfaces. |
-| Optical terminal | Dedicated lateral support at X = 0.59 m, Y = −1.70 m. The concept puts its forward aperture outside the reflector's projected outline. | Optical baffle and full field-of-regard, vibrations, acquisition and launch packaging. |
+| Optical terminal | Dedicated lateral support at X = 0.59 m, Y = −1.70 m. The concept puts its forward aperture clear of the fixed radio panel. | Optical baffle and full field-of-regard, vibrations, acquisition and launch packaging. |
 | Overall spacecraft | About **11.9 m** along X deployed. The proposed **Ø 3.20 × 2.70 m** stowed envelope is a packaging target. | Swept-volume model and interfaces for every folded assembly. |
 
 Use a true-meter engineering view with orthographic cameras and a separate trajectory view in AU. The artwork illustrates external assemblies and installation zones. The avionics, tankage, harness routing and deployed science antennas require their own packaging study. The present drawing represents the deployed arrangement.
@@ -89,7 +109,7 @@ The named equipment below anchors the design in actual flight hardware or publis
 |---|---|---|
 | Power generation and distribution | **MMRTG**, flown on Curiosity and Perseverance. Published class performance is roughly 110 W electric at beginning of mission per unit and approximately 45 kg. | Study three units, with independent power conditioning, load shedding and protected essential feeds. The **300 W beginning-of-mission** and **180 W end-of-mission** spacecraft targets require a degradation and conversion model. The multi-decade target exceeds the heritage qualification that can be inferred from these missions. [NASA radioisotope power systems](https://science.nasa.gov/planetary-science/programs/radioisotope-power-systems/) |
 | Thermal and structure | Multilayer insulation, radiators and radioisotope waste-heat management have deep-space heritage. | Aluminum structure with insulated panels, separate radiator zones and conductive thermal paths. Analyze cold cruise, full-rate downlink and power-loss survival, including the thermal and electrical behavior of all three generator installations. |
-| Radio and tracking | **New Horizons** X-band system, including its 2.1 m high-gain antenna and traveling-wave-tube amplifiers, is a flight reference. DSN has 70 m and 34 m antenna classes. | Baseline 3 m reflector, packaged command receivers and 25 W RF downlink study. Define ranging, Doppler, coding, degraded-rate modes and the requirements for a recovery antenna separately. **70 m access is a ground segment assumption.** [NASA New Horizons spacecraft](https://science.nasa.gov/mission/new-horizons/spacecraft/) · [JPL Deep Space Network](https://deepspace.jpl.nasa.gov/) |
+| Radio and tracking | **New Horizons** X-band system, including its 2.1 m high-gain antenna and traveling-wave-tube amplifiers, is a flight reference. DSN has 70 m and 34 m antenna classes. | Revision D assumes a fixed 0.40 m square aperture and 10 W RF downlink. Define ranging, Doppler, coding, degraded-rate modes and the requirements for a recovery antenna separately. Ground station access requires scheduling. [NASA New Horizons spacecraft](https://science.nasa.gov/mission/new-horizons/spacecraft/) · [JPL Deep Space Network](https://deepspace.jpl.nasa.gov/) |
 | Optical communications | NASA/JPL **DSOC**, flown with Psyche, demonstrated a deep-space optical terminal and an Earth ground segment. | Optional flight demonstration early in cruise. Measure acquisition and usable data rate with a matching Earth laser station. Keep command and recovery paths on radio. [JPL DSOC](https://www.jpl.nasa.gov/missions/deep-space-optical-communications-dsoc/) |
 | Command and data handling | **RAD750**-class radiation-hardened processing has flight heritage, including the Mars Curiosity rover. **F Prime** is an open flight software framework. | Candidate redundant compute lanes, protected timekeeping, error-correcting memory, watchdog, event log and fault-management service. Study cross-strapping and a restart path with minimal power draw. F Prime is a flight reference. The proposed Nihil simulator represents observable behavior. [NASA Curiosity brains](https://mars.nasa.gov/msl/spacecraft/rover/brains/) · [NASA F Prime](https://github.com/nasa/fprime) |
 | Guidance, navigation and control | Optical star trackers, inertial sensors and Sun sensors are proven spacecraft instruments. Deep-space operations use Earth-based Doppler and ranging. | Establish absolute pointing knowledge, slew authority and settling time for the radio and optical axes. Use an inertial estimate and verified fallback attitude for recovery. Select exact tracker and inertial part numbers after the pointing allocation. [JPL DSN mission support](https://deepspace.jpl.nasa.gov/) |
@@ -131,7 +151,7 @@ flowchart LR
     Optical -.-> OpticalGround[Optical ground station]
 ```
 
-## Communications reference case
+## Historical deep-space communications reference case
 
 | Parameter at 170 AU Earth-spacecraft range | Value |
 |---|---:|

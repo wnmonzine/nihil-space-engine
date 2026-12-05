@@ -54,60 +54,13 @@ def tube(name, a, b, radius, mat, vertices=24):
     obj.rotation_euler=direction.to_track_quat('Z','Y').to_euler()
     return finish(obj,name,mat,min(radius*.2,.012))
 
-def dish():
-    rings=20
-    samples=112
-    vertices=[(0,0,.80)]
-    for j in range(1,rings+1):
-        r = 1.5*j/rings
-        z = .80+.55*(r/1.5)**2
-        vertices.extend((r*math.cos(i*math.tau/samples),r*math.sin(i*math.tau/samples),z) for i in range(samples))
-    faces=[(0,1+i,1+(i+1)%samples) for i in range(samples)]
-    for j in range(rings-1):
-        inner=1+j*samples
-        outer=inner+samples
-        faces.extend((inner+i,outer+i,outer+(i+1)%samples,inner+(i+1)%samples) for i in range(samples))
-    mesh=bpy.data.meshes.new('Three-meter paraboloid')
-    mesh.from_pydata(vertices,[],faces)
-    obj=bpy.data.objects.new('X-band high-gain reflector',mesh)
-    bpy.context.collection.objects.link(obj)
-    finish(obj,obj.name,silver)
-    # Twelve gore sectors on the deployed parabolic surface. RF mesh is
-    # represented by a continuous skin at this level of detail.
-    for name, color in [('Amber mesh', (.51,.29,.075)), ('Pale mesh', (.69,.46,.15))]:
-        obj.data.materials.append(material(name, color, .57, .48))
-    for face in mesh.polygons:
-        theta = math.atan2(face.center.y, face.center.x) % math.tau
-        face.material_index = 1 + int(theta / (math.tau / 12)) % 2
-    for sector in range(12):
-        theta = sector * math.tau / 12
-        points = []
-        for j in range(7):
-            radius = .16 + 1.33 * j / 6
-            points.append((radius*math.cos(theta), radius*math.sin(theta), .80 + .55*(radius/1.5)**2 + .01))
-        curve = bpy.data.curves.new('Reflector tension rib', 'CURVE')
-        curve.dimensions = '3D'
-        curve.bevel_depth = .009
-        curve.bevel_resolution = 1
-        spline = curve.splines.new('POLY')
-        spline.points.add(len(points)-1)
-        for point, xyz in zip(spline.points, points):
-            point.co = (*xyz, 1)
-        rib = bpy.data.objects.new('Reflector radial rib', curve)
-        bpy.context.collection.objects.link(rib)
-        curve.materials.append(bare)
-        rib['subsystem'] = 'antenna'
-    for face in obj.data.polygons:
-        face.use_smooth=True
-    mod=obj.modifiers.new('Reflector shell','SOLIDIFY')
-    mod.thickness=.025
-    bpy.ops.mesh.primitive_torus_add(location=(0,0,1.35), major_radius=1.486, minor_radius=.014, major_segments=112)
-    finish(bpy.context.object,'Reflector rim',white)
-    for i in range(3):
-        t=i*math.tau/3+.3
-        tube('Reflector feed support',(1.43*math.cos(t),1.43*math.sin(t),1.304),(0,0,1.78),.016,bare)
-    tube('X-band feed',(0,0,1.71),(0,0,1.82),.08,bare)
-    tube('Antenna mount',(0,0,.63),(0,0,.83),.25,bare)
+def radio_panel():
+    # Passive fixed broadside X-band aperture. Grooves show module boundaries.
+    box('X-band planar array mount',(0,0,.666),(.42,.42,.032),bare,.004)
+    for row in range(4):
+        for col in range(4):
+            box('X-band aperture tile',((col-1.5)*.10,(row-1.5)*.10,.688),
+                (.099,.099,.012),gold,.001)
 
 box('Aluminum bus with insulated side faces',(0,0,0),(1.8,1.6,1.3),gold)
 for z in (-.60,.60):
@@ -122,7 +75,7 @@ for y in (-.807,.807):
 for x,y,z in [(.72,-.69,-.38),(.72,.69,-.38),(-.72,-.69,-.38),(-.72,.69,-.38)]:
     tube('Illustrative attitude thruster',(x,y,z),(x*1.31,y*1.35,z-.10),.043,bare)
 tube('Launch adapter interface',(0,0,-.85),(0,0,-.65),.57,bare,64)
-dish()
+radio_panel()
 
 for x,y in [(-2.70,0),(-1.65,1.65),(-1.65,-1.65)]:
     y0=max(-.66,min(.66,y))

@@ -1,4 +1,4 @@
-import {auKm,sailOrbit} from './solar-sail.js';
+import {auKm,contactStart,radioCycle,sailOrbit} from './solar-sail.js';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -280,8 +280,10 @@ const sabia = {id:'sabia-1', name:'Sabiá-1'};
 const sabiaKey = 'v' + sabia.id;
 const cruiseEpoch = 852033600; // 2027-01-01 00:00 TDB, seconds from J2000
 const sailing = () => $('probe-flight').value === 'sail';
-let sailState = sailOrbit(Number($('sail-angle').value));
 const sailEpoch = demo?.epoch ?? cruiseEpoch;
+const contactsEnabled = () => $('sail-operations').value === 'scheduled';
+const newSailState = () => sailOrbit(Number($('sail-angle').value),sailEpoch,contactsEnabled());
+let sailState = newSailState();
 const sailElapsed = () => scientific ? Math.max(0,orbitSeconds-sailEpoch) : orbitSeconds ?? 0;
 const cruiseSpeed = 17;
 let probeModel;
@@ -386,7 +388,7 @@ function updateScene(smooth=false,oldSeconds=orbitSeconds,newSeconds=orbitSecond
   live.add(sabiaKey);
   if(sailing()){
    const week = Math.floor(sailElapsed() / 604800);
-   const pathKey = [week,realScale,$('sail-angle').value].join('/');
+   const pathKey = [week,realScale,$('sail-angle').value,contactsEnabled()].join('/');
    if(view.paths.get(sabiaKey)?.userData.sample !== pathKey){
     const points = Array.from({length:53}, (_,i) => {
      const state = sailState((week+i)*604800);
@@ -440,10 +442,22 @@ function renderPanels(){if(!data)return;if(!selected)selected='b'+data.bodies[0]
  $('sail-controls').hidden = selected !== sabiaKey;
  $('sail-steering').hidden = !sailing();
  if(selected===sabiaKey){
-  metric(host,'Class','Deep-space probe · concept');
+  metric(host,'Class',sailing()?'Solar sail demonstrator':'Deep-space reference cruise');
   if (sailing()) {
    const state = sailState(sailElapsed());
    metric(host,'Trajectory',scientific && orbitSeconds < sailEpoch ? 'Solar sail · deployment preview' : 'Solar sail · heliocentric');
+   const cycle = radioCycle(sailElapsed());
+   const beforeLaunch = scientific && orbitSeconds < sailEpoch;
+   $('sail-contact').hidden = !!demo || !contactsEnabled();
+   $('sail-contact').disabled = nextContactEpoch() > SCI_MAX;
+   metric(host,'Radio antenna','0.40 × 0.40 m · fixed X-band panel');
+   if (contactsEnabled() && !beforeLaunch) {
+    metric(host,'Attitude',cycle.contact?'Earth pointing':'Sail steering');
+    metric(host,'Onboard buffer',fmt(cycle.queued)+' bytes');
+    metric(host,'Transmitted',fmt(cycle.sent)+' bytes');
+    metric(host,'Earth range (circular model)',fmt(state.range/auKm)+' AU');
+    metric(host,'One-way light time',fmt(state.range/299792.458)+' s');
+   }
    metric(host,'Time since deployment',fmt(sailElapsed()/86400)+' days');
    metric(host,'Solar distance',(state.r/auKm).toFixed(6)+' AU');
    metric(host,'Heliocentric speed',state.speed.toFixed(6)+' km/s');
@@ -477,9 +491,19 @@ function redrawProbe() {
  renderPanels();
 }
 $('probe-flight').onchange = redrawProbe;
-$('sail-angle').onchange = () => {
- sailState = sailOrbit(Number($('sail-angle').value));
+$('sail-angle').onchange = $('sail-operations').onchange = () => {
+ sailState = newSailState();
  redrawProbe();
+};
+function nextContactEpoch() {
+ const seconds = sailElapsed();
+ const nextDay = Math.floor(seconds/86400) + Number(seconds%86400>=contactStart);
+ return sailEpoch + nextDay*86400 + contactStart;
+}
+$('sail-contact').onclick = () => {
+ setOrbitPlaying(false);
+ dateEdited = false;
+ request('solar',data.summary.tick,nextContactEpoch(),true);
 };
 $('sail-start').onclick = () => {
  setOrbitPlaying(false);
