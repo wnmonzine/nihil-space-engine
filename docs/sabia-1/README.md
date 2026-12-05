@@ -22,6 +22,21 @@ The primary concept route leaves Earth, passes Mars, Jupiter and Saturn, then de
 
 The simulator samples the native JPL Table 1 planet positions at the encounter epochs. Between waypoints it interpolates heliocentric cylindrical radius, prograde longitude and height. After Saturn it extrapolates a straight departure with a prograde in-plane component. Dates, offsets, outbound speed and direction are visualization assumptions. Validating launch windows, encounter velocities, gravity assists and the achievable exit inclination requires a trajectory solution. The independent radio and sail experiments retain their own trajectories.
 
+### Flight operations through the tour
+
+In the concept timeline, spacecraft separation starts deployment at 2026-12-31 23:35 TDB. Earth departure at 2027-01-01 00:00 marks completion of the 25-minute opening. Earlier dates show a pre-separation preview. Forward flight keeps the sail deployed through every flyby, Earth contact and outbound leg. The tour uses an interpolated trajectory and Sun-facing deck. The separate 1 AU experiment computes thrust for the selected sail angle.
+
+The articulated antenna points toward Earth for the entire daily spacecraft contact window (23:00–00:00 mission time), including when no science remains to send. Outside that window it parks. The tour inspector predicts when Earth could send a short command and when it could reach the listening receiver. It holds the request on the ground if immediate transmission would arrive outside contact. Light time uses the current separation divided by the speed of light, assuming constant range during propagation. The forecast does not dispatch a command or simulate its execution. The separate native radio exercise begins with an uplink already sent and schedules reply delivery on its own reference trajectory.
+
+| Tour epoch | Ideal solar power | One-way light time to Earth |
+|---|---:|---:|
+| Mars encounter | 210 W | 16.2 min |
+| Jupiter encounter | 19 W | 49.5 min |
+| Saturn encounter | 6 W | 73.8 min |
+| Outbound in 2042 | 2 W | 146.4 min |
+
+The 2 AU demonstration radio budget does not establish viable links throughout the outer tour. Sustained operations require a closed electrical budget including the generators, a distance-dependent link budget, and ground-station availability. Shadowing, antenna obstructions, maneuver dynamics and flyby attitude sequences are outside this model.
+
 ## Solar sail in the Solar System
 
 [Watch the sail deployment in the 3D inspector](sail-deployment.gif)

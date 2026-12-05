@@ -1,5 +1,5 @@
 import {sailDeployment} from './sail-deployment.js';
-import {auKm,tourStops,tourState,outboundPreview,contactStart,radioCycle,referenceEarth,sailOrbit,deployedSpan,deploymentSeconds} from './solar-sail.js';
+import {auKm,tourStops,tourState,outboundPreview,contactStart,uplinkForecast,radioCycle,referenceEarth,sailOrbit,deployedSpan,deploymentSeconds} from './solar-sail.js';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -327,7 +327,9 @@ const contactsEnabled = () => $('sail-operations').value === 'scheduled';
 const newSailState = () => sailOrbit(Number($('sail-angle').value));
 let sailState = newSailState();
 const sailElapsed = () => scientific ? Math.max(0,orbitSeconds-sailEpoch) : orbitSeconds ?? 0;
-const probeSpan = () => touring() ? deployedSpan(tourTime()-cruiseEpoch) : sailing() ? deployedSpan(sailElapsed()) : 1;
+// The first interplanetary waypoint is departure after the separation sequence.
+const separationEpoch = cruiseEpoch-deploymentSeconds;
+const probeSpan = () => touring() ? deployedSpan(tourTime()-separationEpoch) : sailing() ? deployedSpan(sailElapsed()) : 1;
 const cruiseSpeed = 17;
 let probeModel;
 function cruiseElapsed() {
@@ -344,7 +346,7 @@ function pointingState(state,epoch=sailEpoch) {
  const toEarth = vec(earth || referenceEarth(epoch+elapsed)).sub(position);
  const range = toEarth.length();
  const preview = scientific && orbitSeconds<epoch;
- const cycle = radioCycle(elapsed,contactsEnabled());
+ const cycle = radioCycle(elapsed,touring() || contactsEnabled());
  return {sun:position.negate().normalize(), earth:toEarth.normalize(), range,
   tracking:cycle.contact && !preview && range>0, preview, cycle};
 }
@@ -542,27 +544,34 @@ function renderPanels(){if(!data)return;if(!selected)selected='b'+data.bodies[0]
  $('sail-steering').hidden = !sailing();
  $('tour-navigation').hidden = !touring();
  if(selected===sabiaKey){
+  $('sail-contact').hidden = !(touring() || (sailing() && contactsEnabled()));
+  const nextPass = nextContactEpoch();
+  $('sail-contact').disabled = nextPass > SCI_MAX || (!!demo && !Object.hasOwn(demo.orbits,String(nextPass)));
   metric(host,'Class',touring()?'Outer Solar System probe':sailing()?'Solar sail demonstrator':'Deep-space reference cruise');
   if (touring()) {
    const state=tourState(tourTime()), r=Math.hypot(state.x,state.y,state.z);
    const pointing=pointingState(state,cruiseEpoch);
    metric(host,'Trajectory','Concept tour · Earth → Mars → Jupiter → Saturn');
    metric(host,'Flight model','Interpolated encounters · gravity assists unverified');
-   metric(host,'Mission phase',tourTime()<cruiseEpoch?'Earth departure preview':state.leg);
+   const time=tourTime(), span=probeSpan();
+   metric(host,'Mission phase',time<separationEpoch?'Pre-separation preview':time<cruiseEpoch?'Separation and deployment':state.leg);
+   metric(host,'Solar sail',span===1?'Fully deployed · 80 m²':time<separationEpoch?'Stowed before separation':'Opening · '+Math.round(100*span)+'% span');
    metric(host,'Solar distance',fmt(r/auKm)+' AU');
    metric(host,'Height above ecliptic',(state.z/auKm).toFixed(4)+' AU');
    metric(host,'Outbound direction','30° north after Saturn · assumed');
    metric(host,'Solar arrays','Sun tracking · '+Math.round(1361*1.2*.30*(auKm/r)**2)+' W ideal');
-   metric(host,'X-band antenna',pointing.tracking?'Earth pointing · scheduled pass':'Parked · radio idle');
-   if (scientific && !pointing.preview) metric(host,'One-way light time',fmt(pointing.range/299792.458/60)+' min');
+   metric(host,'X-band antenna',pointing.tracking?'Earth pointing · command receiver listening':'Parked · outside listening window');
+   if (scientific && !pointing.preview) {
+    const forecast=uplinkForecast(time-cruiseEpoch,pointing.range);
+    metric(host,'One-way light time',fmt(pointing.range/299792.458/60)+' min');
+    metric(host,'Earth command forecast',forecast.groundWait>0?'Queue on Earth · send in '+fmt(forecast.groundWait/60)+' min':'Send now · arrival within listening window');
+    metric(host,'Expected onboard reception','In '+fmt(forecast.receiveAfter/60)+' min');
+   }
   } else if (sailing()) {
    const state = sailState(sailElapsed());
    metric(host,'Trajectory',scientific && orbitSeconds < sailEpoch ? 'Solar sail · deployment preview' : 'Solar sail · heliocentric');
    const pointing = pointingState(state);
    const {cycle,range} = pointing;
-   $('sail-contact').hidden = !contactsEnabled();
-   const nextPass = nextContactEpoch();
-   $('sail-contact').disabled = nextPass > SCI_MAX || (!!demo && !Object.hasOwn(demo.orbits,String(nextPass)));
    metric(host,'Sail steering',$('sail-angle').value+'° from solar radial');
    metric(host,'Solar arrays','Sun tracking · 1.20 m²');
    metric(host,'Ideal photovoltaic output',Math.round(1361 * 1.2 * .30 * (auKm/state.r)**2)+' W');
@@ -624,9 +633,9 @@ $('sail-angle').onchange = () => {
  redrawProbe();
 };
 function nextContactEpoch() {
- const seconds = sailElapsed();
+ const seconds = touring() ? Math.max(0,tourTime()-cruiseEpoch) : sailElapsed();
  const nextDay = Math.floor(seconds/86400) + Number(seconds%86400>=contactStart);
- return sailEpoch + nextDay*86400 + contactStart;
+ return (touring()?cruiseEpoch:sailEpoch) + nextDay*86400 + contactStart;
 }
 $('sail-contact').onclick = () => {
  setOrbitPlaying(false);

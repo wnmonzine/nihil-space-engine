@@ -40,6 +40,8 @@ main() {
     check_demo("native catalog and vehicles", "document.querySelectorAll('#catalog button').length===10 && document.querySelectorAll('#fleet button').length===1 && [...document.querySelectorAll('#fleet button')].some(b=>b.textContent==='Sabiá-1')");
     br_eval("document.querySelector('#fleet button').click();document.querySelector('#tour-navigation button:last-child').click()");
     check_demo("public tour reaches outbound snapshot", "document.querySelector('#detail').textContent.includes('Outbound · north of ecliptic')");
+    br_eval("document.querySelector('#sail-contact').click()");
+    check_demo("outbound pass keeps sail open and receiver listening", "['Fully deployed','command receiver listening'].every(label=>document.querySelector('#detail').textContent.includes(label))");
     br_eval("document.querySelector('#science-now').click()");
     check_demo("return from tour encounter", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch");
     br_eval("const mode=document.querySelector('#probe-flight');mode.value='sail';mode.dispatchEvent(new Event('change'));document.querySelector('#sail-contact').click()");

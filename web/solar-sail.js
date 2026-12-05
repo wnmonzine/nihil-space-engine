@@ -22,6 +22,16 @@ export function radioCycle(seconds, scheduled = true) {
  return {contact:phase >= contactStart, queued:Math.floor(collected-sent), sent:Math.floor(total+sent)};
 }
 
+// Predict a short uplink at the current range. The listening window is
+// defined at the spacecraft, so subtract light time to schedule Earth transmit.
+export function uplinkForecast(elapsed, rangeKm) {
+ const delay = rangeKm / 299792.458;
+ const arrival = elapsed + delay;
+ const phase = arrival % day;
+ const groundWait = phase < contactStart ? contactStart-phase : 0;
+ return {groundWait, receiveAfter:groundWait+delay};
+}
+
 export function referenceEarth(secondsFromJ2000) {
  const longitude = 100.46*Math.PI/180 + angularSpeed*secondsFromJ2000;
  return {x_km:auKm*Math.cos(longitude), y_km:auKm*Math.sin(longitude), z_km:0};
