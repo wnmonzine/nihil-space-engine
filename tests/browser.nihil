@@ -76,6 +76,18 @@ focus_labels() {
     expect("solar scene includes probe label", count_is(".scene-label-layer .scene-label", 11));
     br_eval("[...document.querySelectorAll('#fleet button')].find(b => b.textContent.includes('Sabiá-1')).click()");
     expect("focus probe inside solar scene", text_is("#selected-name", "Sabiá-1"));
+    expect("primary mission shows encounter sequence", text_has("#detail","Earth → Mars → Jupiter → Saturn"));
+    click("#tour-navigation button:nth-child(2)");
+    expect("reach Mars at encounter date", text_has("#detail","Mars flyby"));
+    click("#tour-navigation button:nth-child(3)");
+    expect("reach Jupiter at encounter date", text_has("#detail","Jupiter flyby"));
+    click("#tour-navigation button:nth-child(4)");
+    expect("reach Saturn at encounter date", text_has("#detail","Saturn flyby"));
+    click("#tour-navigation button:nth-child(5)");
+    expect("outbound leg leaves the ecliptic", text_has("#detail","Outbound · north of ecliptic"));
+    choose("#probe-flight","sail");
+    click("#orbit-reset");
+    expect("return to sail reference epoch", text_is("#orbit-time","Reference"));
     expect("sail starts at one AU", text_has("#detail", "1.000000 AU"));
     click("#sail-start");
     expect("sail deployment epoch", "document.querySelector('#orbit-time').dataset.seconds==='852033600'");

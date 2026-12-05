@@ -44,7 +44,7 @@ request() {
   done
   printf '},"orbits":{'
   first=1
-  samples=(0 "$epoch")
+  samples=(0 "$epoch" 852033600 873028800 1041422400 1199188800 1325419200)
   for day in {0..6}; do
     samples+=("$((epoch+day*86400+23*3600))" "$((epoch+(day+1)*86400))")
   done

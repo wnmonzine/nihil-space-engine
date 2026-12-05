@@ -75,3 +75,34 @@ export function sailOrbit(angleDegrees) {
   return {x,y,r,speed:Math.hypot(vx,vy),normalX:nx,normalY:ny,acceleration:Math.abs(thrust)};
  };
 }
+
+// Concept tour. Anchors use rounded native JPL Table 1 heliocentric positions
+// at the indicated TDB epochs, with illustrative northward flyby offsets.
+export const tourStops = [
+ {name:'Earth departure', epoch:852033600, xyz:[-25406617,144894333,-8496]},
+ {name:'Mars flyby', epoch:873028800, xyz:[-114756710,-197373626,-1322657+40000]},
+ {name:'Jupiter flyby', epoch:1041422400, xyz:[498624952,-573882046,-8767354+3000000]},
+ {name:'Saturn flyby', epoch:1199188800, xyz:[-1309953864,474839539,43910166+2000000]}
+];
+export const outboundPreview = 1325419200; // 2042-01-01 TDB
+const knots = tourStops.map(({xyz:[x,y,z]})=>[Math.hypot(x,y),Math.atan2(y,x),z]);
+for (let i=1;i<knots.length;i++) {
+ while (knots[i][1]<knots[i-1][1]) knots[i][1]+=2*Math.PI;
+}
+export function tourState(epoch) {
+ const last = tourStops.length-1;
+ const t = Math.max(epoch,tourStops[0].epoch);
+ if (t>=tourStops[last].epoch) {
+  const [x,y,z] = tourStops[last].xyz;
+  const dt = t-tourStops[last].epoch, r = Math.hypot(x,y);
+  // Tangential prograde departure, 30 degrees north of the ecliptic.
+  const planar = 17*Math.cos(Math.PI/6)*dt;
+  return {x:x-planar*y/r,y:y+planar*x/r,z:z+17*Math.sin(Math.PI/6)*dt,
+   leg:dt?'Outbound · north of ecliptic':tourStops[last].name};
+ }
+ const i = tourStops.findIndex(stop=>stop.epoch>t)-1;
+ const fraction = (t-tourStops[i].epoch)/(tourStops[i+1].epoch-tourStops[i].epoch);
+ const [r,angle,z] = knots[i].map((v,k)=>v+fraction*(knots[i+1][k]-v));
+ return {x:r*Math.cos(angle),y:r*Math.sin(angle),z,
+  leg:fraction?tourStops[i].name+' → '+tourStops[i+1].name:tourStops[i].name};
+}

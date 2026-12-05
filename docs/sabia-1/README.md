@@ -4,11 +4,23 @@ In Mission Control, choose **Solar System → Fleet → Sabiá-1** or click the 
 
 **Revision E · Independent sail, power and radio pointing**
 
-The primary mission is to demonstrate solar sailing near 1 AU and return engineering and science data to Earth. The simulator retains the earlier outer-heliosphere cruise and its 170 AU radio experiment as separate reference scenarios.
+The primary concept route leaves Earth, passes Mars, Jupiter and Saturn, then departs north of the ecliptic. Mission Control opens on this route. Select an encounter to view the spacecraft and the planets at the same TDB date. The separate sailing experiment demonstrates propulsion near 1 AU. The simulator retains the earlier outer-heliosphere cruise and its 170 AU radio experiment as separate reference scenarios.
 
 [![Sabiá-1 deployed concept with a solar sail and an articulated X-band panel, three power units, optical terminal and magnetometer boom](sabia-1-concept.png)](sabia-1-concept.png)
 
 [Open the Revision B drawing of the bus, reflector and instruments](sabia-1-layout.svg)
+
+## Concept tour geometry
+
+| Event | Illustrative epoch (TDB) | Geometry |
+|---|---|---|
+| Earth departure | 2027-01-01 | Starts at the ephemeris position of Earth |
+| Mars flyby | 2027-09-01 | Waypoint 40,000 km north of the planet center |
+| Jupiter flyby | 2033-01-01 | Waypoint 3,000,000 km north of center |
+| Saturn flyby | 2038-01-01 | Waypoint 2,000,000 km north of center |
+| Outbound preview | 2042-01-01 | Travel continues at an assumed 17 km/s, 30° north of the ecliptic |
+
+The simulator samples the native JPL Table 1 planet positions at the encounter epochs. Between waypoints it interpolates heliocentric cylindrical radius, prograde longitude and height. After Saturn it extrapolates a straight departure with a prograde in-plane component. Dates, offsets, outbound speed and direction are visualization assumptions. Validating launch windows, encounter velocities, gravity assists and the achievable exit inclination requires a trajectory solution. The independent radio and sail experiments retain their own trajectories.
 
 ## Solar sail in the Solar System
 

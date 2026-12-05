@@ -21,7 +21,7 @@ nihil run src/visual_server.nihil            # --port N to change 8760
 
 Open http://127.0.0.1:8760, or use the hosted instance at [space.nihil-lang.dev](https://space.nihil-lang.dev/). Three.js (vendored) renders native Nihil HTTP responses; no Python, Node.js or npm. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation. The [orbital engine](docs/ORBITAL-ENGINE.md) and [Scientific Solar System](docs/SCIENTIFIC-SOLAR-SYSTEM.md) add independent orbital playback, JPL date-based approximate positions, velocities and distances. Select J2000 or Apply date, then Orbit play. The TDB calendar is not UTC; the Moon remains schematic.
 
-In **Solar System → Fleet → Sabiá-1**, select a solar sail angle, go to deployment at 1 AU and advance orbital time to compare trajectories. Choose **Go to next contact** to aim the articulated 40 cm X-band panel at Earth and send buffered science data. The photovoltaic wings track the Sun while the sail maintains its steering angle. The flight selector also offers the 17 km/s radial cruise.
+In **Solar System → Fleet → Sabiá-1**, select a mission encounter to follow the concept tour from Earth past Mars, Jupiter and Saturn, then north of the ecliptic. For the separate solar sail experiment select **Solar sail · 1 AU**, choose a sail angle, go to deployment at 1 AU and advance orbital time to compare trajectories. Choose **Go to next contact** to aim the articulated 40 cm X-band panel at Earth and send buffered science data. The photovoltaic wings track the Sun while the sail maintains its steering angle. The flight selector also offers the 17 km/s radial cruise.
 
 The local server also serves the [Sabiá-1 communications prototype](docs/sabia-1/README.md) at `/sabia-1` ([hosted](https://space.nihil-lang.dev/sabia-1)). Run its telemetry exchange in nominal and delayed-contact scenarios.
 
@@ -113,4 +113,4 @@ See [Realistic Rendering](docs/REALISTIC-RENDERING.md) and [texture attribution]
 
 ## Public demonstration (in preparation)
 
-[Public demo guide](docs/PUBLIC-DEMO.md): GitHub Pages build using native-generated snapshots and the shared renderer. The planned public demo is bounded to daily samples and ticks 0–4; arbitrary dates and live time remain available in the full local engine. Publication requires Pages activation, approved CI and a successful deployment.
+[Public demo guide](docs/PUBLIC-DEMO.md): GitHub Pages build using native-generated snapshots and the shared renderer. The planned public demo is bounded to daily, radio-pass and mission-encounter samples and ticks 0–4; arbitrary dates and live time remain available in the full local engine. Publication requires Pages activation, approved CI and a successful deployment.

@@ -1,5 +1,5 @@
 import {sailDeployment} from './sail-deployment.js';
-import {auKm,contactStart,radioCycle,referenceEarth,sailOrbit,deployedSpan,deploymentSeconds} from './solar-sail.js';
+import {auKm,tourStops,tourState,outboundPreview,contactStart,radioCycle,referenceEarth,sailOrbit,deployedSpan,deploymentSeconds} from './solar-sail.js';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -319,12 +319,15 @@ function renderFrame(now){
 const sabia = {id:'sabia-1', name:'Sabiá-1'};
 const sabiaKey = 'v' + sabia.id;
 const cruiseEpoch = 852033600; // 2027-01-01 00:00 TDB, seconds from J2000
+const touring = () => $('probe-flight').value === 'tour';
+const tourTime = () => scientific ? orbitSeconds : cruiseEpoch+(orbitSeconds??0);
 const sailing = () => $('probe-flight').value === 'sail';
 const sailEpoch = demo?.epoch ?? cruiseEpoch;
 const contactsEnabled = () => $('sail-operations').value === 'scheduled';
 const newSailState = () => sailOrbit(Number($('sail-angle').value));
 let sailState = newSailState();
 const sailElapsed = () => scientific ? Math.max(0,orbitSeconds-sailEpoch) : orbitSeconds ?? 0;
+const probeSpan = () => touring() ? deployedSpan(tourTime()-cruiseEpoch) : sailing() ? deployedSpan(sailElapsed()) : 1;
 const cruiseSpeed = 17;
 let probeModel;
 function cruiseElapsed() {
@@ -334,13 +337,13 @@ function probeDistanceKm() {
  return 5 * auKm + cruiseSpeed * cruiseElapsed();
 }
 // Work in physical coordinates before the graphic view compresses distances.
-function pointingState(state) {
- const elapsed = sailElapsed();
- const position = new THREE.Vector3(state.x,0,-state.y);
+function pointingState(state,epoch=sailEpoch) {
+ const elapsed = scientific ? Math.max(0,orbitSeconds-epoch) : orbitSeconds??0;
+ const position = new THREE.Vector3(state.x,state.z??0,-state.y);
  const earth = data.orbital?.states.find(body=>body.id===103);
- const toEarth = vec(earth || referenceEarth(sailEpoch+elapsed)).sub(position);
+ const toEarth = vec(earth || referenceEarth(epoch+elapsed)).sub(position);
  const range = toEarth.length();
- const preview = scientific && orbitSeconds<sailEpoch;
+ const preview = scientific && orbitSeconds<epoch;
  const cycle = radioCycle(elapsed,contactsEnabled());
  return {sun:position.negate().normalize(), earth:toEarth.normalize(), range,
   tracking:cycle.contact && !preview && range>0, preview, cycle};
@@ -387,17 +390,22 @@ function updateProbe() {
    root.userData.joints = Object.fromEntries(['RadioPivot','PortSolarPivot','StarboardSolarPivot'].map(name=>[name,model.getObjectByName(name)]));
    pointEquipment(root);
    root.userData.deployment = sailDeployment(model, () => { view.dirty = true; });
-   root.userData.deployment.seek(sailing() ? deployedSpan(sailElapsed()) : 1);
+   root.userData.deployment.seek(probeSpan());
    if (demo && root.userData.playOnLoad && sailing()) root.userData.deployment.play();
    root.userData.source = 'Sabiá-1 · deployed glTF';
    view.dirty = true;
   }).catch(() => { probeModel = null; });
  }
  // Keep the spacecraft readable at interplanetary distances, including AU display.
- root.userData.deployment?.seek(sailing() ? deployedSpan(sailElapsed()) : 1);
+ root.userData.deployment?.seek(probeSpan());
  const radius = realScale ? 0.012 : 2.6;
  root.scale.setScalar(radius);
- if (sailing()) {
+ if (touring()) {
+  const state = tourState(tourTime());
+  root.position.copy(scaled(new THREE.Vector3(state.x,state.z,-state.y)));
+  root.userData.pointing = pointingState(state,cruiseEpoch);
+  root.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),root.userData.pointing.sun);
+ } else if (sailing()) {
   const state = sailState(sailElapsed());
   root.position.copy(scaled(new THREE.Vector3(state.x, 0, -state.y)));
   root.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-state.normalX,0,state.normalY));
@@ -410,7 +418,7 @@ function updateProbe() {
  pointEquipment(root);
  // In the schematic lineup the inflated Jupiter can cover the probe at 5 AU.
  // Lift only the graphic marker above overlapping bodies in that view.
- if (!scientific) {
+ if (!realScale && (!scientific || touring())) {
   for (const body of data.bodies) {
    const bounds = view.labels.get('b' + body.id).sphere;
    const clearance = bounds.radius + radius + 1;
@@ -459,7 +467,25 @@ function updateScene(smooth=false,oldSeconds=orbitSeconds,newSeconds=orbitSecond
  if(data.summary.scenario==='solar'){
   updateProbe();
   live.add(sabiaKey);
-  if(sailing()){
+  if(touring()){
+   const end = Math.max(outboundPreview,tourTime());
+   const key = ['tour',realScale,end].join('/');
+   if(view.paths.get(sabiaKey)?.userData.sample !== key){
+    const points=[];
+    const epochs=[...tourStops.map(stop=>stop.epoch),end];
+    for(let leg=1;leg<epochs.length;leg++){
+     for(let n=leg===1?0:1;n<=64;n++){
+      const state=tourState(epochs[leg-1]+(epochs[leg]-epochs[leg-1])*n/64);
+      points.push(scaled(new THREE.Vector3(state.x,state.z,-state.y)));
+     }
+    }
+    setPath(sabiaKey,points);
+    const line=view.paths.get(sabiaKey);
+    line.material.color.setHex(0x4dbeb6);
+    line.userData.sample=key;
+   }
+   livePaths.add(sabiaKey);
+  } else if(sailing()){
    const week = Math.floor(sailElapsed() / 604800);
    const pathKey = [week,realScale,$('sail-angle').value].join('/');
    if(view.paths.get(sabiaKey)?.userData.sample !== pathKey){
@@ -514,9 +540,22 @@ function renderPanels(){if(!data)return;if(!selected)selected='b'+data.bodies[0]
  if(v){const t=data.telemetry.find(t=>t.vehicle===v.id);metric(host,'Class',v.kind);if(t){for(const [k,val] of [['Mode',t.mode],['Energy',fmt(t.energy_j)+' / '+fmt(v.capacity_j)+' J'],['Battery',fmt(t.battery_j)+' J'],['Fuel',fmt(t.fuel_g)+' g'],['Speed',fmt(t.speed_km_s)+' km/s'],['Movement ticks',fmt(t.ticks)],['X',fmt(t.x_km)+' km'],['Y',fmt(t.y_km)+' km'],['Z',fmt(t.z_km)+' km']])metric(host,k,val);const bar=detail.querySelector('.bar')??html('div',undefined,'bar');const fill=bar.firstElementChild??html('i');fill.style.width=Math.max(0,Math.min(100,100*t.energy_j/Math.max(1,v.capacity_j)))+'%';if(!fill.parentNode)bar.append(fill);host.push(bar);}}
  $('sail-controls').hidden = selected !== sabiaKey;
  $('sail-steering').hidden = !sailing();
+ $('tour-navigation').hidden = !touring();
  if(selected===sabiaKey){
-  metric(host,'Class',sailing()?'Solar sail demonstrator':'Deep-space reference cruise');
-  if (sailing()) {
+  metric(host,'Class',touring()?'Outer Solar System probe':sailing()?'Solar sail demonstrator':'Deep-space reference cruise');
+  if (touring()) {
+   const state=tourState(tourTime()), r=Math.hypot(state.x,state.y,state.z);
+   const pointing=pointingState(state,cruiseEpoch);
+   metric(host,'Trajectory','Concept tour · Earth → Mars → Jupiter → Saturn');
+   metric(host,'Flight model','Interpolated encounters · gravity assists unverified');
+   metric(host,'Mission phase',tourTime()<cruiseEpoch?'Earth departure preview':state.leg);
+   metric(host,'Solar distance',fmt(r/auKm)+' AU');
+   metric(host,'Height above ecliptic',(state.z/auKm).toFixed(4)+' AU');
+   metric(host,'Outbound direction','30° north after Saturn · assumed');
+   metric(host,'Solar arrays','Sun tracking · '+Math.round(1361*1.2*.30*(auKm/r)**2)+' W ideal');
+   metric(host,'X-band antenna',pointing.tracking?'Earth pointing · scheduled pass':'Parked · radio idle');
+   if (scientific && !pointing.preview) metric(host,'One-way light time',fmt(pointing.range/299792.458/60)+' min');
+  } else if (sailing()) {
    const state = sailState(sailElapsed());
    metric(host,'Trajectory',scientific && orbitSeconds < sailEpoch ? 'Solar sail · deployment preview' : 'Solar sail · heliocentric');
    const pointing = pointingState(state);
@@ -570,7 +609,15 @@ function redrawProbe() {
  if(view) updateScene();
  renderPanels();
 }
-$('probe-flight').onchange = redrawProbe;
+$('probe-flight').onchange = () => {setOrbitPlaying(false);redrawProbe();};
+const tourEpochs=[...tourStops.map(stop=>stop.epoch),outboundPreview];
+for(const [i,name] of [...tourStops.map(stop=>stop.name),'Outbound · 2042'].entries()){
+ const button=html('button',name);
+ button.type='button';
+ button.disabled=!!demo && !Object.hasOwn(demo.orbits,String(tourEpochs[i]));
+ button.onclick=()=>{setOrbitPlaying(false);dateEdited=false;request('solar',data.summary.tick,tourEpochs[i],true);};
+ $('tour-navigation').append(button);
+}
 $('sail-operations').onchange = redrawProbe;
 $('sail-angle').onchange = () => {
  sailState = newSailState();

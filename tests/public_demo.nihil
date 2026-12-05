@@ -38,7 +38,11 @@ main() {
     check_demo("demo banner and honest restrictions", "!document.querySelector('#demo-banner').hidden && document.querySelector('#science-live').disabled && document.querySelector('#science-apply').disabled");
     check_demo("current build epoch", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch");
     check_demo("native catalog and vehicles", "document.querySelectorAll('#catalog button').length===10 && document.querySelectorAll('#fleet button').length===1 && [...document.querySelectorAll('#fleet button')].some(b=>b.textContent==='Sabiá-1')");
-    br_eval("document.querySelector('#fleet button').click();document.querySelector('#sail-contact').click()");
+    br_eval("document.querySelector('#fleet button').click();document.querySelector('#tour-navigation button:last-child').click()");
+    check_demo("public tour reaches outbound snapshot", "document.querySelector('#detail').textContent.includes('Outbound · north of ecliptic')");
+    br_eval("document.querySelector('#science-now').click()");
+    check_demo("return from tour encounter", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch");
+    br_eval("const mode=document.querySelector('#probe-flight');mode.value='sail';mode.dispatchEvent(new Event('change'));document.querySelector('#sail-contact').click()");
     check_demo("contact snapshot shows independent pointing", "document.querySelector('#detail').textContent.includes('Earth pointing') && document.querySelector('#detail').textContent.includes('Sun tracking')");
     br_eval("document.querySelector('#science-now').click();document.querySelector('#overview').click()");
     check_demo("return to initial snapshot", "Number(document.querySelector('#orbit-time').dataset.seconds)===globalThis.NIHIL_DEMO.epoch");
