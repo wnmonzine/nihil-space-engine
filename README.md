@@ -4,6 +4,8 @@ An open-source space simulation engine in [Nihil](https://nihil-lang.dev/), expl
 
 **Version:** v2.4.0 — Realistic Rendering Engine (release preparation; tag not published). Native Nihil CLI, visual server, tests and benchmarks; Linux (x86_64, arm64) and macOS (Apple Silicon) with Nihil 4.21.0. See [release notes](docs/RELEASE-NOTES-2.4.0.md).
 
+**Live server:** [space.nihil-lang.dev](https://space.nihil-lang.dev/) runs the native Nihil visual server from `main`, including the [Sabiá-1 prototype](https://space.nihil-lang.dev/sabia-1).
+
 [![Nihil OOP validation](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml/badge.svg)](https://github.com/wnmonzine/nihil-space-engine/actions/workflows/nihil-ci.yml)
 
 See [test instructions](tests/README.md) and [validation report](docs/VALIDATION-2.4.0.md). The integrated feature head `a7ea876671772c200f13e0638de6365071d165f4` passed [PR functional CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304313614), [push CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304309147) and [native benchmark CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304313533); merged as `78a7878220647bde8302410d25c337dd49d229db` in PR #24. The PR functional run passed 1,470 checks: 444 native probes (74 × 6), 300 CLI (50 × 6), 404 HTTP (67 × 4 + 68 × 2 with the texture pack), 256 browser (128 × 2), 42 paired browser benchmark checks (21 × 2), and 24 Horizons checks. Native benchmarks passed 32 harness checks and 72 configurations across Linux x86_64 and macOS arm64. Compiler: Nihil 4.20.0, revision `eba21d5e3a80df3fa4ee778c87cb43039e17204f`. These are pre-version-bump results; [feature post-merge CI](https://github.com/wnmonzine/nihil-space-engine/actions/runs/46304688124) and fresh release-preparation CI must pass before publication.
@@ -17,11 +19,11 @@ bash toolchain/install-textures.sh            # optional one-time online setup
 nihil run src/visual_server.nihil            # --port N to change 8760
 ```
 
-Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python, Node.js or npm. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation. The [orbital engine](docs/ORBITAL-ENGINE.md) and [Scientific Solar System](docs/SCIENTIFIC-SOLAR-SYSTEM.md) add independent orbital playback, JPL date-based approximate positions, velocities and distances. Select J2000 or Apply date, then Orbit play. The TDB calendar is not UTC; the Moon remains schematic.
+Open http://127.0.0.1:8760, or use the hosted instance at [space.nihil-lang.dev](https://space.nihil-lang.dev/). Three.js (vendored) renders native Nihil HTTP responses; no Python, Node.js or npm. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation. The [orbital engine](docs/ORBITAL-ENGINE.md) and [Scientific Solar System](docs/SCIENTIFIC-SOLAR-SYSTEM.md) add independent orbital playback, JPL date-based approximate positions, velocities and distances. Select J2000 or Apply date, then Orbit play. The TDB calendar is not UTC; the Moon remains schematic.
 
 In **Solar System → Fleet → Sabiá-1**, select a solar sail angle, go to deployment at 1 AU and advance orbital time to compare trajectories. Choose **Go to next contact** to point the fixed 40 cm X-band panel toward Earth and send buffered science data. The flight selector also offers the 17 km/s radial cruise.
 
-The local server also serves the [Sabiá-1 communications prototype](docs/sabia-1/README.md) at `/sabia-1`. Run its telemetry exchange in nominal and delayed-contact scenarios.
+The local server also serves the [Sabiá-1 communications prototype](docs/sabia-1/README.md) at `/sabia-1` ([hosted](https://space.nihil-lang.dev/sabia-1)). Run its telemetry exchange in nominal and delayed-contact scenarios.
 
 ## Command line
 
