@@ -219,8 +219,12 @@ function inspectEquipment() {
   const output = element('equipment-state');
   const canvas = element('spacecraft');
   const visibleMode = perspective.value === 'earth' ? snapshot?.power?.earth_confirmed : snapshot?.power?.onboard;
-  canvas.dataset.reduced = String(visibleMode === 'safe' && equipment.value !== 'antenna');
+  canvas.dataset.reduced = String(visibleMode === 'safe' && ['instruments','generators'].includes(equipment.value));
   canvas.dispatchEvent(new Event('equipmentstate'));
+  if (equipment.value === 'sail') {
+    output.textContent = '80 m² projected area · four composite booms. Select Sabiá-1 in Mission Control to change the sail angle.';
+    return;
+  }
   if (!snapshot) {
     output.textContent = 'Choose a date and run an exchange to inspect telemetry.';
     return;

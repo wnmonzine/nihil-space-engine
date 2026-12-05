@@ -1,14 +1,24 @@
 # Sabiá-1 interstellar probe
 
-In Mission Control, choose **Solar System → Fleet → Sabiá-1** or click the spacecraft in the scene to focus the camera. The enlarged model shares the planets’ heliocentric coordinate system. The synthetic cruise starts at 5 AU along ecliptic +X and advances at 17 km/s. Dates before 1 January 2027 TDB show the starting position as a preview. In schematic playback, day zero represents the start of cruise. When exaggerated planet sizes overlap the probe in that view, the marker sits above them for selection. Scientific mode keeps its ecliptic coordinates.
+In Mission Control, choose **Solar System → Fleet → Sabiá-1** or click the spacecraft in the scene to focus the camera. The enlarged model shares the planets’ heliocentric coordinate system. The optional reference cruise starts at 5 AU along ecliptic +X and advances at 17 km/s. Dates before 1 January 2027 TDB show the starting position as a preview. In schematic playback, day zero represents the start of cruise. When exaggerated planet sizes overlap the probe in that view, the marker sits above them for selection. Scientific mode keeps its ecliptic coordinates.
 
-**Revision B · Mission concept · 4 December 2026**
+**Revision C · Solar sail experiment**
 
 Sabiá-1 is a concept for a robotic mission to measure the outer heliosphere, cross the heliopause if its trajectory and lifetime permit, and sample the nearby interstellar environment. **170 AU is the distance used to size the communications reference case.** The minimum scientific return and the exit direction still require a mission trade study.
 
 [![Sabiá-1 deployed concept with reflector, three power units, optical terminal and magnetometer boom](sabia-1-concept.png)](sabia-1-concept.png)
 
-[Open the dimensioned orthographic drawing](sabia-1-layout.svg)
+[Open the Revision B drawing of the bus, reflector and instruments](sabia-1-layout.svg)
+
+## Solar sail in the Solar System
+
+Select **Fleet → Sabiá-1 → Solar sail · 1 AU**, then **Go to sail deployment**. Use the orbital rate and **Advance** or **Orbit play**. Changing the sail angle recomputes the flight from deployment at that constant angle. The turquoise curve samples the next 52 weeks from the start of the current mission week. Scientific mode uses 1 January 2027 TDB as deployment, schematic time uses day zero, and the static demo uses its first dated snapshot. The separate 5 AU cruise provides the 17 km/s comparison and still drives the communications experiments.
+
+Four triangular panels form a square with 80 m² projected area, 8.94 m sides and 6.32 m center-to-corner booms. The sail is mounted behind the bus. NASA’s ACS3 demonstrated deploying a sail of this area in Earth orbit. Sabiá-1 uses a different spacecraft and deployment environment. Packaging, attitude authority, thermal clearance and radio pointing during sailing require further design. [NASA ACS3 mission](https://www.nasa.gov/mission/acs3/)
+
+The planar simulation starts at 1 AU in a circular heliocentric orbit with a tangential speed of 29.785 km/s. A one-day fourth-order Runge–Kutta integrator applies solar gravity and ideal specular reflection. At solar distance r in AU and sail angle α from the outward solar radius, the acceleration along the sail normal is 2 P A cos²(α) / (m r²), with P = 4.56 µPa at 1 AU, A = 80 m² and a total mass assumption of 850 kg including the sail. Planetary perturbations, eclipses, finite deployment time and attitude transients are omitted. The mass budget still needs a sail subsystem allocation.
+
+At normal incidence the estimated acceleration at 1 AU is 0.858 µm/s². After 365 days the +35° case reaches 1.000700 AU and the −35° case reaches 0.999300 AU. The exaggerated spacecraft icon keeps the small sail visible. The small change in orbit is consistent with the low area-to-mass ratio of this design.
 
 ## Revision B design references
 

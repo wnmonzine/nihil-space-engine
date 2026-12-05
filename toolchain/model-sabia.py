@@ -160,6 +160,24 @@ bpy.context.collection.objects.link(baffle)
 finish(baffle,baffle.name,black)
 box('Plasma instrument aperture',(.23,.81,.18),(.34,.17,.26),silver)
 
+# Square sail behind the bus. Four triangular quadrants span 80 m² in projection.
+half_side = math.sqrt(80) / 2
+sail_z = -1.12
+hub = (0, 0, sail_z)
+corners = [(half_side*x, half_side*y, sail_z) for x,y in [(1,1),(-1,1),(-1,-1),(1,-1)]]
+film = material('Aluminized sail film', (.62,.69,.74), .65, .29)
+tube('Sail hub support',(0,0,-.85),hub,.13,bare)
+for index, corner in enumerate(corners):
+    other = corners[(index+1) % 4]
+    # Shallow facets convey membrane billow while preserving projected area.
+    center = ((corner[0]+other[0])/3, (corner[1]+other[1])/3, sail_z-.09)
+    mesh = bpy.data.meshes.new('Triangular membrane')
+    mesh.from_pydata([hub,corner,other,center], [], [(0,1,3),(1,2,3),(2,0,3)])
+    panel = bpy.data.objects.new('Sail membrane quadrant',mesh)
+    bpy.context.collection.objects.link(panel)
+    finish(panel,panel.name,film)
+    tube('Sail composite boom',hub,corner,.025,black)
+
 scene=bpy.context.scene
 world=bpy.data.worlds.new('Cool studio backdrop')
 scene.world=world
@@ -184,7 +202,7 @@ bpy.ops.object.camera_add(location=(3.45,-8,13))
 camera=bpy.context.object
 camera.rotation_euler=(Vector((2.35,0,.30))-camera.location).to_track_quat('-Z','Y').to_euler()
 camera.data.type='ORTHO'
-camera.data.ortho_scale=13.5
+camera.data.ortho_scale=17.5
 scene.camera=camera
 
 scene.render.engine='CYCLES'
@@ -206,6 +224,7 @@ for obj in bpy.context.scene.objects:
     if obj.type != 'MESH':
         continue
     for prefix, system in [
+        (('Sail',), 'sail'),
         (('Fluxgate', 'Magnetometer', 'Plasma'), 'instruments'),
         (('Antenna', 'Reflector', 'X-band'), 'antenna'),
         (('MMRTG', 'RTG'), 'generators'),

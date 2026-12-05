@@ -76,6 +76,18 @@ focus_labels() {
     expect("solar scene includes probe label", count_is(".scene-label-layer .scene-label", 13));
     br_eval("[...document.querySelectorAll('#fleet button')].find(b => b.textContent.includes('Sabiá-1')).click()");
     expect("focus probe inside solar scene", text_is("#selected-name", "Sabiá-1"));
+    expect("sail starts at one AU", text_has("#detail", "1.000000 AU"));
+    click("#sail-start");
+    expect("sail deployment epoch", "document.querySelector('#orbit-time').dataset.seconds==='852033600'");
+    choose("#orbit-rate", "2592000");
+    click("#orbit-step");
+    expect("sail advances thirty days", text_has("#detail", "30 days"));
+    br_eval("window.sailDistance=[...document.querySelectorAll('.metric')].find(e=>e.dataset.metric==='Solar distance').textContent");
+    choose("#sail-angle", "90");
+    expect("edge-on sail follows circular orbit", text_has("#detail", "1.000000 AU"));
+    expect("sail steering changes solar distance", "!window.sailDistance.includes('1.000000 AU')");
+    choose("#probe-flight","cruise");
+    click("#orbit-reset");
     expect("probe at cruise start", text_has("#detail", "5 AU"));
     label_check("focused probe label", "Sabiá-1");
     expect("focus uses deployed spacecraft mesh", "document.querySelector('#texture-status').dataset.source==='Sabiá-1 · deployed glTF'");

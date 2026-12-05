@@ -1,3 +1,4 @@
+import {auKm,sailOrbit} from './solar-sail.js';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -278,7 +279,10 @@ function renderFrame(now){
 const sabia = {id:'sabia-1', name:'Sabiá-1'};
 const sabiaKey = 'v' + sabia.id;
 const cruiseEpoch = 852033600; // 2027-01-01 00:00 TDB, seconds from J2000
-const auKm = 149597870.7;
+const sailing = () => $('probe-flight').value === 'sail';
+let sailState = sailOrbit(Number($('sail-angle').value));
+const sailEpoch = demo?.epoch ?? cruiseEpoch;
+const sailElapsed = () => scientific ? Math.max(0,orbitSeconds-sailEpoch) : orbitSeconds ?? 0;
 const cruiseSpeed = 17;
 let probeModel;
 function cruiseElapsed() {
@@ -321,7 +325,14 @@ function updateProbe() {
  // Keep the spacecraft readable at interplanetary distances, including AU display.
  const radius = realScale ? 0.012 : 2.6;
  root.scale.setScalar(radius);
- root.position.copy(scaled(new THREE.Vector3(probeDistanceKm(), 0, 0)));
+ if (sailing()) {
+  const state = sailState(sailElapsed());
+  root.position.copy(scaled(new THREE.Vector3(state.x, 0, -state.y)));
+  root.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(state.normalX,0,-state.normalY));
+ } else {
+  root.position.copy(scaled(new THREE.Vector3(probeDistanceKm(), 0, 0)));
+  root.quaternion.identity();
+ }
  // In the schematic lineup the inflated Jupiter can cover the probe at 5 AU.
  // Lift only the graphic marker above overlapping bodies in that view.
  if (!scientific) {
@@ -370,7 +381,25 @@ function updateScene(smooth=false,oldSeconds=orbitSeconds,newSeconds=orbitSecond
   if(o&&pathMap.has(b.id)){const parent=orbitMap.get(b.primary),center=positions.get(b.primary);if(parent&&center){const moon=b.kind==='moon',pts=pathMap.get(b.id).map(q=>moon?localMoon(b,vec(q)):scaled(vec(q).add(vec(parent))));setPath(key,pts);const line=view.paths.get(key);line.position.copy(moon?center:new THREE.Vector3());line.userData.parentKey=moon?'b'+b.primary:null;livePaths.add(key);}}
   else if(b.kind==='planet'&&p.length()>0){const pts=Array.from({length:129},(_,i)=>{const a=i/128*Math.PI*2;return new THREE.Vector3(Math.cos(a)*p.length(),0,Math.sin(a)*p.length());});setPath(key,pts);livePaths.add(key);}
  }
- if(data.summary.scenario==='solar'){updateProbe();live.add(sabiaKey);}
+ if(data.summary.scenario==='solar'){
+  updateProbe();
+  live.add(sabiaKey);
+  if(sailing()){
+   const week = Math.floor(sailElapsed() / 604800);
+   const pathKey = [week,realScale,$('sail-angle').value].join('/');
+   if(view.paths.get(sabiaKey)?.userData.sample !== pathKey){
+    const points = Array.from({length:53}, (_,i) => {
+     const state = sailState((week+i)*604800);
+     return scaled(new THREE.Vector3(state.x,0,-state.y));
+    });
+    setPath(sabiaKey,points);
+    const line = view.paths.get(sabiaKey);
+    line.material.color.setHex(0x4dbeb6);
+    line.userData.sample = pathKey;
+   }
+   livePaths.add(sabiaKey);
+  }
+ }
  for(const v of (realScale?[]:data.vehicles)){
   const t=data.telemetry.find(t=>t.vehicle===v.id);if(!t)continue;const key='v'+v.id;let root=objects.get(key);
   const actual=vec(t);let anchor=vehicleAnchors.get(key);
@@ -408,11 +437,22 @@ let listKey='',missionKey='';
 function renderPanels(){if(!data)return;if(!selected)selected='b'+data.bodies[0]?.id;const nextListKey=[data.summary.scenario,selected,...data.bodies.map(b=>b.id+':'+b.name),...data.vehicles.map(v=>v.id+':'+v.name)].join('|');if(nextListKey!==listKey){itemList('catalog',data.bodies,'b');itemList('fleet',data.summary.scenario==='solar'?[...data.vehicles,sabia]:data.vehicles,'v');listKey=nextListKey;}const b=data.bodies.find(b=>'b'+b.id===selected),v=data.vehicles.find(v=>'v'+v.id===selected);const detail=$('detail'),host=[];const box=$('distance-box');if(box&&(!scientific||box.dataset.body!==String(b?.id)))box.remove();setText($('selected-name'),b?.name||v?.name||(selected===sabiaKey?sabia.name:'Select an object'));
  if(b){const orbital=data.orbital?.states.find(o=>o.id===b.id);if(scientific&&orbital){const before=[];for(const [k,val] of [['Source',orbital.source],['Solar distance',fmt(orbital.sun_distance_km)+' km'],['Primary distance',fmt(orbital.primary_distance_km)+' km'],['Orbital speed',fmt(orbital.speed_km_s)+' km/s'],['Vx',fmt(orbital.vx_km_s)+' km/s'],['Vy',fmt(orbital.vy_km_s)+' km/s'],['Vz',fmt(orbital.vz_km_s)+' km/s'],['Semimajor axis',fmt(orbital.a_km)+' km'],['Ascending node',fmt(orbital.node_deg)+'°'],['Perihelion argument',fmt(orbital.argument_deg)+'°'],['Mean anomaly',fmt(orbital.mean_deg)+'°']])metric(before,k,val);host.push(...before,distanceBox(b));}if(orbital){for(const [k,val] of [['Orbital X',fmt(orbital.x_km)+' km'],['Orbital Y',fmt(orbital.y_km)+' km'],['Orbital Z',fmt(orbital.z_km)+' km'],['Eccentricity',fmt(orbital.eccentricity)],['Inclination',fmt(orbital.inclination_deg)+'°'],['Axial tilt',fmt(orbital.obliquity_deg)+'°'],['Spin angle',fmt(orbital.spin_rad)+' rad']])metric(host,k,val);}for(const [k,val] of [['Class',b.kind+' / '+b.family],['Radius',fmt(b.radius_km)+' km'],['Mass',sci(b.mass_kg)+' kg'],['Gravity',fmt(b.gravity_mps2)+' m/s²'],['Temperature',fmt(b.temperature_k)+' K'],['Orbit radius',fmt(b.orbit_km)+' km'],['Period',fmt(b.period_days)+' days'],['X',fmt(b.x_km)+' km'],['Y',fmt(b.y_km)+' km'],['Z',fmt(b.z_km)+' km']])metric(host,k,val);}
  if(v){const t=data.telemetry.find(t=>t.vehicle===v.id);metric(host,'Class',v.kind);if(t){for(const [k,val] of [['Mode',t.mode],['Energy',fmt(t.energy_j)+' / '+fmt(v.capacity_j)+' J'],['Battery',fmt(t.battery_j)+' J'],['Fuel',fmt(t.fuel_g)+' g'],['Speed',fmt(t.speed_km_s)+' km/s'],['Movement ticks',fmt(t.ticks)],['X',fmt(t.x_km)+' km'],['Y',fmt(t.y_km)+' km'],['Z',fmt(t.z_km)+' km']])metric(host,k,val);const bar=detail.querySelector('.bar')??html('div',undefined,'bar');const fill=bar.firstElementChild??html('i');fill.style.width=Math.max(0,Math.min(100,100*t.energy_j/Math.max(1,v.capacity_j)))+'%';if(!fill.parentNode)bar.append(fill);host.push(bar);}}
+ $('sail-controls').hidden = selected !== sabiaKey;
+ $('sail-steering').hidden = !sailing();
  if(selected===sabiaKey){
   metric(host,'Class','Deep-space probe · concept');
+  if (sailing()) {
+   const state = sailState(sailElapsed());
+   metric(host,'Trajectory',scientific && orbitSeconds < sailEpoch ? 'Solar sail · deployment preview' : 'Solar sail · heliocentric');
+   metric(host,'Time since deployment',fmt(sailElapsed()/86400)+' days');
+   metric(host,'Solar distance',(state.r/auKm).toFixed(6)+' AU');
+   metric(host,'Heliocentric speed',state.speed.toFixed(6)+' km/s');
+   metric(host,'Sail acceleration',(state.acceleration*1e9).toFixed(3)+' µm/s²');
+  } else {
   metric(host,'Trajectory',scientific && orbitSeconds < cruiseEpoch ? 'Cruise start preview · 1 Jan 2027 TDB' : 'Synthetic radial cruise · ecliptic +X');
   metric(host,'Solar distance',fmt(probeDistanceKm()/auKm)+' AU');
   metric(host,'Cruise speed',cruiseSpeed+' km/s');
+  }
   metric(host,'Display','Spacecraft enlarged for visibility');
  }
  syncMetrics(detail,host);
@@ -432,6 +472,20 @@ async function currentDate(live){setOrbitPlaying(false);dateEdited=false;if(!dat
 $('science-now').onclick=()=>currentDate(false);$('science-live').onclick=()=>{if(liveClock)setOrbitPlaying(false);else currentDate(true);};
 $('display-scale').onchange=()=>{if(!scientific||!view)return;realScale=$('display-scale').value==='real';updateScene();if(view.focused&&objects.has(selected))focus();else overview();};
 for(const id of ['render-quality','render-budget','venus-radar'])$(id).addEventListener('change',()=>{if(view)view.dirty=true;});
+function redrawProbe() {
+ if(view) updateScene();
+ renderPanels();
+}
+$('probe-flight').onchange = redrawProbe;
+$('sail-angle').onchange = () => {
+ sailState = sailOrbit(Number($('sail-angle').value));
+ redrawProbe();
+};
+$('sail-start').onclick = () => {
+ setOrbitPlaying(false);
+ dateEdited = false;
+ request('solar',data.summary.tick,sailEpoch,true);
+};
 $('sabia-link').hidden=Boolean(demo);
 initAssets();
 try{view=createScene();}catch(e){$('render-error').hidden=false;$('render-error').textContent='3D rendering unavailable: '+e.message+' — native telemetry remains accessible.';}

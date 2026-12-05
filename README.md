@@ -19,6 +19,8 @@ nihil run src/visual_server.nihil            # --port N to change 8760
 
 Open http://127.0.0.1:8760. Three.js (vendored) renders native Nihil HTTP responses; no Python, Node.js or npm. See [Visual engine](docs/VISUAL-ENGINE.md) for architecture, limitations and validation. The [orbital engine](docs/ORBITAL-ENGINE.md) and [Scientific Solar System](docs/SCIENTIFIC-SOLAR-SYSTEM.md) add independent orbital playback, JPL date-based approximate positions, velocities and distances. Select J2000 or Apply date, then Orbit play. The TDB calendar is not UTC; the Moon remains schematic.
 
+In **Solar System → Fleet → Sabiá-1**, select a solar sail angle, go to deployment at 1 AU and advance orbital time to compare trajectories. The flight selector also offers the 17 km/s radial cruise.
+
 The local server also serves the [Sabiá-1 communications prototype](docs/sabia-1/README.md) at `/sabia-1`. Run its telemetry exchange in nominal and delayed-contact scenarios.
 
 ## Command line

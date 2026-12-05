@@ -51,3 +51,7 @@ main>*{min-width:0}.header-status{min-width:0}.brand{min-width:0}.brand>div{min-
 .scene-label-layer{contain:layout paint}
 
 @media(max-width:680px){#sabia-link:not([hidden]){display:inline-flex}}
+
+#sail-controls:not([hidden]), #sail-steering:not([hidden]) { display: grid; gap: .45rem; }
+#sail-controls { margin-bottom: 1rem; }
+#sail-controls select { width: 100%; min-width: 0; }

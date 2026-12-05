@@ -36,7 +36,7 @@ camera.position.copy(controls.target).add(new THREE.Vector3(3, 9, 12));
 controls.update();
 function resize() {
   camera.aspect = canvas.clientWidth / canvas.clientHeight;
-  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(0.17, 0.48 / camera.aspect)));
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(0.38, 0.60 / camera.aspect)));
   camera.updateProjectionMatrix();
   renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   render();
